@@ -171,31 +171,13 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
   const displayWords = words.slice(-12); // Show last 12 words
 
   return (
-    <div className="w-full">
-      {/* Main Recording Button */}
-      <div className="text-center mb-8">
-        <div 
-          className={`w-24 h-24 mx-auto bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center relative cursor-pointer transition-all duration-300 ${
-            isRecording && !isPaused ? 'animate-pulse scale-110 shadow-2xl shadow-primary/30' : 'hover:scale-105 shadow-lg'
-          }`}
-          onClick={!isRecording ? handleStartRecording : undefined}
-        >
-          <Mic className="text-white text-3xl" />
-          {isRecording && !isPaused && (
-            <>
-              <div className="absolute inset-0 rounded-full border-2 border-primary/30 animate-ping"></div>
-              <div className="absolute inset-0 rounded-full border-2 border-primary/20 animate-ping" style={{ animationDelay: '0.2s' }}></div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Live Transcription - Single Row with Horizontal Scroll */}
+    <div className="w-full max-w-md mx-auto">
+      {/* Live Transcription during recording */}
       {isRecording && (
-        <div className="mb-8">
+        <div className="mb-12">
           <div 
             ref={scrollContainerRef}
-            className="overflow-x-auto scrollbar-hide whitespace-nowrap px-4 py-3 bg-muted/30 rounded-lg border"
+            className="overflow-x-auto scrollbar-hide whitespace-nowrap px-4 py-3 bg-black/20 rounded-lg border border-white/10 backdrop-blur-sm"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             <div className="inline-flex space-x-2">
@@ -203,13 +185,13 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
                 displayWords.map((word, index) => (
                   <span 
                     key={index} 
-                    className="text-foreground/80 text-lg animate-in fade-in duration-200"
+                    className="text-white/80 text-lg animate-in fade-in duration-200"
                   >
                     {word}
                   </span>
                 ))
               ) : (
-                <span className="text-muted-foreground text-lg italic">
+                <span className="text-white/50 text-lg italic">
                   Start speaking...
                 </span>
               )}
@@ -218,131 +200,143 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
         </div>
       )}
 
-      {/* Recording Status */}
+      {/* Timer Display */}
       {isRecording && (
-        <div className="mb-6 flex items-center justify-center space-x-3 text-muted-foreground">
-          <div className={`w-2 h-2 rounded-full ${isPaused ? 'bg-accent' : 'bg-destructive animate-pulse'}`}></div>
-          <span className="text-sm">{isPaused ? 'Paused' : 'Recording'}: {formatTime(recordingTime)}</span>
+        <div className="text-center mb-12">
+          <div className="text-2xl font-light text-white/90 font-mono tracking-wider">
+            {formatTime(recordingTime)}
+          </div>
         </div>
       )}
 
-      {/* Control Buttons */}
-      {isRecording && (
-        <div className="flex justify-center space-x-3 mb-8">
-          {!isPaused ? (
-            <Button 
-              onClick={handlePauseRecording}
-              variant="outline"
-              size="sm"
-              className="flex items-center space-x-2"
-            >
-              <Pause className="h-4 w-4" />
-              <span>Pause</span>
-            </Button>
-          ) : (
-            <Button 
-              onClick={handleResumeRecording}
-              size="sm"
-              className="flex items-center space-x-2"
-            >
-              <Play className="h-4 w-4" />
-              <span>Resume</span>
-            </Button>
+      {/* Main Recording Button */}
+      <div className="text-center mb-16">
+        <div 
+          className={`w-20 h-20 mx-auto bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center relative cursor-pointer transition-all duration-300 ${
+            isRecording && !isPaused ? 'scale-110 shadow-2xl shadow-green-500/40' : 'hover:scale-105 shadow-lg shadow-green-500/20'
+          }`}
+          onClick={!isRecording ? handleStartRecording : undefined}
+        >
+          <Mic className="text-white text-3xl" />
+          {isRecording && !isPaused && (
+            <>
+              <div className="absolute inset-0 rounded-full border-2 border-green-400/60 animate-ping"></div>
+              <div className="absolute inset-0 rounded-full border-2 border-green-300/40 animate-ping" style={{ animationDelay: '0.3s' }}></div>
+            </>
           )}
-          
-          <Button 
-            onClick={handleStopRecording}
-            variant="destructive"
-            size="sm"
-            className="flex items-center space-x-2"
-          >
-            <Square className="h-4 w-4" />
-            <span>Stop</span>
-          </Button>
         </div>
-      )}
+      </div>
+
+      {/* Control Buttons - Bottom Row */}
+      <div className="flex justify-center items-center space-x-8">
+        {/* Edit Button */}
+        <button className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors">
+          <Edit3 className="text-white/80 text-lg" />
+        </button>
+
+        {/* Recording Controls */}
+        {isRecording && (
+          <div className="flex space-x-4">
+            {!isPaused ? (
+              <button 
+                onClick={handlePauseRecording}
+                className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+              >
+                <Pause className="text-white/80 text-lg" />
+              </button>
+            ) : (
+              <button 
+                onClick={handleResumeRecording}
+                className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+              >
+                <Play className="text-white/80 text-lg" />
+              </button>
+            )}
+            
+            <button 
+              onClick={handleStopRecording}
+              className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+            >
+              <Square className="text-white/80 text-lg" />
+            </button>
+          </div>
+        )}
+
+        {/* Save Button */}
+        <button className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors">
+          <div className="w-5 h-5 bg-white/80 rounded-sm"></div>
+        </button>
+      </div>
 
       {/* Full Transcript Confirmation */}
       {showFullTranscript && (
-        <div className="space-y-4">
+        <div className="mt-8 space-y-6 w-full max-w-2xl mx-auto">
           <div className="text-center">
-            <h3 className="text-lg font-medium text-foreground mb-4">Review your entry</h3>
+            <h3 className="text-lg font-light text-white mb-6">Review your entry</h3>
           </div>
           
           {isEditing ? (
             <Textarea
               value={editableText}
               onChange={(e) => setEditableText(e.target.value)}
-              className="w-full min-h-[120px] p-4 bg-muted/50 border-muted-foreground/20 focus:border-primary resize-none"
+              className="w-full min-h-[120px] p-4 bg-black/20 border border-white/20 text-white placeholder:text-white/50 focus:border-green-500 resize-none backdrop-blur-sm"
               placeholder="Edit your thoughts..."
             />
           ) : (
-            <div className="p-4 bg-muted/30 rounded-lg border border-muted-foreground/20">
-              <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap">
+            <div className="p-4 bg-black/20 rounded-lg border border-white/20 backdrop-blur-sm">
+              <p className="text-white/90 leading-relaxed whitespace-pre-wrap">
                 {transcript}
               </p>
             </div>
           )}
 
-          <div className="flex justify-center space-x-3">
+          <div className="flex justify-center space-x-4">
             {!isEditing ? (
               <>
-                <Button
+                <button
                   onClick={handleEdit}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
+                  className="px-6 py-2 bg-white/10 text-white border border-white/20 rounded-lg hover:bg-white/20 transition-colors backdrop-blur-sm"
                 >
-                  <Edit3 className="h-4 w-4" />
-                  <span>Edit</span>
-                </Button>
-                <Button
+                  Edit
+                </button>
+                <button
                   onClick={handleSaveEntry}
                   disabled={saveEntryMutation.isPending}
-                  size="sm"
-                  className="flex items-center space-x-2"
+                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
                 >
-                  <Check className="h-4 w-4" />
-                  <span>{saveEntryMutation.isPending ? 'Saving...' : 'Save'}</span>
-                </Button>
+                  {saveEntryMutation.isPending ? 'Saving...' : 'Save'}
+                </button>
               </>
             ) : (
               <>
-                <Button
+                <button
                   onClick={handleCancelEdit}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center space-x-2"
+                  className="px-6 py-2 bg-white/10 text-white border border-white/20 rounded-lg hover:bg-white/20 transition-colors backdrop-blur-sm"
                 >
-                  <X className="h-4 w-4" />
-                  <span>Cancel</span>
-                </Button>
-                <Button
+                  Cancel
+                </button>
+                <button
                   onClick={handleSaveEntry}
                   disabled={saveEntryMutation.isPending}
-                  size="sm"
-                  className="flex items-center space-x-2"
+                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
                 >
-                  <Check className="h-4 w-4" />
-                  <span>{saveEntryMutation.isPending ? 'Saving...' : 'Save'}</span>
-                </Button>
+                  {saveEntryMutation.isPending ? 'Saving...' : 'Save'}
+                </button>
               </>
             )}
-            <Button
+            <button
               onClick={handleDiscard}
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-destructive"
+              className="px-6 py-2 text-white/60 hover:text-white/80 transition-colors"
             >
               Discard
-            </Button>
+            </button>
           </div>
         </div>
       )}
 
       {!isSupported && (
-        <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 text-center">
-          <p className="text-sm text-muted-foreground">
+        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-center backdrop-blur-sm">
+          <p className="text-sm text-white/80">
             Voice recording is not supported in your browser.
           </p>
         </div>

@@ -29,7 +29,7 @@ export class GeminiAPI {
   private model;
 
   constructor() {
-    this.model = genAI.getGenerativeModel({ model: "gemini-pro" });
+    this.model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
   }
 
   async analyzeSentiment(text: string): Promise<SentimentAnalysis> {
