@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Mic, Pause, Square, Play, Check, X, Edit3 } from "lucide-react";
+import { Mic, Pause, Square, Play, Check, X, Edit3, Trash2 } from "lucide-react";
 import { useSpeechRecognition } from "@/lib/speech-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -289,45 +289,48 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
             </div>
           )}
 
-          <div className="flex justify-center space-x-4">
+          <div className="flex justify-center space-x-6">
             {!isEditing ? (
               <>
                 <button
                   onClick={handleEdit}
-                  className="px-6 py-2 bg-white/10 text-white border border-white/20 rounded-lg hover:bg-white/20 transition-colors backdrop-blur-sm"
+                  className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+                  title="Edit"
                 >
-                  Edit
+                  <Edit3 className="text-white/80 h-5 w-5" />
                 </button>
                 <button
                   onClick={handleSaveEntry}
                   disabled={saveEntryMutation.isPending}
-                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 font-medium"
                 >
-                  {saveEntryMutation.isPending ? 'Saving...' : 'Save'}
+                  {saveEntryMutation.isPending ? 'Submitting...' : 'Submit'}
                 </button>
               </>
             ) : (
               <>
                 <button
                   onClick={handleCancelEdit}
-                  className="px-6 py-2 bg-white/10 text-white border border-white/20 rounded-lg hover:bg-white/20 transition-colors backdrop-blur-sm"
+                  className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+                  title="Cancel"
                 >
-                  Cancel
+                  <X className="text-white/80 h-5 w-5" />
                 </button>
                 <button
                   onClick={handleSaveEntry}
                   disabled={saveEntryMutation.isPending}
-                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 font-medium"
                 >
-                  {saveEntryMutation.isPending ? 'Saving...' : 'Save'}
+                  {saveEntryMutation.isPending ? 'Submitting...' : 'Submit'}
                 </button>
               </>
             )}
             <button
               onClick={handleDiscard}
-              className="px-6 py-2 text-white/60 hover:text-white/80 transition-colors"
+              className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-red-500/20 transition-colors"
+              title="Discard"
             >
-              Discard
+              <Trash2 className="text-white/60 hover:text-red-400 h-5 w-5 transition-colors" />
             </button>
           </div>
         </div>
