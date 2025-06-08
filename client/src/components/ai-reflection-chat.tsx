@@ -81,7 +81,7 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
   }, [transcript]);
 
   const { data: messages = [], isLoading } = useQuery({
-    queryKey: ["/api/chat", entryId],
+    queryKey: [`/api/chat?entryId=${entryId}`],
     enabled: !!entryId,
     refetchOnWindowFocus: false,
   });
@@ -105,7 +105,7 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
       setMessage("");
       setTimeout(() => {
         setIsTyping(false);
-        queryClient.invalidateQueries({ queryKey: ["/api/chat", entryId] });
+        queryClient.invalidateQueries({ queryKey: [`/api/chat?entryId=${entryId}`] });
       }, 1000);
     },
     onError: () => {
@@ -157,20 +157,9 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
 
   return (
     <div className="flex flex-col h-full bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 overflow-hidden">
-      {/* Header */}
-      <div className="flex-shrink-0 p-6 border-b border-white/10 bg-black/50">
-        <div className="flex items-center space-x-3">
-          <SpiritualAvatar />
-          <div>
-            <h3 className="text-white font-medium text-lg">मनन</h3>
-            <p className="text-white/60 text-sm">Your mindful companion</p>
-          </div>
-        </div>
-      </div>
-
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-6 pt-8">
           {allMessages.map((msg: any, index: number) => (
             <div key={msg.id || index} className={`flex ${msg.isUser ? 'justify-end' : 'justify-start'}`}>
               <div className={`flex max-w-[85%] ${msg.isUser ? 'flex-row-reverse' : 'flex-row'}`}>
