@@ -13,6 +13,8 @@ import {
   type InsertChatMessage,
   type DailyPrompt
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -39,144 +41,144 @@ export interface IStorage {
   }>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private journalEntries: Map<number, JournalEntry>;
-  private aiReflections: Map<number, AIReflection>;
-  private chatMessages: Map<number, ChatMessage>;
-  private dailyPrompts: Map<number, DailyPrompt>;
-  private currentUserId: number;
-  private currentEntryId: number;
-  private currentReflectionId: number;
-  private currentMessageId: number;
-  private currentPromptId: number;
-
+export class DatabaseStorage implements IStorage {
   constructor() {
-    this.users = new Map();
-    this.journalEntries = new Map();
-    this.aiReflections = new Map();
-    this.chatMessages = new Map();
-    this.dailyPrompts = new Map();
-    this.currentUserId = 1;
-    this.currentEntryId = 1;
-    this.currentReflectionId = 1;
-    this.currentMessageId = 1;
-    this.currentPromptId = 1;
-    
-    // Initialize with sample prompts
+    // Initialize with sample prompts if none exist
     this.initializePrompts();
   }
 
-  private initializePrompts() {
-    const prompts = [
-      "What's one small thing that brought you joy today, and how can you create more moments like this?",
-      "Describe a challenge you faced today and what it taught you about yourself.",
-      "What are you most grateful for right now, and why does it matter to you?",
-      "How did you show kindness to yourself or others today?",
-      "What emotion did you feel most strongly today, and what triggered it?",
-      "What's something you learned about yourself this week?",
-      "If you could give your past self one piece of advice, what would it be?",
-    ];
+  private async initializePrompts() {
+    try {
+      const existingPrompts = await db.select().from(dailyPrompts).limit(1);
+      
+      if (existingPrompts.length === 0) {
+        const prompts = [
+          "What's one small thing that brought you joy today, and how can you create more moments like this?",
+          "Describe a challenge you faced today and what it taught you about yourself.",
+          "What are you most grateful for right now, and why does it matter to you?",
+          "How did you show kindness to yourself or others today?",
+          "What emotion did you feel most strongly today, and what triggered it?",
+          "What's something you learned about yourself this week?",
+          "If you could give your past self one piece of advice, what would it be?",
+        ];
 
-    prompts.forEach(prompt => {
-      const dailyPrompt: DailyPrompt = {
-        id: this.currentPromptId++,
-        prompt,
-        category: "reflection",
-        isActive: true,
-      };
-      this.dailyPrompts.set(dailyPrompt.id, dailyPrompt);
-    });
+        for (const prompt of prompts) {
+          await db
+            .insert(dailyPrompts)
+            .values({
+              prompt,
+              category: "reflection",
+              isActive: true,
+            });
+        }
+      }
+    } catch (error) {
+      console.error("Error initializing prompts:", error);
+    }
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(user => user.username === username);
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
     return user;
   }
 
   async createJournalEntry(entry: InsertJournalEntry & { sentimentScore?: number; sentimentLabel?: string; emotions?: string[] }): Promise<JournalEntry> {
-    const id = this.currentEntryId++;
-    const journalEntry: JournalEntry = {
-      id,
-      userId: entry.userId,
-      content: entry.content,
-      transcription: entry.transcription || null,
-      sentimentScore: entry.sentimentScore || null,
-      sentimentLabel: entry.sentimentLabel || null,
-      emotions: entry.emotions || null,
-      timestamp: new Date(),
-    };
-    this.journalEntries.set(id, journalEntry);
+    const [journalEntry] = await db
+      .insert(journalEntries)
+      .values({
+        userId: entry.userId,
+        content: entry.content,
+        transcription: entry.transcription,
+        sentimentScore: entry.sentimentScore,
+        sentimentLabel: entry.sentimentLabel,
+        emotions: entry.emotions,
+      })
+      .returning();
     return journalEntry;
   }
 
   async getJournalEntries(userId: number, limit = 10): Promise<JournalEntry[]> {
-    return Array.from(this.journalEntries.values())
-      .filter(entry => entry.userId === userId)
-      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
-      .slice(0, limit);
+    const entries = await db
+      .select()
+      .from(journalEntries)
+      .where(eq(journalEntries.userId, userId))
+      .orderBy(journalEntries.timestamp)
+      .limit(limit);
+    
+    return entries.reverse(); // Show newest first
   }
 
   async getJournalEntry(id: number): Promise<JournalEntry | undefined> {
-    return this.journalEntries.get(id);
+    const [entry] = await db.select().from(journalEntries).where(eq(journalEntries.id, id));
+    return entry || undefined;
   }
 
   async updateJournalEntry(id: number, updates: Partial<JournalEntry>): Promise<JournalEntry | undefined> {
-    const entry = this.journalEntries.get(id);
-    if (!entry) return undefined;
-    
-    const updatedEntry = { ...entry, ...updates };
-    this.journalEntries.set(id, updatedEntry);
-    return updatedEntry;
+    const [updatedEntry] = await db
+      .update(journalEntries)
+      .set(updates)
+      .where(eq(journalEntries.id, id))
+      .returning();
+    return updatedEntry || undefined;
   }
 
   async createAIReflection(entryId: number, reflection: string): Promise<AIReflection> {
-    const id = this.currentReflectionId++;
-    const aiReflection: AIReflection = {
-      id,
-      entryId,
-      reflection,
-      timestamp: new Date(),
-    };
-    this.aiReflections.set(id, aiReflection);
+    const [aiReflection] = await db
+      .insert(aiReflections)
+      .values({
+        entryId,
+        reflection,
+      })
+      .returning();
     return aiReflection;
   }
 
   async getAIReflection(entryId: number): Promise<AIReflection | undefined> {
-    return Array.from(this.aiReflections.values()).find(r => r.entryId === entryId);
+    const [reflection] = await db
+      .select()
+      .from(aiReflections)
+      .where(eq(aiReflections.entryId, entryId));
+    return reflection || undefined;
   }
 
   async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
-    const id = this.currentMessageId++;
-    const chatMessage: ChatMessage = {
-      id,
-      entryId: message.entryId || null,
-      isUser: message.isUser,
-      message: message.message,
-      timestamp: new Date(),
-    };
-    this.chatMessages.set(id, chatMessage);
+    const [chatMessage] = await db
+      .insert(chatMessages)
+      .values(message)
+      .returning();
     return chatMessage;
   }
 
   async getChatMessages(entryId?: number): Promise<ChatMessage[]> {
-    return Array.from(this.chatMessages.values())
-      .filter(msg => entryId ? msg.entryId === entryId : true)
-      .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    let query = db.select().from(chatMessages);
+    
+    if (entryId) {
+      query = query.where(eq(chatMessages.entryId, entryId));
+    }
+    
+    const messages = await query.orderBy(chatMessages.timestamp);
+    return messages;
   }
 
   async getDailyPrompt(): Promise<DailyPrompt | undefined> {
-    const prompts = Array.from(this.dailyPrompts.values()).filter(p => p.isActive);
+    const prompts = await db
+      .select()
+      .from(dailyPrompts)
+      .where(eq(dailyPrompts.isActive, true));
+    
     if (prompts.length === 0) return undefined;
     
     const today = new Date().getDate();
@@ -189,18 +191,20 @@ export class MemStorage implements IStorage {
     emotionBreakdown: Record<string, number>;
     sentimentTrend: number[];
   }> {
-    const entries = Array.from(this.journalEntries.values())
-      .filter(entry => entry.userId === userId)
-      .filter(entry => {
-        const entryDate = new Date(entry.timestamp);
-        const cutoffDate = new Date();
-        cutoffDate.setDate(cutoffDate.getDate() - days);
-        return entryDate >= cutoffDate;
-      });
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - days);
 
-    const totalEntries = entries.length;
+    const entries = await db
+      .select()
+      .from(journalEntries)
+      .where(eq(journalEntries.userId, userId));
+
+    // Filter entries by date
+    const recentEntries = entries.filter(entry => new Date(entry.timestamp) >= cutoffDate);
     
-    const sentimentScores = entries
+    const totalEntries = recentEntries.length;
+    
+    const sentimentScores = recentEntries
       .map(e => e.sentimentScore)
       .filter((score): score is number => score !== null);
     
@@ -209,7 +213,7 @@ export class MemStorage implements IStorage {
       : 0;
 
     const emotionBreakdown: Record<string, number> = {};
-    entries.forEach(entry => {
+    recentEntries.forEach(entry => {
       if (entry.emotions) {
         entry.emotions.forEach(emotion => {
           emotionBreakdown[emotion] = (emotionBreakdown[emotion] || 0) + 1;
@@ -217,12 +221,12 @@ export class MemStorage implements IStorage {
       }
     });
 
-    // Generate sentiment trend for the last 7 days
+    // Generate sentiment trend for the last days
     const sentimentTrend: number[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const date = new Date();
       date.setDate(date.getDate() - i);
-      const dayEntries = entries.filter(entry => {
+      const dayEntries = recentEntries.filter(entry => {
         const entryDate = new Date(entry.timestamp);
         return entryDate.toDateString() === date.toDateString();
       });
@@ -247,4 +251,4 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
