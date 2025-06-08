@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Mic, MicOff, Play, Square } from "lucide-react";
+import { Mic, Pause, Square, Play } from "lucide-react";
 import { useSpeechRecognition } from "@/lib/speech-api";
 
 interface VoiceRecorderProps {
@@ -10,6 +10,7 @@ interface VoiceRecorderProps {
 
 export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout>();
   
@@ -35,6 +36,7 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
 
     resetTranscript();
     setIsRecording(true);
+    setIsPaused(false);
     setRecordingTime(0);
     
     // Start timer
@@ -46,8 +48,28 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
     startListening();
   };
 
+  const handlePauseRecording = () => {
+    setIsPaused(true);
+    stopListening();
+    
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+  };
+
+  const handleResumeRecording = () => {
+    setIsPaused(false);
+    startListening();
+    
+    // Resume timer
+    intervalRef.current = setInterval(() => {
+      setRecordingTime(prev => prev + 1);
+    }, 1000);
+  };
+
   const handleStopRecording = () => {
     setIsRecording(false);
+    setIsPaused(false);
     
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -64,68 +86,96 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
   };
 
   return (
-    <Card className="rounded-2xl shadow-sm border-neutral-100">
-      <CardContent className="p-6">
+    <Card className="rounded-2xl shadow-lg border-neutral-100">
+      <CardContent className="p-8">
         <div className="text-center">
-          <div className="mb-6">
-            <div className={`w-24 h-24 mx-auto bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mb-4 relative ${isRecording ? 'animate-pulse' : ''}`}>
-              <Mic className="text-white text-2xl" />
-              {isRecording && (
-                <div className="absolute inset-0 rounded-full border-4 border-primary/20 animate-ping"></div>
+          {/* Main Recording Button */}
+          <div className="mb-8">
+            <div 
+              className={`w-32 h-32 mx-auto bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mb-6 relative cursor-pointer transition-all duration-300 ${
+                isRecording && !isPaused ? 'animate-pulse scale-110 shadow-xl' : 'hover:scale-105 shadow-lg'
+              }`}
+              onClick={!isRecording ? handleStartRecording : undefined}
+            >
+              <Mic className="text-white text-4xl" />
+              {isRecording && !isPaused && (
+                <>
+                  <div className="absolute inset-0 rounded-full border-4 border-primary/30 animate-ping"></div>
+                  <div className="absolute inset-0 rounded-full border-4 border-primary/20 animate-ping animation-delay-75"></div>
+                </>
               )}
             </div>
-            <h3 className="text-lg font-semibold text-neutral-800 mb-2">
-              {isRecording ? "Recording..." : "Start Voice Journal"}
-            </h3>
-            <p className="text-neutral-500 text-sm">
-              {isRecording ? "Speak your thoughts clearly" : "Tap to record your thoughts and feelings"}
-            </p>
-          </div>
-          
-          <div className="flex justify-center space-x-4 mb-6">
-            {!isRecording ? (
-              <Button 
-                onClick={handleStartRecording}
-                className="px-6 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors flex items-center space-x-2"
-              >
-                <Play className="h-4 w-4" />
-                <span>Start Recording</span>
-              </Button>
-            ) : (
-              <Button 
-                onClick={handleStopRecording}
-                variant="outline"
-                className="px-6 py-3 rounded-xl font-medium flex items-center space-x-2"
-              >
-                <Square className="h-4 w-4" />
-                <span>Stop</span>
-              </Button>
+            
+            {!isRecording && (
+              <p className="text-neutral-500 text-lg">
+                Tap the microphone to start recording
+              </p>
             )}
           </div>
 
-          {/* Recording Status */}
-          {isRecording && (
-            <div className="bg-neutral-50 rounded-xl p-4">
-              <div className="flex items-center justify-center space-x-2 text-sm text-neutral-600">
-                <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                <span>Recording: {formatTime(recordingTime)}</span>
-              </div>
+          {/* Real-time Transcription */}
+          {(isRecording || transcript) && (
+            <div className="mb-6 p-4 bg-neutral-50 rounded-xl min-h-[80px] flex items-center justify-center">
+              {transcript ? (
+                <p className="text-neutral-700 text-lg leading-relaxed text-center">
+                  {transcript}
+                </p>
+              ) : (
+                <p className="text-neutral-400 text-lg italic">
+                  Start speaking...
+                </p>
+              )}
             </div>
           )}
 
-          {/* Transcription Preview */}
-          {transcript && !isRecording && (
-            <div className="bg-neutral-50 rounded-xl p-4 mt-4">
-              <p className="text-sm text-neutral-700 text-left">
-                <strong>Transcription:</strong> {transcript}
-              </p>
+          {/* Recording Status */}
+          {isRecording && (
+            <div className="mb-6 flex items-center justify-center space-x-3 text-lg text-neutral-600">
+              <div className={`w-3 h-3 rounded-full ${isPaused ? 'bg-yellow-500' : 'bg-red-500 animate-pulse'}`}></div>
+              <span>{isPaused ? 'Paused' : 'Recording'}: {formatTime(recordingTime)}</span>
+            </div>
+          )}
+
+          {/* Control Buttons */}
+          {isRecording && (
+            <div className="flex justify-center space-x-4">
+              {!isPaused ? (
+                <Button 
+                  onClick={handlePauseRecording}
+                  variant="outline"
+                  size="lg"
+                  className="px-6 py-3 rounded-xl font-medium flex items-center space-x-2"
+                >
+                  <Pause className="h-5 w-5" />
+                  <span>Pause</span>
+                </Button>
+              ) : (
+                <Button 
+                  onClick={handleResumeRecording}
+                  size="lg"
+                  className="px-6 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors flex items-center space-x-2"
+                >
+                  <Play className="h-5 w-5" />
+                  <span>Resume</span>
+                </Button>
+              )}
+              
+              <Button 
+                onClick={handleStopRecording}
+                variant="destructive"
+                size="lg"
+                className="px-6 py-3 rounded-xl font-medium flex items-center space-x-2"
+              >
+                <Square className="h-5 w-5" />
+                <span>Stop</span>
+              </Button>
             </div>
           )}
 
           {!isSupported && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-4">
+            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-6">
               <p className="text-sm text-yellow-800">
-                Voice recording is not supported in your browser. Please use the text editor below.
+                Voice recording is not supported in your browser. Please use the text editor instead.
               </p>
             </div>
           )}
