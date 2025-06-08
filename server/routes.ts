@@ -1,0 +1,294 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertJournalEntrySchema, insertChatMessageSchema } from "@shared/schema";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "");
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Mock user ID for demo (in real app, would use authentication)
+  const DEMO_USER_ID = 1;
+
+  // Ensure demo user exists
+  let demoUser = await storage.getUserByUsername("demo");
+  if (!demoUser) {
+    demoUser = await storage.createUser({ username: "demo", password: "demo" });
+  }
+
+  // Get journal entries
+  app.get("/api/journal-entries", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const entries = await storage.getJournalEntries(DEMO_USER_ID, limit);
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching journal entries:", error);
+      res.status(500).json({ error: "Failed to fetch journal entries" });
+    }
+  });
+
+  // Create journal entry
+  app.post("/api/journal-entries", async (req, res) => {
+    try {
+      const validatedEntry = insertJournalEntrySchema.parse({
+        ...req.body,
+        userId: DEMO_USER_ID,
+      });
+
+      // Analyze sentiment using Google Generative AI
+      let sentimentScore = null;
+      let sentimentLabel = null;
+      let emotions: string[] = [];
+
+      if (validatedEntry.content) {
+        try {
+          const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+          
+          const sentimentPrompt = `Analyze the sentiment and emotions in this journal entry. Return a JSON response with:
+          - sentiment_score: number between 1-10 (1=very negative, 5=neutral, 10=very positive)
+          - sentiment_label: "positive", "negative", or "neutral"
+          - emotions: array of 1-3 primary emotions detected (e.g., ["grateful", "excited", "anxious"])
+          
+          Journal entry: "${validatedEntry.content}"
+          
+          Respond only with valid JSON.`;
+
+          const result = await model.generateContent(sentimentPrompt);
+          const response = await result.response;
+          const text = response.text();
+          
+          try {
+            const analysis = JSON.parse(text);
+            sentimentScore = analysis.sentiment_score;
+            sentimentLabel = analysis.sentiment_label;
+            emotions = analysis.emotions || [];
+          } catch (parseError) {
+            console.error("Error parsing AI response:", parseError);
+          }
+        } catch (aiError) {
+          console.error("Error with AI sentiment analysis:", aiError);
+        }
+      }
+
+      const entry = await storage.createJournalEntry({
+        ...validatedEntry,
+        sentimentScore,
+        sentimentLabel,
+        emotions,
+      });
+
+      res.json(entry);
+    } catch (error) {
+      console.error("Error creating journal entry:", error);
+      res.status(500).json({ error: "Failed to create journal entry" });
+    }
+  });
+
+  // Get AI reflection for entry
+  app.get("/api/journal-entries/:id/reflection", async (req, res) => {
+    try {
+      const entryId = parseInt(req.params.id);
+      let reflection = await storage.getAIReflection(entryId);
+      
+      if (!reflection) {
+        // Generate new reflection
+        const entry = await storage.getJournalEntry(entryId);
+        if (!entry) {
+          return res.status(404).json({ error: "Journal entry not found" });
+        }
+
+        try {
+          const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+          
+          const reflectionPrompt = `As an empathetic AI journal coach, provide a thoughtful reflection on this journal entry. Be supportive, insightful, and encourage self-reflection. Ask a follow-up question to continue the conversation. Keep it conversational and under 150 words.
+
+          Journal entry: "${entry.content}"`;
+
+          const result = await model.generateContent(reflectionPrompt);
+          const response = await result.response;
+          const reflectionText = response.text();
+          
+          reflection = await storage.createAIReflection(entryId, reflectionText);
+        } catch (aiError) {
+          console.error("Error generating AI reflection:", aiError);
+          return res.status(500).json({ error: "Failed to generate AI reflection" });
+        }
+      }
+
+      res.json(reflection);
+    } catch (error) {
+      console.error("Error fetching AI reflection:", error);
+      res.status(500).json({ error: "Failed to fetch AI reflection" });
+    }
+  });
+
+  // Chat with AI
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const validatedMessage = insertChatMessageSchema.parse({
+        ...req.body,
+        isUser: true,
+      });
+
+      // Save user message
+      const userMessage = await storage.createChatMessage(validatedMessage);
+
+      // Generate AI response
+      try {
+        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+        
+        // Get recent chat history for context
+        const recentMessages = await storage.getChatMessages(validatedMessage.entryId);
+        const conversationHistory = recentMessages
+          .slice(-10) // Last 10 messages
+          .map(msg => `${msg.isUser ? 'User' : 'AI'}: ${msg.message}`)
+          .join('\n');
+
+        const chatPrompt = `You are an empathetic AI journal coach. Continue this conversation naturally, being supportive and insightful. Ask thoughtful follow-up questions and provide gentle guidance. Keep responses under 100 words.
+
+        Conversation history:
+        ${conversationHistory}
+        User: ${validatedMessage.message}`;
+
+        const result = await model.generateContent(chatPrompt);
+        const response = await result.response;
+        const aiResponseText = response.text();
+
+        // Save AI response
+        const aiMessage = await storage.createChatMessage({
+          entryId: validatedMessage.entryId,
+          isUser: false,
+          message: aiResponseText,
+        });
+
+        res.json({ userMessage, aiMessage });
+      } catch (aiError) {
+        console.error("Error generating AI response:", aiError);
+        res.status(500).json({ error: "Failed to generate AI response" });
+      }
+    } catch (error) {
+      console.error("Error in chat:", error);
+      res.status(500).json({ error: "Failed to process chat message" });
+    }
+  });
+
+  // Get chat messages
+  app.get("/api/chat", async (req, res) => {
+    try {
+      const entryId = req.query.entryId ? parseInt(req.query.entryId as string) : undefined;
+      const messages = await storage.getChatMessages(entryId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.status(500).json({ error: "Failed to fetch chat messages" });
+    }
+  });
+
+  // Get daily prompt
+  app.get("/api/daily-prompt", async (req, res) => {
+    try {
+      const prompt = await storage.getDailyPrompt();
+      if (!prompt) {
+        return res.status(404).json({ error: "No prompt available" });
+      }
+      res.json(prompt);
+    } catch (error) {
+      console.error("Error fetching daily prompt:", error);
+      res.status(500).json({ error: "Failed to fetch daily prompt" });
+    }
+  });
+
+  // Get user stats and insights
+  app.get("/api/insights", async (req, res) => {
+    try {
+      const days = parseInt(req.query.days as string) || 7;
+      const stats = await storage.getUserStats(DEMO_USER_ID, days);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching insights:", error);
+      res.status(500).json({ error: "Failed to fetch insights" });
+    }
+  });
+
+  // Get AI recommendations
+  app.get("/api/recommendations", async (req, res) => {
+    try {
+      const recentEntries = await storage.getJournalEntries(DEMO_USER_ID, 5);
+      const stats = await storage.getUserStats(DEMO_USER_ID, 7);
+
+      if (recentEntries.length === 0) {
+        return res.json([
+          {
+            id: 1,
+            title: "Start Your First Entry",
+            description: "Begin your journaling journey with a simple reflection",
+            icon: "fas fa-edit",
+            action: "Start Writing"
+          }
+        ]);
+      }
+
+      try {
+        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+        
+        const recommendationsPrompt = `Based on this user's recent journal entries and emotional patterns, suggest 2-3 personalized wellness recommendations. Return a JSON array of recommendations, each with:
+        - title: short recommendation title
+        - description: brief explanation (under 50 words)
+        - icon: FontAwesome icon class (e.g., "fas fa-leaf")
+        - action: call-to-action text
+
+        Recent entries sentiment: ${stats.averageSentiment}/10
+        Top emotions: ${Object.keys(stats.emotionBreakdown).slice(0, 3).join(', ')}
+        Entry count: ${stats.totalEntries}
+
+        Respond only with valid JSON array.`;
+
+        const result = await model.generateContent(recommendationsPrompt);
+        const response = await result.response;
+        const text = response.text();
+        
+        try {
+          const recommendations = JSON.parse(text);
+          res.json(recommendations);
+        } catch (parseError) {
+          // Fallback recommendations
+          res.json([
+            {
+              id: 1,
+              title: "Mindful Breathing",
+              description: "Take 5 minutes for deep breathing to center yourself",
+              icon: "fas fa-leaf",
+              action: "Try Now"
+            },
+            {
+              id: 2,
+              title: "Gratitude Practice",
+              description: "Reflect on three things you're grateful for today",
+              icon: "fas fa-heart",
+              action: "Start Practice"
+            }
+          ]);
+        }
+      } catch (aiError) {
+        console.error("Error generating recommendations:", aiError);
+        // Fallback recommendations
+        res.json([
+          {
+            id: 1,
+            title: "Continue Journaling",
+            description: "Keep up your great journaling habit",
+            icon: "fas fa-edit",
+            action: "Write Entry"
+          }
+        ]);
+      }
+    } catch (error) {
+      console.error("Error fetching recommendations:", error);
+      res.status(500).json({ error: "Failed to fetch recommendations" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
