@@ -59,12 +59,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const text = response.text();
           
           try {
-            const analysis = JSON.parse(text);
+            // Clean the response to remove markdown formatting
+            const cleanedText = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+            const analysis = JSON.parse(cleanedText);
             sentimentScore = analysis.sentiment_score;
             sentimentLabel = analysis.sentiment_label;
             emotions = analysis.emotions || [];
           } catch (parseError) {
             console.error("Error parsing AI response:", parseError);
+            console.error("Raw response:", text);
           }
         } catch (aiError) {
           console.error("Error with AI sentiment analysis:", aiError);
