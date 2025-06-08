@@ -132,19 +132,21 @@ export default function Journal() {
           </div>
         </div>
       ) : (
-        // Simple Landing Page - Clean Design
-        <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-6">
-          {/* Voice Recording Interface */}
-          <VoiceRecorder 
-            onTranscription={handleTranscription} 
-            onEntryCreated={handleEntryCreated}
-            showGreeting={!currentEntryId}
-          />
-
-          {/* AI Chat appears after entry creation */}
-          {currentEntryId && (
-            <div className="mt-8 w-full max-w-2xl">
+        // Simple ChatGPT-style Interface
+        <div className="min-h-[calc(100vh-3.5rem)] flex flex-col">
+          {currentEntryId ? (
+            // Full-screen chat interface
+            <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full h-full">
               <AIReflectionChat entryId={currentEntryId} />
+            </div>
+          ) : (
+            // Initial voice recording landing
+            <div className="flex-1 flex flex-col items-center justify-center px-6">
+              <VoiceRecorder 
+                onTranscription={handleTranscription} 
+                onEntryCreated={handleEntryCreated}
+                showGreeting={true}
+              />
             </div>
           )}
         </div>

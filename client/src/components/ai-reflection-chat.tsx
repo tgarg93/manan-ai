@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, User, Sparkles } from "lucide-react";
+import { Send, User, Sparkles, Mic, MicOff } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useSpeechRecognition } from "@/lib/speech-api";
 import type { ChatMessage } from "@shared/schema";
 
 interface AIReflectionChatProps {
@@ -13,13 +14,13 @@ interface AIReflectionChatProps {
 // Typing indicator component
 function TypingIndicator() {
   return (
-    <div className="flex items-center space-x-1 p-3">
+    <div className="flex items-center space-x-2 p-4">
       <div className="flex space-x-1">
         <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
         <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
         <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
       </div>
-      <span className="text-white/60 text-sm ml-2">Manan is thinking...</span>
+      <span className="text-white/60 text-sm">Manan is thinking...</span>
     </div>
   );
 }
@@ -34,7 +35,7 @@ function ProgressiveText({ text }: { text: string }) {
       const timer = setTimeout(() => {
         setDisplayedText(prev => prev + text[currentIndex]);
         setCurrentIndex(prev => prev + 1);
-      }, 20); // Typing speed
+      }, 20);
       
       return () => clearTimeout(timer);
     }
@@ -45,14 +46,14 @@ function ProgressiveText({ text }: { text: string }) {
     setCurrentIndex(0);
   }, [text]);
 
-  return <span className="text-white/90">{displayedText}</span>;
+  return <span className="text-white/90 leading-relaxed">{displayedText}</span>;
 }
 
 // Spiritual bot avatar component
 function SpiritualAvatar() {
   return (
-    <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-700 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
-      <Sparkles className="text-white h-5 w-5" />
+    <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-700 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
+      <Sparkles className="text-white h-4 w-4" />
     </div>
   );
 }
@@ -62,6 +63,22 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
+  
+  // Voice recording state
+  const { 
+    isListening, 
+    transcript, 
+    startListening, 
+    stopListening, 
+    isSupported 
+  } = useSpeechRecognition();
+
+  // Update message input when speech transcript changes
+  useEffect(() => {
+    if (transcript) {
+      setMessage(transcript);
+    }
+  }, [transcript]);
 
   const { data: messages = [], isLoading } = useQuery({
     queryKey: ["/api/chat", entryId],
@@ -111,89 +128,140 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
     }
   };
 
+  const toggleVoiceRecording = () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  };
+
   if (!entryId) return null;
 
+  // Combine initial reflection and chat messages into one unified conversation
+  const allMessages = [];
+  
+  // Add initial reflection as first AI message if it exists
+  if (reflection && typeof reflection === 'object' && 'reflection' in reflection) {
+    allMessages.push({
+      id: 'reflection',
+      isUser: false,
+      message: (reflection as any).reflection,
+      timestamp: (reflection as any).timestamp || new Date().toISOString()
+    });
+  }
+  
+  // Add chat messages
+  if (Array.isArray(messages)) {
+    allMessages.push(...messages);
+  }
+
   return (
-    <div className="w-full bg-black/20 backdrop-blur-sm rounded-2xl border border-white/10 overflow-hidden">
+    <div className="flex flex-col h-full bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-white/10 bg-black/30">
+      <div className="flex-shrink-0 p-6 border-b border-white/10 bg-black/50">
         <div className="flex items-center space-x-3">
           <SpiritualAvatar />
           <div>
-            <h3 className="text-white font-medium">AI Reflection & Coaching</h3>
+            <h3 className="text-white font-medium text-lg">मनन</h3>
             <p className="text-white/60 text-sm">Your mindful companion</p>
           </div>
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="h-96 overflow-y-auto p-4 space-y-4">
-        {/* Initial reflection */}
-        {reflection?.reflection && (
-          <div className="flex space-x-3">
-            <SpiritualAvatar />
-            <div className="flex-1 bg-white/10 rounded-2xl p-4 backdrop-blur-sm">
-              <ProgressiveText text={reflection.reflection} />
-            </div>
-          </div>
-        )}
-
-        {/* Chat messages */}
-        {Array.isArray(messages) && messages.map((msg: ChatMessage) => (
-          <div key={msg.id} className={`flex ${msg.isUser ? 'justify-end' : 'space-x-3'}`}>
-            {!msg.isUser && <SpiritualAvatar />}
-            <div
-              className={`max-w-[80%] rounded-2xl p-4 ${
-                msg.isUser
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-white/10 text-white backdrop-blur-sm'
-              }`}
-            >
-              {msg.isUser ? (
-                <span>{msg.message}</span>
-              ) : (
-                <ProgressiveText text={msg.message} />
-              )}
-            </div>
-            {msg.isUser && (
-              <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center flex-shrink-0">
-                <User className="text-white h-5 w-5" />
+      {/* Messages Container */}
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <div className="p-6 space-y-6">
+          {allMessages.map((msg: any, index: number) => (
+            <div key={msg.id || index} className={`flex ${msg.isUser ? 'justify-end' : 'justify-start'}`}>
+              <div className={`flex max-w-[85%] ${msg.isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+                {/* Avatar */}
+                <div className={`flex-shrink-0 ${msg.isUser ? 'ml-3' : 'mr-3'}`}>
+                  {msg.isUser ? (
+                    <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
+                      <User className="text-white h-4 w-4" />
+                    </div>
+                  ) : (
+                    <SpiritualAvatar />
+                  )}
+                </div>
+                
+                {/* Message */}
+                <div
+                  className={`rounded-2xl px-4 py-3 ${
+                    msg.isUser
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-white/10 text-white backdrop-blur-sm border border-white/10'
+                  }`}
+                >
+                  {msg.isUser ? (
+                    <div className="text-sm leading-relaxed">{msg.message}</div>
+                  ) : (
+                    <div className="text-sm">
+                      <ProgressiveText text={msg.message} />
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-        ))}
-
-        {/* Typing indicator */}
-        {isTyping && (
-          <div className="flex space-x-3">
-            <SpiritualAvatar />
-            <div className="bg-white/10 rounded-2xl backdrop-blur-sm">
-              <TypingIndicator />
             </div>
-          </div>
-        )}
+          ))}
 
-        <div ref={messagesEndRef} />
+          {/* Typing indicator */}
+          {isTyping && (
+            <div className="flex justify-start">
+              <div className="flex max-w-[85%]">
+                <div className="flex-shrink-0 mr-3">
+                  <SpiritualAvatar />
+                </div>
+                <div className="bg-white/10 rounded-2xl backdrop-blur-sm border border-white/10">
+                  <TypingIndicator />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
-      {/* Input */}
-      <div className="p-4 border-t border-white/10 bg-black/30">
-        <form onSubmit={handleSendMessage} className="flex space-x-3">
-          <Input
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Continue the conversation..."
-            className="flex-1 bg-white/10 border-white/20 text-white placeholder:text-white/50 focus:border-purple-500"
-            disabled={sendMessageMutation.isPending}
-          />
+      {/* Input Area */}
+      <div className="flex-shrink-0 p-6 border-t border-white/10 bg-black/50">
+        <form onSubmit={handleSendMessage} className="flex items-center space-x-3">
+          <div className="flex-1 relative">
+            <Input
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Continue the conversation..."
+              className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/50 focus:border-purple-500 pr-12 rounded-xl"
+              disabled={sendMessageMutation.isPending}
+            />
+            {isSupported && (
+              <button
+                type="button"
+                onClick={toggleVoiceRecording}
+                className={`absolute right-3 top-1/2 transform -translate-y-1/2 p-2 rounded-lg transition-colors ${
+                  isListening 
+                    ? 'bg-red-500 text-white' 
+                    : 'bg-white/10 text-white/60 hover:text-white hover:bg-white/20'
+                }`}
+              >
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+            )}
+          </div>
           <Button
             type="submit"
             disabled={!message.trim() || sendMessageMutation.isPending}
-            className="bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-xl"
+            className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-3 rounded-xl flex-shrink-0"
           >
             <Send className="h-4 w-4" />
           </Button>
         </form>
+        {isListening && (
+          <div className="mt-2 text-center">
+            <span className="text-purple-400 text-sm">🎤 Listening... Speak now</span>
+          </div>
+        )}
       </div>
     </div>
   );
