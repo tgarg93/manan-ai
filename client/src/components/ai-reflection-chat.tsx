@@ -138,22 +138,21 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
 
   if (!entryId) return null;
 
-  // Combine initial reflection and chat messages into one unified conversation
-  const allMessages = [];
+  // Use messages directly from API (includes original journal entry + reflection + chat)
+  const allMessages = Array.isArray(messages) ? [...messages] : [];
   
-  // Add initial reflection as first AI message if it exists
+  // Add the AI reflection after the original journal entry if it exists and isn't already in messages
   if (reflection && typeof reflection === 'object' && 'reflection' in reflection) {
-    allMessages.push({
-      id: 'reflection',
-      isUser: false,
-      message: (reflection as any).reflection,
-      timestamp: (reflection as any).timestamp || new Date().toISOString()
-    });
-  }
-  
-  // Add chat messages
-  if (Array.isArray(messages)) {
-    allMessages.push(...messages);
+    const hasReflection = allMessages.some(msg => !msg.isUser && msg.message === (reflection as any).reflection);
+    if (!hasReflection) {
+      // Insert reflection as the second message (after original journal entry)
+      allMessages.splice(1, 0, {
+        id: 'reflection',
+        isUser: false,
+        message: (reflection as any).reflection,
+        timestamp: (reflection as any).timestamp || new Date().toISOString()
+      });
+    }
   }
 
   return (

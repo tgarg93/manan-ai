@@ -180,8 +180,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/chat", async (req, res) => {
     try {
       const entryId = req.query.entryId ? parseInt(req.query.entryId as string) : undefined;
-      const messages = await storage.getChatMessages(entryId);
-      res.json(messages);
+      if (!entryId) {
+        return res.json([]);
+      }
+      
+      // Get the original journal entry
+      const journalEntry = await storage.getJournalEntry(entryId);
+      if (!journalEntry) {
+        return res.json([]);
+      }
+      
+      // Get chat messages for this specific entry only
+      const chatMessages = await storage.getChatMessages(entryId);
+      
+      // Create the conversation starting with the original journal entry
+      const allMessages = [
+        {
+          id: `entry-${entryId}`,
+          entryId: entryId,
+          isUser: true,
+          message: journalEntry.content,
+          timestamp: journalEntry.timestamp
+        },
+        ...chatMessages
+      ];
+      
+      res.json(allMessages);
     } catch (error) {
       console.error("Error fetching chat messages:", error);
       res.status(500).json({ error: "Failed to fetch chat messages" });
