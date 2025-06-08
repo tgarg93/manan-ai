@@ -34,20 +34,20 @@ export default function Journal() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-50 to-blue-50">
-      {/* Simple Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b border-neutral-100 sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background">
+      {/* Minimalist Header */}
+      <header className="border-b border-neutral-200 sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
+        <div className="max-w-4xl mx-auto px-6">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center">
-                <Brain className="text-white text-lg" />
+              <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                <Brain className="text-white text-sm" />
               </div>
-              <h1 className="text-xl font-semibold text-neutral-800">MindfulJournal</h1>
+              <h1 className="text-xl font-medium text-foreground">मनन</h1>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-neutral-500 hover:text-primary">
+                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
                   <MoreHorizontal className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
@@ -66,21 +66,13 @@ export default function Journal() {
       </header>
 
       {showAdvanced ? (
-        // Advanced View (Original Layout)
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        // Advanced View - Minimalist Layout
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Journaling Area */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-8">
               {/* Voice Recording Interface */}
-              <VoiceRecorder onTranscription={handleTranscription} />
-
-              {/* Text Editor */}
-              <div id="journal-editor">
-                <JournalEditor 
-                  initialContent={currentEntry}
-                  onEntryCreated={handleEntryCreated}
-                />
-              </div>
+              <VoiceRecorder onTranscription={handleTranscription} onEntryCreated={handleEntryCreated} />
 
               {/* AI Reflection Chat */}
               <AIReflectionChat entryId={currentEntryId} />
@@ -90,7 +82,7 @@ export default function Journal() {
             </div>
 
             {/* Sidebar */}
-            <div className="space-y-6">
+            <div className="space-y-8">
               {/* Emotional Insights */}
               <EmotionalInsights />
 
@@ -107,32 +99,19 @@ export default function Journal() {
         </div>
       ) : (
         // Simple Landing Page
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-neutral-800 mb-4">
+        <div className="max-w-2xl mx-auto px-6 py-20">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-light text-foreground mb-2">
               How are you feeling?
             </h2>
-            <p className="text-lg text-neutral-600">
-              Take a moment to share your thoughts
-            </p>
           </div>
 
           {/* Voice Recording Interface */}
-          <VoiceRecorder onTranscription={handleTranscription} />
-
-          {/* Hidden Editor that gets populated */}
-          {currentEntry && (
-            <div className="mt-6">
-              <JournalEditor 
-                initialContent={currentEntry}
-                onEntryCreated={handleEntryCreated}
-              />
-            </div>
-          )}
+          <VoiceRecorder onTranscription={handleTranscription} onEntryCreated={handleEntryCreated} />
 
           {/* AI Chat appears after entry creation */}
           {currentEntryId && (
-            <div className="mt-6">
+            <div className="mt-8">
               <AIReflectionChat entryId={currentEntryId} />
             </div>
           )}

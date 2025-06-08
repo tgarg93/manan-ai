@@ -1,18 +1,29 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Mic, Pause, Square, Play } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Mic, Pause, Square, Play, Check, X, Edit3 } from "lucide-react";
 import { useSpeechRecognition } from "@/lib/speech-api";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { JournalEntry } from "@shared/schema";
 
 interface VoiceRecorderProps {
   onTranscription: (text: string) => void;
+  onEntryCreated?: (entryId: number) => void;
 }
 
-export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
+export default function VoiceRecorder({ onTranscription, onEntryCreated }: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [showFullTranscript, setShowFullTranscript] = useState(false);
+  const [editableText, setEditableText] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout>();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   const {
     isSupported,
@@ -25,8 +36,43 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
   useEffect(() => {
     if (transcript) {
       onTranscription(transcript);
+      // Auto-scroll the live transcription to the right
+      if (scrollContainerRef.current && isRecording) {
+        scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
+      }
     }
-  }, [transcript, onTranscription]);
+  }, [transcript, onTranscription, isRecording]);
+
+  const saveEntryMutation = useMutation({
+    mutationFn: async (entryContent: string) => {
+      const response = await apiRequest("POST", "/api/journal-entries", {
+        content: entryContent,
+      });
+      return response.json() as Promise<JournalEntry>;
+    },
+    onSuccess: (entry) => {
+      onEntryCreated?.(entry.id);
+      toast({
+        title: "Entry Saved",
+        description: "Your journal entry has been saved successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
+      // Reset state
+      setShowFullTranscript(false);
+      setEditableText("");
+      setIsEditing(false);
+      resetTranscript();
+    },
+    onError: (error) => {
+      toast({
+        title: "Save Failed",
+        description: "Failed to save your entry. Please try again.",
+        variant: "destructive",
+      });
+      console.error("Error saving entry:", error);
+    },
+  });
 
   const handleStartRecording = async () => {
     if (!isSupported) {
@@ -38,13 +84,14 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
     setIsRecording(true);
     setIsPaused(false);
     setRecordingTime(0);
+    setShowFullTranscript(false);
+    setEditableText("");
+    setIsEditing(false);
     
-    // Start timer
     intervalRef.current = setInterval(() => {
       setRecordingTime(prev => prev + 1);
     }, 1000);
 
-    // Start speech recognition
     startListening();
   };
 
@@ -61,7 +108,6 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
     setIsPaused(false);
     startListening();
     
-    // Resume timer
     intervalRef.current = setInterval(() => {
       setRecordingTime(prev => prev + 1);
     }, 1000);
@@ -75,8 +121,43 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
       clearInterval(intervalRef.current);
     }
 
-    // Stop speech recognition
     stopListening();
+    
+    // Show full transcript for confirmation
+    if (transcript.trim()) {
+      setShowFullTranscript(true);
+      setEditableText(transcript);
+    }
+  };
+
+  const handleSaveEntry = () => {
+    const textToSave = isEditing ? editableText : transcript;
+    if (!textToSave.trim()) {
+      toast({
+        title: "Empty Entry",
+        description: "Please add some content before saving.",
+        variant: "destructive",
+      });
+      return;
+    }
+    saveEntryMutation.mutate(textToSave);
+  };
+
+  const handleEdit = () => {
+    setIsEditing(true);
+    setEditableText(transcript);
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setEditableText(transcript);
+  };
+
+  const handleDiscard = () => {
+    setShowFullTranscript(false);
+    setEditableText("");
+    setIsEditing(false);
+    resetTranscript();
   };
 
   const formatTime = (seconds: number) => {
@@ -85,102 +166,187 @@ export default function VoiceRecorder({ onTranscription }: VoiceRecorderProps) {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // Split transcript into words for horizontal scrolling effect
+  const words = transcript.split(' ').filter(word => word.length > 0);
+  const displayWords = words.slice(-12); // Show last 12 words
+
   return (
-    <Card className="rounded-2xl shadow-lg border-neutral-100">
-      <CardContent className="p-8">
-        <div className="text-center">
-          {/* Main Recording Button */}
-          <div className="mb-8">
-            <div 
-              className={`w-32 h-32 mx-auto bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mb-6 relative cursor-pointer transition-all duration-300 ${
-                isRecording && !isPaused ? 'animate-pulse scale-110 shadow-xl' : 'hover:scale-105 shadow-lg'
-              }`}
-              onClick={!isRecording ? handleStartRecording : undefined}
-            >
-              <Mic className="text-white text-4xl" />
-              {isRecording && !isPaused && (
-                <>
-                  <div className="absolute inset-0 rounded-full border-4 border-primary/30 animate-ping"></div>
-                  <div className="absolute inset-0 rounded-full border-4 border-primary/20 animate-ping animation-delay-75"></div>
-                </>
-              )}
-            </div>
-            
-            {!isRecording && (
-              <p className="text-neutral-500 text-lg">
-                Tap the microphone to start recording
-              </p>
-            )}
-          </div>
-
-          {/* Real-time Transcription */}
-          {(isRecording || transcript) && (
-            <div className="mb-6 p-4 bg-neutral-50 rounded-xl min-h-[80px] flex items-center justify-center">
-              {transcript ? (
-                <p className="text-neutral-700 text-lg leading-relaxed text-center">
-                  {transcript}
-                </p>
-              ) : (
-                <p className="text-neutral-400 text-lg italic">
-                  Start speaking...
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Recording Status */}
-          {isRecording && (
-            <div className="mb-6 flex items-center justify-center space-x-3 text-lg text-neutral-600">
-              <div className={`w-3 h-3 rounded-full ${isPaused ? 'bg-yellow-500' : 'bg-red-500 animate-pulse'}`}></div>
-              <span>{isPaused ? 'Paused' : 'Recording'}: {formatTime(recordingTime)}</span>
-            </div>
-          )}
-
-          {/* Control Buttons */}
-          {isRecording && (
-            <div className="flex justify-center space-x-4">
-              {!isPaused ? (
-                <Button 
-                  onClick={handlePauseRecording}
-                  variant="outline"
-                  size="lg"
-                  className="px-6 py-3 rounded-xl font-medium flex items-center space-x-2"
-                >
-                  <Pause className="h-5 w-5" />
-                  <span>Pause</span>
-                </Button>
-              ) : (
-                <Button 
-                  onClick={handleResumeRecording}
-                  size="lg"
-                  className="px-6 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors flex items-center space-x-2"
-                >
-                  <Play className="h-5 w-5" />
-                  <span>Resume</span>
-                </Button>
-              )}
-              
-              <Button 
-                onClick={handleStopRecording}
-                variant="destructive"
-                size="lg"
-                className="px-6 py-3 rounded-xl font-medium flex items-center space-x-2"
-              >
-                <Square className="h-5 w-5" />
-                <span>Stop</span>
-              </Button>
-            </div>
-          )}
-
-          {!isSupported && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-6">
-              <p className="text-sm text-yellow-800">
-                Voice recording is not supported in your browser. Please use the text editor instead.
-              </p>
-            </div>
+    <div className="w-full">
+      {/* Main Recording Button */}
+      <div className="text-center mb-8">
+        <div 
+          className={`w-24 h-24 mx-auto bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center relative cursor-pointer transition-all duration-300 ${
+            isRecording && !isPaused ? 'animate-pulse scale-110 shadow-2xl shadow-primary/30' : 'hover:scale-105 shadow-lg'
+          }`}
+          onClick={!isRecording ? handleStartRecording : undefined}
+        >
+          <Mic className="text-white text-3xl" />
+          {isRecording && !isPaused && (
+            <>
+              <div className="absolute inset-0 rounded-full border-2 border-primary/30 animate-ping"></div>
+              <div className="absolute inset-0 rounded-full border-2 border-primary/20 animate-ping" style={{ animationDelay: '0.2s' }}></div>
+            </>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Live Transcription - Single Row with Horizontal Scroll */}
+      {isRecording && (
+        <div className="mb-8">
+          <div 
+            ref={scrollContainerRef}
+            className="overflow-x-auto scrollbar-hide whitespace-nowrap px-4 py-3 bg-muted/30 rounded-lg border"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            <div className="inline-flex space-x-2">
+              {displayWords.length > 0 ? (
+                displayWords.map((word, index) => (
+                  <span 
+                    key={index} 
+                    className="text-foreground/80 text-lg animate-in fade-in duration-200"
+                  >
+                    {word}
+                  </span>
+                ))
+              ) : (
+                <span className="text-muted-foreground text-lg italic">
+                  Start speaking...
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recording Status */}
+      {isRecording && (
+        <div className="mb-6 flex items-center justify-center space-x-3 text-muted-foreground">
+          <div className={`w-2 h-2 rounded-full ${isPaused ? 'bg-accent' : 'bg-destructive animate-pulse'}`}></div>
+          <span className="text-sm">{isPaused ? 'Paused' : 'Recording'}: {formatTime(recordingTime)}</span>
+        </div>
+      )}
+
+      {/* Control Buttons */}
+      {isRecording && (
+        <div className="flex justify-center space-x-3 mb-8">
+          {!isPaused ? (
+            <Button 
+              onClick={handlePauseRecording}
+              variant="outline"
+              size="sm"
+              className="flex items-center space-x-2"
+            >
+              <Pause className="h-4 w-4" />
+              <span>Pause</span>
+            </Button>
+          ) : (
+            <Button 
+              onClick={handleResumeRecording}
+              size="sm"
+              className="flex items-center space-x-2"
+            >
+              <Play className="h-4 w-4" />
+              <span>Resume</span>
+            </Button>
+          )}
+          
+          <Button 
+            onClick={handleStopRecording}
+            variant="destructive"
+            size="sm"
+            className="flex items-center space-x-2"
+          >
+            <Square className="h-4 w-4" />
+            <span>Stop</span>
+          </Button>
+        </div>
+      )}
+
+      {/* Full Transcript Confirmation */}
+      {showFullTranscript && (
+        <div className="space-y-4">
+          <div className="text-center">
+            <h3 className="text-lg font-medium text-foreground mb-4">Review your entry</h3>
+          </div>
+          
+          {isEditing ? (
+            <Textarea
+              value={editableText}
+              onChange={(e) => setEditableText(e.target.value)}
+              className="w-full min-h-[120px] p-4 bg-muted/50 border-muted-foreground/20 focus:border-primary resize-none"
+              placeholder="Edit your thoughts..."
+            />
+          ) : (
+            <div className="p-4 bg-muted/30 rounded-lg border border-muted-foreground/20">
+              <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap">
+                {transcript}
+              </p>
+            </div>
+          )}
+
+          <div className="flex justify-center space-x-3">
+            {!isEditing ? (
+              <>
+                <Button
+                  onClick={handleEdit}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Edit3 className="h-4 w-4" />
+                  <span>Edit</span>
+                </Button>
+                <Button
+                  onClick={handleSaveEntry}
+                  disabled={saveEntryMutation.isPending}
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>{saveEntryMutation.isPending ? 'Saving...' : 'Save'}</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  onClick={handleCancelEdit}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <X className="h-4 w-4" />
+                  <span>Cancel</span>
+                </Button>
+                <Button
+                  onClick={handleSaveEntry}
+                  disabled={saveEntryMutation.isPending}
+                  size="sm"
+                  className="flex items-center space-x-2"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>{saveEntryMutation.isPending ? 'Saving...' : 'Save'}</span>
+                </Button>
+              </>
+            )}
+            <Button
+              onClick={handleDiscard}
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-destructive"
+            >
+              Discard
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!isSupported && (
+        <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 text-center">
+          <p className="text-sm text-muted-foreground">
+            Voice recording is not supported in your browser.
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
