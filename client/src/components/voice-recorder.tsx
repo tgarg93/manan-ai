@@ -14,7 +14,7 @@ interface VoiceRecorderProps {
   showGreeting?: boolean;
 }
 
-export default function VoiceRecorder({ onTranscription, onEntryCreated }: VoiceRecorderProps) {
+export default function VoiceRecorder({ onTranscription, onEntryCreated, showGreeting = true }: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -173,9 +173,20 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
 
   return (
     <div className="w-full max-w-md mx-auto">
+      {/* Greeting Text - Only show when not recording and showGreeting is true */}
+      {showGreeting && !isRecording && !showFullTranscript && (
+        <div className="text-center mb-16 max-w-md">
+          <h2 className="text-3xl font-light text-white mb-2 leading-tight">
+            Hello there,
+            <br />
+            How are you today?
+          </h2>
+        </div>
+      )}
+
       {/* Live Transcription during recording */}
       {isRecording && (
-        <div className="mb-12">
+        <div className="mb-8">
           <div 
             ref={scrollContainerRef}
             className="overflow-x-auto scrollbar-hide whitespace-nowrap px-4 py-3 bg-black/20 rounded-lg border border-white/10 backdrop-blur-sm"
@@ -203,7 +214,7 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
 
       {/* Timer Display */}
       {isRecording && (
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
           <div className="text-2xl font-light text-white/90 font-mono tracking-wider">
             {formatTime(recordingTime)}
           </div>
@@ -211,7 +222,7 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
       )}
 
       {/* Main Recording Button */}
-      <div className="text-center mb-16">
+      <div className="text-center mb-12">
         <div 
           className={`w-20 h-20 mx-auto bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center relative cursor-pointer transition-all duration-300 ${
             isRecording && !isPaused ? 'scale-110 shadow-2xl shadow-green-500/40' : 'hover:scale-105 shadow-lg shadow-green-500/20'
@@ -228,46 +239,33 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated }: Voice
         </div>
       </div>
 
-      {/* Control Buttons - Bottom Row */}
-      <div className="flex justify-center items-center space-x-8">
-        {/* Edit Button */}
-        <button className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors">
-          <Edit3 className="text-white/80 text-lg" />
-        </button>
-
-        {/* Recording Controls */}
-        {isRecording && (
-          <div className="flex space-x-4">
-            {!isPaused ? (
-              <button 
-                onClick={handlePauseRecording}
-                className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
-              >
-                <Pause className="text-white/80 text-lg" />
-              </button>
-            ) : (
-              <button 
-                onClick={handleResumeRecording}
-                className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
-              >
-                <Play className="text-white/80 text-lg" />
-              </button>
-            )}
-            
+      {/* Control Buttons - Only show functional ones */}
+      {isRecording && (
+        <div className="flex justify-center items-center space-x-6">
+          {!isPaused ? (
             <button 
-              onClick={handleStopRecording}
+              onClick={handlePauseRecording}
               className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
             >
-              <Square className="text-white/80 text-lg" />
+              <Pause className="text-white/80 text-lg" />
             </button>
-          </div>
-        )}
-
-        {/* Save Button */}
-        <button className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors">
-          <div className="w-5 h-5 bg-white/80 rounded-sm"></div>
-        </button>
-      </div>
+          ) : (
+            <button 
+              onClick={handleResumeRecording}
+              className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+            >
+              <Play className="text-white/80 text-lg" />
+            </button>
+          )}
+          
+          <button 
+            onClick={handleStopRecording}
+            className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
+          >
+            <Square className="text-white/80 text-lg" />
+          </button>
+        </div>
+      )}
 
       {/* Full Transcript Confirmation */}
       {showFullTranscript && (
