@@ -43,7 +43,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (validatedEntry.content) {
         try {
-          const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+          const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
           
           const sentimentPrompt = `Analyze the sentiment and emotions in this journal entry. Return a JSON response with:
           - sentiment_score: number between 1-10 (1=very negative, 5=neutral, 10=very positive)
@@ -99,7 +99,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         try {
-          const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+          const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
           
           const reflectionPrompt = `As an empathetic AI journal coach, provide a thoughtful reflection on this journal entry. Be supportive, insightful, and encourage self-reflection. Ask a follow-up question to continue the conversation. Keep it conversational and under 150 words.
 
@@ -136,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate AI response
       try {
-        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
         
         // Get recent chat history for context
         const recentMessages = await storage.getChatMessages(validatedMessage.entryId);
@@ -230,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       try {
-        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
         
         const recommendationsPrompt = `Based on this user's recent journal entries and emotional patterns, suggest 2-3 personalized wellness recommendations. Return a JSON array of recommendations, each with:
         - title: short recommendation title

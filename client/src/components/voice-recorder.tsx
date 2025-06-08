@@ -11,6 +11,7 @@ import type { JournalEntry } from "@shared/schema";
 interface VoiceRecorderProps {
   onTranscription: (text: string) => void;
   onEntryCreated?: (entryId: number) => void;
+  showGreeting?: boolean;
 }
 
 export default function VoiceRecorder({ onTranscription, onEntryCreated }: VoiceRecorderProps) {

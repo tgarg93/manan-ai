@@ -156,17 +156,12 @@ export default function Journal() {
 
           {/* Content */}
           <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
-            {/* Main greeting */}
-            <div className="text-center mb-16 max-w-md">
-              <h2 className="text-3xl font-light text-white mb-2 leading-tight">
-                Hello there,
-                <br />
-                How are you today?
-              </h2>
-            </div>
-
             {/* Voice Recording Interface */}
-            <VoiceRecorder onTranscription={handleTranscription} onEntryCreated={handleEntryCreated} />
+            <VoiceRecorder 
+              onTranscription={handleTranscription} 
+              onEntryCreated={handleEntryCreated}
+              showGreeting={!currentEntryId}
+            />
 
             {/* AI Chat appears after entry creation */}
             {currentEntryId && (
