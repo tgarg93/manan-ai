@@ -31,20 +31,32 @@ export default function Conversation() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
-      {/* Header with back button */}
-      <div className="fixed top-0 left-0 right-0 z-40 bg-black/20 backdrop-blur-md border-b border-white/10">
-        <div className="flex items-center justify-between px-6 py-4">
-          <Link 
-            href="/journal" 
-            className="flex items-center space-x-2 text-white/80 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="h-5 w-5" />
-            <span>Back to Journals</span>
-          </Link>
-          <h1 className="text-xl font-semibold text-white">Conversation</h1>
-          <div className="w-32"></div> {/* Spacer for centering */}
+      {/* Header */}
+      <header className="fixed top-0 left-0 right-0 z-50 bg-black/30 backdrop-blur-md border-b border-white/10">
+        <div className="flex items-center justify-between h-16 px-6">
+          {/* Back button and title */}
+          <div className="flex items-center space-x-4">
+            <Link 
+              href="/journal" 
+              className="flex items-center space-x-2 text-white/80 hover:text-white transition-colors group"
+            >
+              <ArrowLeft className="h-5 w-5 group-hover:transform group-hover:-translate-x-1 transition-transform" />
+              <span className="font-medium">Journals</span>
+            </Link>
+            <div className="h-6 w-px bg-white/20"></div>
+            <h1 className="text-xl font-bold bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent">
+              Conversation
+            </h1>
+          </div>
+
+          {/* Logo/Brand */}
+          <div className="text-white font-bold text-xl">
+            <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+              Manan
+            </span>
+          </div>
         </div>
-      </div>
+      </header>
 
       {/* Conversation content */}
       <div className="pt-20 pb-4 px-4">
