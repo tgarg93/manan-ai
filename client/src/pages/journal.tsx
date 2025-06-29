@@ -115,9 +115,6 @@ export default function Journal() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Journaling Area */}
             <div className="lg:col-span-2 space-y-8">
-              {/* Voice Recording Interface */}
-              <VoiceRecorder onTranscription={handleTranscription} onEntryCreated={handleEntryCreated} />
-
               {/* AI Reflection Chat */}
               <AIReflectionChat entryId={currentEntryId} />
 
