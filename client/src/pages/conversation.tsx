@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MoreHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import AIReflectionChat from "@/components/ai-reflection-chat";
 
 export default function Conversation() {
@@ -35,22 +42,34 @@ export default function Conversation() {
       <header className="border-b border-neutral-800/20 sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
         <div className="max-w-4xl mx-auto px-6">
           <div className="flex justify-between items-center h-14">
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-3">
               <Link 
                 href="/journal" 
-                className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors group"
+                className="text-muted-foreground hover:text-foreground transition-colors group"
               >
                 <ArrowLeft className="h-4 w-4 group-hover:transform group-hover:-translate-x-1 transition-transform" />
-                <span className="text-sm font-medium">Back</span>
               </Link>
-              <div className="h-4 w-px bg-border"></div>
               <button className="text-2xl font-light text-foreground tracking-wide">
                 मनन
               </button>
             </div>
-            <div className="text-sm text-muted-foreground">
-              Conversation
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                  <MoreHorizontal className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem>
+                  <Link href="/journal" className="w-full">
+                    Back to Journals
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>View Insights</DropdownMenuItem>
+                <DropdownMenuItem>Export Data</DropdownMenuItem>
+                <DropdownMenuItem>Settings</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
