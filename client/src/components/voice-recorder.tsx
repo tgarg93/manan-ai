@@ -271,7 +271,7 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
       {showFullTranscript && (
         <div className="mt-8 w-full max-w-2xl mx-auto">
           <div className="text-center mb-6">
-            <h3 className="text-lg font-light text-white">Review your entry</h3>
+            <h3 className="text-lg font-light text-white">Edit your thoughts</h3>
           </div>
           
           {/* ChatGPT-style input with inline controls */}

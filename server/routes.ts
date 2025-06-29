@@ -40,10 +40,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let sentimentScore = null;
       let sentimentLabel = null;
       let emotions: string[] = [];
+      let generatedTitle = null;
 
       if (validatedEntry.content) {
         try {
           const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+          
+          // Generate title
+          const titlePrompt = `Create a short, meaningful title (max 50 characters) for this journal entry. The title should capture the main theme or feeling. Return only the title text, no quotes or extra formatting.
+
+Journal entry: "${validatedEntry.content}"`;
+
+          try {
+            const titleResult = await model.generateContent(titlePrompt);
+            const titleResponse = await titleResult.response;
+            generatedTitle = titleResponse.text().trim().replace(/^["']|["']$/g, ''); // Remove quotes if present
+          } catch (titleError) {
+            console.error("Error generating title:", titleError);
+          }
           
           const sentimentPrompt = `Analyze the sentiment and emotions in this journal entry. Return a JSON response with:
           - sentiment_score: number between 1-10 (1=very negative, 5=neutral, 10=very positive)
@@ -76,6 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const entry = await storage.createJournalEntry({
         ...validatedEntry,
+        title: generatedTitle,
         sentimentScore,
         sentimentLabel,
         emotions,

@@ -11,6 +11,7 @@ export const users = pgTable("users", {
 export const journalEntries = pgTable("journal_entries", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
+  title: text("title"),
   content: text("content").notNull(),
   transcription: text("transcription"),
   sentimentScore: real("sentiment_score"),
@@ -48,6 +49,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export const insertJournalEntrySchema = createInsertSchema(journalEntries).pick({
   userId: true,
+  title: true,
   content: true,
   transcription: true,
 });
