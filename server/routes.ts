@@ -111,6 +111,42 @@ Journal entry: "${validatedEntry.content}"`;
     }
   });
 
+  // Get single journal entry
+  app.get("/api/journal-entries/:id", async (req, res) => {
+    try {
+      const entryId = parseInt(req.params.id);
+      const entry = await storage.getJournalEntry(entryId);
+      
+      if (!entry) {
+        return res.status(404).json({ error: "Journal entry not found" });
+      }
+      
+      res.json(entry);
+    } catch (error) {
+      console.error("Error fetching journal entry:", error);
+      res.status(500).json({ error: "Failed to fetch journal entry" });
+    }
+  });
+
+  // Update journal entry
+  app.patch("/api/journal-entries/:id", async (req, res) => {
+    try {
+      const entryId = parseInt(req.params.id);
+      const updates = req.body;
+      
+      const updatedEntry = await storage.updateJournalEntry(entryId, updates);
+      
+      if (!updatedEntry) {
+        return res.status(404).json({ error: "Journal entry not found" });
+      }
+      
+      res.json(updatedEntry);
+    } catch (error) {
+      console.error("Error updating journal entry:", error);
+      res.status(500).json({ error: "Failed to update journal entry" });
+    }
+  });
+
   // Delete journal entry
   app.delete("/api/journal-entries/:id", async (req, res) => {
     try {
