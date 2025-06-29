@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Brain, ChevronLeft, Trash2, Plus } from "lucide-react";
 import {
@@ -18,10 +19,20 @@ import QuickActions from "@/components/quick-actions";
 import NewJournalEntry from "@/components/new-journal-entry";
 
 export default function Journal() {
+  const [location, setLocation] = useLocation();
   const [currentEntry, setCurrentEntry] = useState("");
   const [currentEntryId, setCurrentEntryId] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showNewEntry, setShowNewEntry] = useState(false);
+
+  // Check if we should show advanced view based on URL params
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const view = urlParams.get('view');
+    if (view === 'advanced') {
+      setShowAdvanced(true);
+    }
+  }, [location]);
 
   const handleTranscription = (text: string) => {
     setCurrentEntry(text);

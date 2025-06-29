@@ -44,7 +44,7 @@ export default function Conversation() {
           <div className="flex justify-between items-center h-14">
             <div className="flex items-center space-x-3">
               <Link 
-                href="/journal" 
+                href="/journal?view=advanced" 
                 className="text-muted-foreground hover:text-foreground transition-colors group"
               >
                 <ArrowLeft className="h-4 w-4 group-hover:transform group-hover:-translate-x-1 transition-transform" />

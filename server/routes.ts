@@ -31,10 +31,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create journal entry
   app.post("/api/journal-entries", async (req, res) => {
     try {
-      const validatedEntry = insertJournalEntrySchema.parse({
+      // Handle custom entry date if provided
+      const entryData: any = {
         ...req.body,
         userId: DEMO_USER_ID,
-      });
+      };
+      
+      // If entryDate is provided, use it as timestamp
+      if (req.body.entryDate) {
+        entryData.timestamp = new Date(req.body.entryDate);
+      }
+      
+      const validatedEntry = insertJournalEntrySchema.parse(entryData);
 
       // Analyze sentiment using Google Generative AI
       let sentimentScore = null;

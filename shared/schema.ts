@@ -52,6 +52,7 @@ export const insertJournalEntrySchema = createInsertSchema(journalEntries).pick(
   title: true,
   content: true,
   transcription: true,
+  timestamp: true,
 });
 
 export const insertChatMessageSchema = createInsertSchema(chatMessages).pick({
