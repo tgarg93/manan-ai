@@ -70,13 +70,7 @@ export default function Journal() {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={toggleAdvanced}>
-                  Advanced View
-                </DropdownMenuItem>
-                <DropdownMenuItem>View Insights</DropdownMenuItem>
                 <DropdownMenuItem onClick={toggleAdvanced}>Journals</DropdownMenuItem>
-                <DropdownMenuItem>Export Data</DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -116,10 +110,6 @@ export default function Journal() {
                   <DropdownMenuItem onClick={toggleAdvanced}>
                     Simple View
                   </DropdownMenuItem>
-                  <DropdownMenuItem>View Insights</DropdownMenuItem>
-                  <DropdownMenuItem onClick={toggleAdvanced}>Journals</DropdownMenuItem>
-                  <DropdownMenuItem>Export Data</DropdownMenuItem>
-                  <DropdownMenuItem>Settings</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               </div>

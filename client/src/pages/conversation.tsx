@@ -78,12 +78,9 @@ export default function Conversation() {
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem>
                   <Link href="/journal" className="w-full">
-                    Back to Journals
+                    Journals
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>View Insights</DropdownMenuItem>
-                <DropdownMenuItem>Export Data</DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
