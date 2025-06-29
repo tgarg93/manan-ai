@@ -69,13 +69,13 @@ export default function AIRecommendations() {
         </div>
         
         <div className="space-y-4">
-          {recommendations.length === 0 ? (
+          {(recommendations as any[]).length === 0 ? (
             <div className="text-center text-white/60 py-4">
               <Sparkles className="h-8 w-8 mx-auto mb-2 text-white/30" />
               <p className="text-sm">Create some journal entries to get personalized recommendations</p>
             </div>
           ) : (
-            recommendations.map((rec: any, index: number) => {
+            (recommendations as any[]).map((rec: any, index: number) => {
               const IconComponent = getIconComponent(rec.icon);
               
               return (

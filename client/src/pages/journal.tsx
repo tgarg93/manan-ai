@@ -107,6 +107,11 @@ export default function Journal() {
       {showAdvanced ? (
         // Advanced View - Minimalist Layout
         <div className="max-w-7xl mx-auto px-6 py-8">
+          {/* Emotional Summary - 30-Day Trend at Top */}
+          <div className="mb-8">
+            <EmotionalSummary />
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Journaling Area */}
             <div className="lg:col-span-2 space-y-8">
@@ -122,8 +127,6 @@ export default function Journal() {
 
             {/* Sidebar */}
             <div className="space-y-8">
-              {/* Emotional Insights */}
-              <EmotionalInsights />
 
               {/* Daily Prompt */}
               <DailyPrompt />
@@ -145,12 +148,18 @@ export default function Journal() {
               <AIReflectionChat entryId={currentEntryId} />
             </div>
           ) : (
-            // Initial voice recording landing
-            <div className="flex-1 flex flex-col items-center justify-center px-6">
+            // Initial today's prompt landing
+            <div className="flex-1 flex flex-col items-center justify-center px-6 max-w-2xl mx-auto">
+              {/* Today's Prompt */}
+              <div className="w-full mb-8">
+                <DailyPrompt />
+              </div>
+              
+              {/* Voice Recorder */}
               <VoiceRecorder 
                 onTranscription={handleTranscription} 
                 onEntryCreated={handleEntryCreated}
-                showGreeting={true}
+                showGreeting={false}
               />
             </div>
           )}

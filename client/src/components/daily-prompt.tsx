@@ -15,7 +15,7 @@ export default function DailyPrompt() {
     if (editor && prompt) {
       editor.focus();
       if (!editor.value.trim()) {
-        editor.value = `Prompt: ${prompt.prompt}\n\nMy response: `;
+        editor.value = `Prompt: ${(prompt as any).prompt}\n\nMy response: `;
         editor.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }
@@ -62,7 +62,7 @@ export default function DailyPrompt() {
           <Lightbulb className="h-5 w-5 text-yellow-400" />
           <h3 className="text-lg font-semibold text-white">Today's Prompt</h3>
         </div>
-        <p className="text-white/80 mb-4 leading-relaxed">{prompt.prompt}</p>
+        <p className="text-white/80 mb-4 leading-relaxed">{(prompt as any)?.prompt}</p>
         <Button 
           onClick={handleRespondToPrompt}
           className="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition-colors"
