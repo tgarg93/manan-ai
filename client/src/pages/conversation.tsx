@@ -22,8 +22,7 @@ import type { JournalEntry } from "@shared/schema";
 export default function Conversation() {
   const [match, params] = useRoute("/journal/conversation/:id");
   const [entryId, setEntryId] = useState<number | null>(null);
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [isEditingDate, setIsEditingDate] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editDate, setEditDate] = useState<Date>(new Date());
   const { toast } = useToast();
@@ -78,26 +77,31 @@ export default function Conversation() {
     },
   });
 
-  const handleSaveTitle = () => {
-    if (editTitle !== (entry?.title || "")) {
-      updateEntryMutation.mutate({ title: editTitle });
-    }
-    setIsEditingTitle(false);
-  };
+  const handleSave = () => {
+    const updates: { title?: string; timestamp?: Date } = {};
+    let hasChanges = false;
 
-  const handleSaveDate = () => {
+    if (editTitle !== (entry?.title || "")) {
+      updates.title = editTitle;
+      hasChanges = true;
+    }
+
     if (entry?.timestamp) {
       const currentDate = new Date(entry.timestamp);
       if (!isNaN(currentDate.getTime()) && editDate.getTime() !== currentDate.getTime()) {
-        updateEntryMutation.mutate({ timestamp: editDate });
+        updates.timestamp = editDate;
+        hasChanges = true;
       }
     }
-    setIsEditingDate(false);
+
+    if (hasChanges) {
+      updateEntryMutation.mutate(updates);
+    }
+    setIsEditing(false);
   };
 
   const handleCancelEdit = () => {
-    setIsEditingTitle(false);
-    setIsEditingDate(false);
+    setIsEditing(false);
     if (entry) {
       setEditTitle(entry.title || "");
       if (entry.timestamp) {
@@ -168,49 +172,25 @@ export default function Conversation() {
             <div className="h-4 bg-muted rounded w-1/6"></div>
           </div>
         ) : entry ? (
-          <div className="space-y-3">
-            {/* Title Section */}
-            <div className="flex items-center space-x-2">
-              {isEditingTitle ? (
-                <div className="flex items-center space-x-2 flex-1">
+          <div>
+            {isEditing ? (
+              <div className="space-y-3">
+                {/* Edit Title */}
+                <div className="flex items-center space-x-2">
                   <Input
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
                     placeholder="Enter a title for this entry..."
                     className="flex-1"
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveTitle();
+                      if (e.key === 'Enter') handleSave();
                       if (e.key === 'Escape') handleCancelEdit();
                     }}
                     autoFocus
                   />
-                  <Button size="sm" onClick={handleSaveTitle} disabled={updateEntryMutation.isPending}>
-                    <Save className="h-3 w-3" />
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
-                    <X className="h-3 w-3" />
-                  </Button>
                 </div>
-              ) : (
-                <div className="flex items-center space-x-2 flex-1">
-                  <h1 className="text-lg font-medium text-foreground">
-                    {entry.title || "Untitled Entry"}
-                  </h1>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setIsEditingTitle(true)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Edit3 className="h-3 w-3" />
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            {/* Date Section */}
-            <div className="flex items-center space-x-2">
-              {isEditingDate ? (
+                
+                {/* Edit Date */}
                 <div className="flex items-center space-x-2">
                   <Popover>
                     <PopoverTrigger asChild>
@@ -234,32 +214,43 @@ export default function Conversation() {
                       />
                     </PopoverContent>
                   </Popover>
-                  <Button size="sm" onClick={handleSaveDate} disabled={updateEntryMutation.isPending}>
-                    <Save className="h-3 w-3" />
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center space-x-2">
+                  <Button size="sm" onClick={handleSave} disabled={updateEntryMutation.isPending}>
+                    <Save className="h-3 w-3 mr-1" />
+                    Save
                   </Button>
                   <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
-                    <X className="h-3 w-3" />
+                    <X className="h-3 w-3 mr-1" />
+                    Cancel
                   </Button>
                 </div>
-              ) : (
-                <div className="flex items-center space-x-2">
+              </div>
+            ) : (
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-lg font-medium text-foreground">
+                    {entry.title || "Untitled Entry"}
+                  </h1>
                   <span className="text-sm text-muted-foreground">
                     {entry.timestamp && !isNaN(new Date(entry.timestamp).getTime()) 
                       ? format(new Date(entry.timestamp), "PPP")
                       : "Unknown date"
                     }
                   </span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setIsEditingDate(true)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Edit3 className="h-3 w-3" />
-                  </Button>
                 </div>
-              )}
-            </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setIsEditing(true)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <Edit3 className="h-3 w-3" />
+                </Button>
+              </div>
+            )}
           </div>
         ) : null}
       </div>
