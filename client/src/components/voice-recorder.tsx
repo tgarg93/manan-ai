@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Mic, Pause, Square, Play, Check, X, Edit3, Trash2 } from "lucide-react";
+import { Mic, Pause, Square, Play, Check, X, Edit3, Trash2, ArrowUp } from "lucide-react";
 import { useSpeechRecognition } from "@/lib/speech-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -20,7 +20,7 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
   const [recordingTime, setRecordingTime] = useState(0);
   const [showFullTranscript, setShowFullTranscript] = useState(false);
   const [editableText, setEditableText] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(true); // Start in edit mode by default
   const intervalRef = useRef<NodeJS.Timeout>();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -267,71 +267,44 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
         </div>
       )}
 
-      {/* Full Transcript Confirmation */}
+      {/* ChatGPT-style Inline Review */}
       {showFullTranscript && (
-        <div className="mt-8 space-y-6 w-full max-w-2xl mx-auto">
-          <div className="text-center">
-            <h3 className="text-lg font-light text-white mb-6">Review your entry</h3>
+        <div className="mt-8 w-full max-w-2xl mx-auto">
+          <div className="text-center mb-6">
+            <h3 className="text-lg font-light text-white">Review your entry</h3>
           </div>
           
-          {isEditing ? (
+          {/* ChatGPT-style input with inline controls */}
+          <div className="relative">
             <Textarea
               value={editableText}
               onChange={(e) => setEditableText(e.target.value)}
-              className="w-full min-h-[120px] p-4 bg-black/20 border border-white/20 text-white placeholder:text-white/50 focus:border-green-500 resize-none backdrop-blur-sm"
+              className="w-full min-h-[120px] p-4 pr-20 pb-12 bg-black/20 border border-white/20 text-white placeholder:text-white/50 focus:border-purple-500 resize-none backdrop-blur-sm rounded-2xl"
               placeholder="Edit your thoughts..."
             />
-          ) : (
-            <div className="p-4 bg-black/20 rounded-lg border border-white/20 backdrop-blur-sm">
-              <p className="text-white/90 leading-relaxed whitespace-pre-wrap">
-                {transcript}
-              </p>
+            
+            {/* Inline action buttons at bottom right */}
+            <div className="absolute bottom-3 right-3 flex items-center space-x-2">
+              <button
+                onClick={handleDiscard}
+                className="w-8 h-8 bg-white/10 backdrop-blur-sm rounded-lg flex items-center justify-center border border-white/20 hover:bg-red-500/20 transition-colors"
+                title="Discard"
+              >
+                <Trash2 className="text-white/60 hover:text-red-400 h-4 w-4 transition-colors" />
+              </button>
+              <button
+                onClick={handleSaveEntry}
+                disabled={saveEntryMutation.isPending || !editableText.trim()}
+                className="w-8 h-8 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded-lg flex items-center justify-center transition-colors"
+                title="Submit"
+              >
+                {saveEntryMutation.isPending ? (
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <ArrowUp className="text-white h-4 w-4" />
+                )}
+              </button>
             </div>
-          )}
-
-          <div className="flex justify-center space-x-6">
-            {!isEditing ? (
-              <>
-                <button
-                  onClick={handleEdit}
-                  className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
-                  title="Edit"
-                >
-                  <Edit3 className="text-white/80 h-5 w-5" />
-                </button>
-                <button
-                  onClick={handleSaveEntry}
-                  disabled={saveEntryMutation.isPending}
-                  className="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 font-medium"
-                >
-                  {saveEntryMutation.isPending ? 'Submitting...' : 'Submit'}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={handleCancelEdit}
-                  className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-white/20 transition-colors"
-                  title="Cancel"
-                >
-                  <X className="text-white/80 h-5 w-5" />
-                </button>
-                <button
-                  onClick={handleSaveEntry}
-                  disabled={saveEntryMutation.isPending}
-                  className="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 font-medium"
-                >
-                  {saveEntryMutation.isPending ? 'Submitting...' : 'Submit'}
-                </button>
-              </>
-            )}
-            <button
-              onClick={handleDiscard}
-              className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/20 hover:bg-red-500/20 transition-colors"
-              title="Discard"
-            >
-              <Trash2 className="text-white/60 hover:text-red-400 h-5 w-5 transition-colors" />
-            </button>
           </div>
         </div>
       )}

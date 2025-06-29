@@ -133,10 +133,10 @@ export default function Journal() {
         </div>
       ) : (
         // Simple ChatGPT-style Interface
-        <div className="h-[calc(100vh-6rem)] flex flex-col">
+        <div className="pt-6 pb-4 px-4">
           {currentEntryId ? (
             // Full-screen chat interface
-            <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full h-full p-4">
+            <div className="h-[calc(100vh-8rem)] max-w-4xl mx-auto w-full">
               <AIReflectionChat entryId={currentEntryId} />
             </div>
           ) : (
