@@ -60,9 +60,12 @@ export default function Conversation() {
       const response = await apiRequest("PATCH", `/api/journal-entries/${entryId}`, updates);
       return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/journal-entries", entryId] });
+    onSuccess: (updatedEntry) => {
+      // Update the cache with the new entry data
+      queryClient.setQueryData(["/api/journal-entries", entryId], updatedEntry);
+      // Also invalidate the list to ensure consistency
       queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
       toast({
         title: "Updated Successfully",
         description: "Journal entry has been updated.",
