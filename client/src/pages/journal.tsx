@@ -10,7 +10,7 @@ import {
 import VoiceRecorder from "@/components/voice-recorder";
 import JournalEditor from "@/components/journal-editor";
 import AIReflectionChat from "@/components/ai-reflection-chat";
-import EmotionalInsights from "@/components/emotional-insights";
+import EmotionalSummary from "@/components/emotional-insights";
 import DailyPrompt from "@/components/daily-prompt";
 import AIRecommendations from "@/components/ai-recommendations";
 import RecentEntries from "@/components/recent-entries";
