@@ -24,18 +24,18 @@ export default function DailyPrompt() {
 
   if (isLoading) {
     return (
-      <Card className="bg-gradient-to-br from-accent/10 to-orange-50 rounded-2xl border-accent/20">
+      <Card className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl border-white/20 backdrop-blur-sm">
         <CardContent className="p-6">
           <div className="animate-pulse">
             <div className="flex items-center space-x-2 mb-3">
-              <div className="w-5 h-5 bg-accent/30 rounded"></div>
-              <div className="h-4 bg-accent/30 rounded w-1/2"></div>
+              <div className="w-5 h-5 bg-white/30 rounded"></div>
+              <div className="h-4 bg-white/30 rounded w-1/2"></div>
             </div>
             <div className="space-y-2 mb-4">
-              <div className="h-3 bg-accent/20 rounded"></div>
-              <div className="h-3 bg-accent/20 rounded w-3/4"></div>
+              <div className="h-3 bg-white/20 rounded"></div>
+              <div className="h-3 bg-white/20 rounded w-3/4"></div>
             </div>
-            <div className="h-8 bg-accent/30 rounded-xl"></div>
+            <div className="h-8 bg-white/30 rounded-xl"></div>
           </div>
         </CardContent>
       </Card>
@@ -44,10 +44,10 @@ export default function DailyPrompt() {
 
   if (!prompt) {
     return (
-      <Card className="bg-gradient-to-br from-accent/10 to-orange-50 rounded-2xl border-accent/20">
+      <Card className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl border-white/20 backdrop-blur-sm">
         <CardContent className="p-6">
-          <div className="text-center text-neutral-500">
-            <Lightbulb className="h-8 w-8 mx-auto mb-2 text-accent/50" />
+          <div className="text-center text-white/60">
+            <Lightbulb className="h-8 w-8 mx-auto mb-2 text-white/50" />
             <p className="text-sm">No prompt available today</p>
           </div>
         </CardContent>
@@ -56,16 +56,16 @@ export default function DailyPrompt() {
   }
 
   return (
-    <Card className="bg-gradient-to-br from-accent/10 to-orange-50 rounded-2xl border-accent/20">
+    <Card className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl border-white/20 backdrop-blur-sm">
       <CardContent className="p-6">
         <div className="flex items-center space-x-2 mb-3">
-          <Lightbulb className="h-5 w-5 text-accent" />
-          <h3 className="text-lg font-semibold text-neutral-800">Today's Prompt</h3>
+          <Lightbulb className="h-5 w-5 text-yellow-400" />
+          <h3 className="text-lg font-semibold text-white">Today's Prompt</h3>
         </div>
-        <p className="text-neutral-700 mb-4 leading-relaxed">{prompt.prompt}</p>
+        <p className="text-white/80 mb-4 leading-relaxed">{prompt.prompt}</p>
         <Button 
           onClick={handleRespondToPrompt}
-          className="w-full py-2 bg-accent text-white rounded-xl font-medium hover:bg-accent/90 transition-colors"
+          className="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition-colors"
         >
           Respond to Prompt
         </Button>

@@ -49,22 +49,22 @@ export default function RecentEntries() {
 
   if (isLoading) {
     return (
-      <Card className="rounded-2xl shadow-sm border-neutral-100">
+      <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
         <CardContent className="p-6">
           <div className="animate-pulse">
             <div className="flex justify-between items-center mb-4">
-              <div className="h-4 bg-neutral-200 rounded w-1/3"></div>
-              <div className="h-3 bg-neutral-200 rounded w-16"></div>
+              <div className="h-4 bg-white/20 rounded w-1/3"></div>
+              <div className="h-3 bg-white/20 rounded w-16"></div>
             </div>
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="p-4 border border-neutral-100 rounded-xl">
+                <div key={i} className="p-4 border border-white/20 rounded-xl bg-white/5">
                   <div className="flex justify-between items-start mb-2">
-                    <div className="h-3 bg-neutral-200 rounded w-1/4"></div>
-                    <div className="h-3 bg-neutral-200 rounded w-16"></div>
+                    <div className="h-3 bg-white/20 rounded w-1/4"></div>
+                    <div className="h-3 bg-white/20 rounded w-16"></div>
                   </div>
-                  <div className="h-3 bg-neutral-200 rounded w-full mb-1"></div>
-                  <div className="h-3 bg-neutral-200 rounded w-3/4"></div>
+                  <div className="h-3 bg-white/20 rounded w-full mb-1"></div>
+                  <div className="h-3 bg-white/20 rounded w-3/4"></div>
                 </div>
               ))}
             </div>

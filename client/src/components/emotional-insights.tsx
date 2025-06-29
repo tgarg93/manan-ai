@@ -24,14 +24,14 @@ export default function EmotionalInsights() {
 
   if (isLoading) {
     return (
-      <Card className="rounded-2xl shadow-sm border-neutral-100">
+      <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
         <CardContent className="p-6">
           <div className="animate-pulse">
-            <div className="h-4 bg-neutral-200 rounded w-1/2 mb-4"></div>
+            <div className="h-4 bg-white/20 rounded w-1/2 mb-4"></div>
             <div className="space-y-3">
-              <div className="h-3 bg-neutral-200 rounded"></div>
-              <div className="h-20 bg-neutral-200 rounded"></div>
-              <div className="h-16 bg-neutral-200 rounded"></div>
+              <div className="h-3 bg-white/20 rounded"></div>
+              <div className="h-20 bg-white/20 rounded"></div>
+              <div className="h-16 bg-white/20 rounded"></div>
             </div>
           </div>
         </CardContent>
@@ -55,9 +55,9 @@ export default function EmotionalInsights() {
   };
 
   return (
-    <Card className="rounded-2xl shadow-sm border-neutral-100">
+    <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
       <CardContent className="p-6">
-        <h3 className="text-lg font-semibold text-neutral-800 mb-4">Emotional Insights</h3>
+        <h3 className="text-lg font-semibold text-white mb-4">Emotional Insights</h3>
         
         {/* Current Mood */}
         <div className="mb-6">
