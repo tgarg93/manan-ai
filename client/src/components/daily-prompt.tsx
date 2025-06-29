@@ -29,7 +29,7 @@ export default function DailyPrompt() {
 
   return (
     <div className="text-center">
-      <p className="text-4xl sm:text-5xl md:text-6xl font-light text-white/90 leading-tight">
+      <p className="text-2xl sm:text-3xl md:text-4xl font-light text-white/90 leading-tight">
         {(prompt as any)?.prompt}
       </p>
     </div>
