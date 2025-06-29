@@ -171,6 +171,19 @@ export default function Journal() {
           )}
         </div>
       )}
+
+      {/* New Journal Entry Modal */}
+      {showNewEntry && (
+        <NewJournalEntry 
+          onClose={() => setShowNewEntry(false)}
+          onEntryCreated={(entryId) => {
+            setCurrentEntryId(entryId);
+            setShowNewEntry(false);
+            // Navigate to the new conversation
+            window.location.href = `/journal/conversation/${entryId}`;
+          }}
+        />
+      )}
     </div>
   );
 }
