@@ -19,22 +19,22 @@ export default function AIRecommendations() {
 
   if (isLoading) {
     return (
-      <Card className="rounded-2xl shadow-sm border-neutral-100">
+      <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
         <CardContent className="p-6">
           <div className="animate-pulse">
             <div className="flex items-center space-x-2 mb-4">
-              <div className="w-5 h-5 bg-primary/30 rounded"></div>
-              <div className="h-4 bg-neutral-200 rounded w-1/2"></div>
+              <div className="w-5 h-5 bg-white/30 rounded"></div>
+              <div className="h-4 bg-white/20 rounded w-1/2"></div>
             </div>
             <div className="space-y-4">
               {[1, 2].map((i) => (
-                <div key={i} className="p-4 bg-neutral-50 rounded-xl">
+                <div key={i} className="p-4 bg-white/10 rounded-xl">
                   <div className="flex items-start space-x-3">
-                    <div className="w-8 h-8 bg-neutral-200 rounded-lg"></div>
+                    <div className="w-8 h-8 bg-white/20 rounded-lg"></div>
                     <div className="flex-1 space-y-2">
-                      <div className="h-3 bg-neutral-200 rounded w-1/2"></div>
-                      <div className="h-3 bg-neutral-200 rounded w-3/4"></div>
-                      <div className="h-3 bg-neutral-200 rounded w-1/4"></div>
+                      <div className="h-3 bg-white/20 rounded w-1/2"></div>
+                      <div className="h-3 bg-white/20 rounded w-3/4"></div>
+                      <div className="h-3 bg-white/20 rounded w-1/4"></div>
                     </div>
                   </div>
                 </div>
@@ -61,17 +61,17 @@ export default function AIRecommendations() {
   };
 
   return (
-    <Card className="rounded-2xl shadow-sm border-neutral-100">
+    <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
       <CardContent className="p-6">
         <div className="flex items-center space-x-2 mb-4">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold text-neutral-800">AI Recommendations</h3>
+          <Sparkles className="h-5 w-5 text-purple-400" />
+          <h3 className="text-lg font-semibold text-white">AI Recommendations</h3>
         </div>
         
         <div className="space-y-4">
           {recommendations.length === 0 ? (
-            <div className="text-center text-neutral-500 py-4">
-              <Sparkles className="h-8 w-8 mx-auto mb-2 text-neutral-300" />
+            <div className="text-center text-white/60 py-4">
+              <Sparkles className="h-8 w-8 mx-auto mb-2 text-white/30" />
               <p className="text-sm">Create some journal entries to get personalized recommendations</p>
             </div>
           ) : (
