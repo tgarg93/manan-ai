@@ -29,6 +29,11 @@ export default function Journal() {
     setCurrentEntryId(entryId);
   };
 
+  const handleEntryClick = (entryId: number) => {
+    setCurrentEntryId(entryId);
+    setShowAdvanced(true); // Show advanced view when clicking on entry
+  };
+
   const toggleAdvanced = () => {
     setShowAdvanced(!showAdvanced);
   };
@@ -112,7 +117,7 @@ export default function Journal() {
               <AIReflectionChat entryId={currentEntryId} />
 
               {/* Recent Entries */}
-              <RecentEntries />
+              <RecentEntries onEntryClick={handleEntryClick} />
             </div>
 
             {/* Sidebar */}

@@ -25,6 +25,7 @@ export interface IStorage {
   getJournalEntries(userId: number, limit?: number): Promise<JournalEntry[]>;
   getJournalEntry(id: number): Promise<JournalEntry | undefined>;
   updateJournalEntry(id: number, updates: Partial<JournalEntry>): Promise<JournalEntry | undefined>;
+  deleteJournalEntry(id: number): Promise<JournalEntry | undefined>;
   
   createAIReflection(entryId: number, reflection: string): Promise<AIReflection>;
   getAIReflection(entryId: number): Promise<AIReflection | undefined>;
@@ -133,6 +134,14 @@ export class DatabaseStorage implements IStorage {
       .where(eq(journalEntries.id, id))
       .returning();
     return updatedEntry || undefined;
+  }
+
+  async deleteJournalEntry(id: number): Promise<JournalEntry | undefined> {
+    const [deletedEntry] = await db
+      .delete(journalEntries)
+      .where(eq(journalEntries.id, id))
+      .returning();
+    return deletedEntry || undefined;
   }
 
   async createAIReflection(entryId: number, reflection: string): Promise<AIReflection> {

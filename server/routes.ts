@@ -103,6 +103,23 @@ Journal entry: "${validatedEntry.content}"`;
     }
   });
 
+  // Delete journal entry
+  app.delete("/api/journal-entries/:id", async (req, res) => {
+    try {
+      const entryId = parseInt(req.params.id);
+      const deletedEntry = await storage.deleteJournalEntry(entryId);
+      
+      if (!deletedEntry) {
+        return res.status(404).json({ error: "Journal entry not found" });
+      }
+      
+      res.json({ message: "Journal entry deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting journal entry:", error);
+      res.status(500).json({ error: "Failed to delete journal entry" });
+    }
+  });
+
   // Get AI reflection for entry
   app.get("/api/journal-entries/:id/reflection", async (req, res) => {
     try {

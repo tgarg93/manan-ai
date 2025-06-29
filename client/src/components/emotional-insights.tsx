@@ -1,7 +1,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from "recharts";
 
-export default function EmotionalInsights() {
+export default function EmotionalSummary() {
   const { data: insights, isLoading } = useQuery({
     queryKey: ["/api/insights"],
     refetchOnWindowFocus: false,
