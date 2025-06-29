@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { JournalEntry } from "@shared/schema";
 
 export default function RecentEntries() {
-  const { data: entries = [], isLoading } = useQuery({
+  const { data: entries = [], isLoading } = useQuery<JournalEntry[]>({
     queryKey: ["/api/journal-entries"],
     refetchOnWindowFocus: false,
   });
@@ -78,22 +78,16 @@ export default function RecentEntries() {
     <Card className="rounded-2xl shadow-sm border-neutral-100">
       <CardContent className="p-6">
         <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-neutral-800">Recent Entries</h3>
-          <Button 
-            variant="ghost"
-            className="text-primary text-sm font-medium hover:text-primary/80 transition-colors p-0 h-auto"
-          >
-            View All
-          </Button>
+          <h3 className="text-lg font-semibold text-neutral-800">Journals</h3>
         </div>
         
         <div className="space-y-3">
-          {entries.length === 0 ? (
+          {(entries as JournalEntry[]).length === 0 ? (
             <div className="text-center text-neutral-500 py-8">
               <p className="text-sm">No entries yet. Start journaling to see your history!</p>
             </div>
           ) : (
-            entries.slice(0, 3).map((entry: JournalEntry) => (
+            (entries as JournalEntry[]).map((entry: JournalEntry) => (
               <div 
                 key={entry.id} 
                 className="p-4 border border-neutral-100 rounded-xl hover:bg-neutral-50 transition-colors cursor-pointer group"
