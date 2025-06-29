@@ -5,11 +5,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Journal from "@/pages/journal";
+import Conversation from "@/pages/conversation";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Journal} />
+      <Route path="/journal" component={Journal} />
+      <Route path="/journal/conversation/:id" component={Conversation} />
       <Route component={NotFound} />
     </Switch>
   );

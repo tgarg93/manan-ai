@@ -47,9 +47,8 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
   };
 
   const handleEntryClick = (entryId: number) => {
-    // Open in new tab with entry ID as URL parameter
-    const newUrl = `${window.location.origin}${window.location.pathname}?entry=${entryId}`;
-    window.open(newUrl, '_blank');
+    // Navigate to conversation page for this entry
+    window.location.href = `/journal/conversation/${entryId}`;
   };
 
   const getSentimentColor = (sentimentLabel: string | null) => {
