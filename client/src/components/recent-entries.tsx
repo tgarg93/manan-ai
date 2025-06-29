@@ -107,6 +107,11 @@ export default function RecentEntries() {
                     </span>
                   </div>
                 </div>
+                {entry.title && (
+                  <h4 className="text-neutral-800 font-medium text-sm mb-1 group-hover:text-neutral-900 transition-colors">
+                    {entry.title}
+                  </h4>
+                )}
                 <p className="text-neutral-700 text-sm leading-relaxed group-hover:text-neutral-900 transition-colors">
                   {truncateContent(entry.content)}
                 </p>

@@ -157,7 +157,7 @@ Journal entry: "${validatedEntry.content}"`;
         const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
         
         // Get recent chat history for context
-        const recentMessages = await storage.getChatMessages(validatedMessage.entryId);
+        const recentMessages = await storage.getChatMessages(validatedMessage.entryId ?? undefined);
         const conversationHistory = recentMessages
           .slice(-10) // Last 10 messages
           .map(msg => `${msg.isUser ? 'User' : 'AI'}: ${msg.message}`)
