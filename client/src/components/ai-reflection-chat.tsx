@@ -61,6 +61,7 @@ function SpiritualAvatar() {
 export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
   const [message, setMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [liveResponseId, setLiveResponseId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   
@@ -101,15 +102,21 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
       });
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       setMessage("");
+      // Set the live response ID to trigger progressive typing for the new AI response
+      if (data && data.aiResponse && data.aiResponse.id) {
+        setLiveResponseId(data.aiResponse.id);
+      }
       setTimeout(() => {
         setIsTyping(false);
+        setLiveResponseId(null); // Clear live response after animation
         queryClient.invalidateQueries({ queryKey: [`/api/chat?entryId=${entryId}`] });
-      }, 1000);
+      }, 2000);
     },
     onError: () => {
       setIsTyping(false);
+      setLiveResponseId(null);
     },
   });
 
@@ -186,7 +193,11 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
                     <div className="text-sm leading-relaxed">{msg.message}</div>
                   ) : (
                     <div className="text-sm">
-                      <ProgressiveText text={msg.message} />
+                      {liveResponseId === msg.id ? (
+                        <ProgressiveText text={msg.message} />
+                      ) : (
+                        <span className="text-white/90 leading-relaxed">{msg.message}</span>
+                      )}
                     </div>
                   )}
                 </div>

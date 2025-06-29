@@ -21,6 +21,19 @@ export default function Journal() {
   const [currentEntryId, setCurrentEntryId] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  // Check for URL parameters to load specific entry
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const entryParam = urlParams.get('entry');
+    if (entryParam) {
+      const entryId = parseInt(entryParam);
+      if (!isNaN(entryId)) {
+        setCurrentEntryId(entryId);
+        setShowAdvanced(true);
+      }
+    }
+  }, []);
+
   const handleTranscription = (text: string) => {
     setCurrentEntry(text);
   };

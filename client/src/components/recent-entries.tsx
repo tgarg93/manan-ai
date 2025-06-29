@@ -47,7 +47,9 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
   };
 
   const handleEntryClick = (entryId: number) => {
-    onEntryClick?.(entryId);
+    // Open in new tab with entry ID as URL parameter
+    const newUrl = `${window.location.origin}${window.location.pathname}?entry=${entryId}`;
+    window.open(newUrl, '_blank');
   };
 
   const getSentimentColor = (sentimentLabel: string | null) => {
