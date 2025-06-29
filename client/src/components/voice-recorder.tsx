@@ -173,16 +173,7 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
 
   return (
     <div className="w-full max-w-md mx-auto">
-      {/* Greeting Text - Only show when not recording and showGreeting is true */}
-      {showGreeting && !isRecording && !showFullTranscript && (
-        <div className="text-center mb-16 max-w-md">
-          <h2 className="text-3xl font-light text-white mb-2 leading-tight">
-            Hello there,
-            <br />
-            How are you today?
-          </h2>
-        </div>
-      )}
+
 
       {/* Live Transcription during recording */}
       {isRecording && (
