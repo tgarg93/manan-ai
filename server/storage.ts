@@ -172,13 +172,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getChatMessages(entryId?: number): Promise<ChatMessage[]> {
-    let query = db.select().from(chatMessages);
-    
     if (entryId) {
-      query = query.where(eq(chatMessages.entryId, entryId));
+      const messages = await db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.entryId, entryId))
+        .orderBy(chatMessages.timestamp);
+      return messages;
     }
     
-    const messages = await query.orderBy(chatMessages.timestamp);
+    const messages = await db
+      .select()
+      .from(chatMessages)
+      .orderBy(chatMessages.timestamp);
     return messages;
   }
 

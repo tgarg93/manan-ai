@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
+import { Lightbulb } from "lucide-react";
 
 export default function DailyPrompt() {
   const { data: prompt, isLoading } = useQuery({

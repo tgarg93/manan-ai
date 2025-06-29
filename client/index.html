@@ -1,8 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background-color: hsl(0, 0%, 6%); color-scheme: dark;">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <style>
+      /* Prevent white flash by setting dark theme immediately */
+      body {
+        background-color: hsl(0, 0%, 6%);
+        color: hsl(0, 0%, 95%);
+        margin: 0;
+        padding: 0;
+      }
+      #root {
+        min-height: 100vh;
+        background-color: hsl(0, 0%, 6%);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
