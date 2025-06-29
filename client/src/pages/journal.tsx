@@ -56,7 +56,7 @@ export default function Journal() {
                   Advanced View
                 </DropdownMenuItem>
                 <DropdownMenuItem>View Insights</DropdownMenuItem>
-                <DropdownMenuItem>Recent Entries</DropdownMenuItem>
+                <DropdownMenuItem>Journals</DropdownMenuItem>
                 <DropdownMenuItem>Export Data</DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
               </DropdownMenuContent>
@@ -89,7 +89,7 @@ export default function Journal() {
                     Simple View
                   </DropdownMenuItem>
                   <DropdownMenuItem>View Insights</DropdownMenuItem>
-                  <DropdownMenuItem>Recent Entries</DropdownMenuItem>
+                  <DropdownMenuItem>Journals</DropdownMenuItem>
                   <DropdownMenuItem>Export Data</DropdownMenuItem>
                   <DropdownMenuItem>Settings</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -133,10 +133,10 @@ export default function Journal() {
         </div>
       ) : (
         // Simple ChatGPT-style Interface
-        <div className="pt-6 pb-4 px-4">
+        <div className="pt-20 pb-4 px-4">
           {currentEntryId ? (
             // Full-screen chat interface
-            <div className="h-[calc(100vh-8rem)] max-w-4xl mx-auto w-full">
+            <div className="h-[calc(100vh-10rem)] max-w-4xl mx-auto w-full">
               <AIReflectionChat entryId={currentEntryId} />
             </div>
           ) : (

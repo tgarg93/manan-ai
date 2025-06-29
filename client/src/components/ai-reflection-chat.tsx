@@ -156,7 +156,7 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 overflow-hidden">
+    <div className="flex flex-col h-full bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10 overflow-hidden relative z-10">
       {/* Messages Container */}
       <div className="flex-1 overflow-y-auto min-h-0">
         <div className="p-6 space-y-6 pt-8">
