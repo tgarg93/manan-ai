@@ -132,7 +132,14 @@ Journal entry: "${validatedEntry.content}"`;
   app.patch("/api/journal-entries/:id", async (req, res) => {
     try {
       const entryId = parseInt(req.params.id);
-      const updates = req.body;
+      let updates = { ...req.body };
+      
+      // Convert timestamp string to Date object if present
+      if (updates.timestamp) {
+        updates.timestamp = new Date(updates.timestamp);
+      }
+      
+      console.log("Updating entry", entryId, "with updates:", updates);
       
       const updatedEntry = await storage.updateJournalEntry(entryId, updates);
       
@@ -140,6 +147,7 @@ Journal entry: "${validatedEntry.content}"`;
         return res.status(404).json({ error: "Journal entry not found" });
       }
       
+      console.log("Updated entry result:", updatedEntry);
       res.json(updatedEntry);
     } catch (error) {
       console.error("Error updating journal entry:", error);

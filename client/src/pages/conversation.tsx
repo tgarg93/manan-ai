@@ -56,7 +56,7 @@ export default function Conversation() {
 
   // Update entry mutation
   const updateEntryMutation = useMutation({
-    mutationFn: async (updates: { title?: string; timestamp?: Date }) => {
+    mutationFn: async (updates: { title?: string; timestamp?: string }) => {
       const response = await apiRequest("PATCH", `/api/journal-entries/${entryId}`, updates);
       return response.json();
     },
@@ -78,7 +78,7 @@ export default function Conversation() {
   });
 
   const handleSave = () => {
-    const updates: { title?: string; timestamp?: Date } = {};
+    const updates: { title?: string; timestamp?: string } = {};
     let hasChanges = false;
 
     if (editTitle !== (entry?.title || "")) {
@@ -86,12 +86,13 @@ export default function Conversation() {
       hasChanges = true;
     }
 
-    if (entry?.timestamp) {
-      const currentDate = new Date(entry.timestamp);
-      if (!isNaN(currentDate.getTime()) && editDate.getTime() !== currentDate.getTime()) {
-        updates.timestamp = editDate;
-        hasChanges = true;
-      }
+    // Always allow date changes - compare with current entry date
+    const currentDate = entry?.timestamp ? new Date(entry.timestamp) : null;
+    const isDateChanged = !currentDate || isNaN(currentDate.getTime()) || editDate.getTime() !== currentDate.getTime();
+    
+    if (isDateChanged) {
+      updates.timestamp = editDate.toISOString();
+      hasChanges = true;
     }
 
     if (hasChanges) {
