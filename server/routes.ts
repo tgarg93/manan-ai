@@ -155,6 +155,40 @@ Journal entry: "${validatedEntry.content}"`;
     }
   });
 
+  // Generate titles for all entries
+  app.post("/api/journal-entries/generate-titles", async (req, res) => {
+    try {
+      const entries = await storage.getJournalEntries(DEMO_USER_ID, 100); // Get all entries
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      let updatedCount = 0;
+
+      for (const entry of entries) {
+        if (!entry.title && entry.content) {
+          try {
+            const titlePrompt = `Create a short, meaningful title (max 50 characters) for this journal entry. The title should capture the main theme or feeling. Return only the title text, no quotes or extra formatting.
+
+Journal entry: "${entry.content}"`;
+
+            const titleResult = await model.generateContent(titlePrompt);
+            const titleResponse = await titleResult.response;
+            const generatedTitle = titleResponse.text().trim().replace(/^["']|["']$/g, '');
+
+            await storage.updateJournalEntry(entry.id, { title: generatedTitle });
+            updatedCount++;
+            console.log(`Generated title for entry ${entry.id}: "${generatedTitle}"`);
+          } catch (error) {
+            console.error(`Failed to generate title for entry ${entry.id}:`, error);
+          }
+        }
+      }
+
+      res.json({ message: `Generated titles for ${updatedCount} entries` });
+    } catch (error) {
+      console.error("Error generating titles:", error);
+      res.status(500).json({ error: "Failed to generate titles" });
+    }
+  });
+
   // Delete journal entry
   app.delete("/api/journal-entries/:id", async (req, res) => {
     try {
