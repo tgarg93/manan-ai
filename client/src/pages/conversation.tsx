@@ -38,8 +38,12 @@ export default function Conversation() {
   }, [match, params]);
 
   // Fetch journal entry data
-  const { data: entry, isLoading: entryLoading } = useQuery<JournalEntry>({
+  const { data: entry, isLoading: entryLoading, refetch } = useQuery<JournalEntry>({
     queryKey: ["/api/journal-entries", entryId],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/journal-entries/${entryId}`);
+      return response.json();
+    },
     enabled: !!entryId,
   });
 
@@ -61,8 +65,9 @@ export default function Conversation() {
       return response.json();
     },
     onSuccess: (updatedEntry) => {
-      // Update the cache with the new entry data
+      // Update the cache with the new entry data and refetch
       queryClient.setQueryData(["/api/journal-entries", entryId], updatedEntry);
+      refetch(); // Force refetch to ensure UI updates
       // Also invalidate the list to ensure consistency
       queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
