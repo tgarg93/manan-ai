@@ -1,13 +1,54 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Trash2, MessageCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import type { JournalEntry } from "@shared/schema";
 
-export default function RecentEntries() {
+interface RecentEntriesProps {
+  onEntryClick?: (entryId: number) => void;
+}
+
+export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const { data: entries = [], isLoading } = useQuery<JournalEntry[]>({
     queryKey: ["/api/journal-entries"],
     refetchOnWindowFocus: false,
   });
+
+  const deleteEntryMutation = useMutation({
+    mutationFn: async (entryId: number) => {
+      return await apiRequest("DELETE", `/api/journal-entries/${entryId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Entry Deleted",
+        description: "Journal entry has been deleted successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
+    },
+    onError: () => {
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete entry. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteEntry = (entryId: number, event: React.MouseEvent) => {
+    event.stopPropagation();
+    if (confirm("Are you sure you want to delete this journal entry? This action cannot be undone.")) {
+      deleteEntryMutation.mutate(entryId);
+    }
+  };
+
+  const handleEntryClick = (entryId: number) => {
+    onEntryClick?.(entryId);
+  };
 
   const getSentimentColor = (sentimentLabel: string | null) => {
     switch (sentimentLabel) {
@@ -90,21 +131,44 @@ export default function RecentEntries() {
             (entries as JournalEntry[]).map((entry: JournalEntry) => (
               <div 
                 key={entry.id} 
-                className="p-4 border border-white/20 rounded-xl hover:bg-white/10 transition-colors cursor-pointer group bg-white/5"
+                className="p-4 border border-white/20 rounded-xl hover:bg-white/10 transition-colors cursor-pointer group bg-white/5 relative"
+                onClick={() => handleEntryClick(entry.id)}
               >
                 <div className="flex justify-between items-start mb-2">
                   <span className="text-sm font-medium text-white/70">
                     {formatDate(entry.timestamp)}
                   </span>
-                  <div className="flex items-center space-x-1">
-                    <div className={`w-2 h-2 ${getSentimentColor(entry.sentimentLabel)} rounded-full`}></div>
-                    <span className={`text-xs font-medium ${
-                      entry.sentimentLabel === 'positive' ? 'text-green-400' :
-                      entry.sentimentLabel === 'negative' ? 'text-red-400' :
-                      'text-yellow-400'
-                    }`}>
-                      {getSentimentText(entry.sentimentLabel)}
-                    </span>
+                  <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-1">
+                      <div className={`w-2 h-2 ${getSentimentColor(entry.sentimentLabel)} rounded-full`}></div>
+                      <span className={`text-xs font-medium ${
+                        entry.sentimentLabel === 'positive' ? 'text-green-400' :
+                        entry.sentimentLabel === 'negative' ? 'text-red-400' :
+                        'text-yellow-400'
+                      }`}>
+                        {getSentimentText(entry.sentimentLabel)}
+                      </span>
+                    </div>
+                    {/* Action buttons */}
+                    <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEntryClick(entry.id);
+                        }}
+                        className="p-1 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                        title="View conversation"
+                      >
+                        <MessageCircle className="h-3 w-3 text-white/70" />
+                      </button>
+                      <button
+                        onClick={(e) => handleDeleteEntry(entry.id, e)}
+                        className="p-1 rounded-lg bg-white/10 hover:bg-red-500/20 transition-colors"
+                        title="Delete entry"
+                      >
+                        <Trash2 className="h-3 w-3 text-white/70 hover:text-red-400" />
+                      </button>
+                    </div>
                   </div>
                 </div>
                 {entry.title && (
