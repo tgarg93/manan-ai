@@ -56,7 +56,7 @@ export default function Journal() {
                   Advanced View
                 </DropdownMenuItem>
                 <DropdownMenuItem>View Insights</DropdownMenuItem>
-                <DropdownMenuItem>Journals</DropdownMenuItem>
+                <DropdownMenuItem onClick={toggleAdvanced}>Journals</DropdownMenuItem>
                 <DropdownMenuItem>Export Data</DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
               </DropdownMenuContent>
@@ -89,7 +89,7 @@ export default function Journal() {
                     Simple View
                   </DropdownMenuItem>
                   <DropdownMenuItem>View Insights</DropdownMenuItem>
-                  <DropdownMenuItem>Journals</DropdownMenuItem>
+                  <DropdownMenuItem onClick={toggleAdvanced}>Journals</DropdownMenuItem>
                   <DropdownMenuItem>Export Data</DropdownMenuItem>
                   <DropdownMenuItem>Settings</DropdownMenuItem>
                 </DropdownMenuContent>
