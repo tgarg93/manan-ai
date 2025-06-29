@@ -4,10 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { X, Calendar, Send } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { X, Calendar as CalendarIcon, Send, ArrowLeft } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface NewJournalEntryProps {
   onClose: () => void;
@@ -16,8 +20,10 @@ interface NewJournalEntryProps {
 
 export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalEntryProps) {
   const [content, setContent] = useState("");
-  const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
+  const [entryDate, setEntryDate] = useState<Date>(new Date());
   const [title, setTitle] = useState("");
+  const [showSuccessView, setShowSuccessView] = useState(false);
+  const [createdEntryId, setCreatedEntryId] = useState<number | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -26,7 +32,7 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
       const response = await apiRequest("POST", "/api/journal-entries", {
         content,
         title: title || undefined,
-        entryDate: new Date(entryDate).toISOString(),
+        entryDate: entryDate.toISOString(),
       });
       return response.json();
     },
@@ -34,16 +40,12 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
       queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
       
-      toast({
-        title: "Journal entry created",
-        description: "Your new entry has been saved successfully.",
-      });
+      setCreatedEntryId(data.id);
+      setShowSuccessView(true);
       
       if (onEntryCreated && data.id) {
         onEntryCreated(data.id);
       }
-      
-      onClose();
     },
     onError: () => {
       toast({
@@ -67,6 +69,43 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
     createEntryMutation.mutate();
   };
 
+  if (showSuccessView) {
+    return (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle className="text-xl font-semibold text-green-600">Entry Created!</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-center text-muted-foreground">
+              Your journal entry has been saved successfully.
+            </p>
+            <div className="flex flex-col space-y-2">
+              <Button 
+                onClick={() => {
+                  if (createdEntryId) {
+                    window.location.href = `/journal/conversation/${createdEntryId}`;
+                  }
+                }}
+                className="w-full"
+              >
+                View Conversation
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={onClose}
+                className="w-full flex items-center space-x-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Journals</span>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -86,17 +125,32 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Entry Date */}
             <div className="space-y-2">
-              <Label htmlFor="entry-date" className="flex items-center space-x-2">
-                <Calendar className="h-4 w-4" />
+              <Label className="flex items-center space-x-2">
+                <CalendarIcon className="h-4 w-4" />
                 <span>Entry Date</span>
               </Label>
-              <Input
-                id="entry-date"
-                type="date"
-                value={entryDate}
-                onChange={(e) => setEntryDate(e.target.value)}
-                className="w-full"
-              />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !entryDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {entryDate ? format(entryDate, "PPP") : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={entryDate}
+                    onSelect={(date) => date && setEntryDate(date)}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
             </div>
 
             {/* Optional Title */}

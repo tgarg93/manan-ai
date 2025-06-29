@@ -178,9 +178,6 @@ export default function Journal() {
           onClose={() => setShowNewEntry(false)}
           onEntryCreated={(entryId) => {
             setCurrentEntryId(entryId);
-            setShowNewEntry(false);
-            // Navigate to the new conversation
-            window.location.href = `/journal/conversation/${entryId}`;
           }}
         />
       )}
