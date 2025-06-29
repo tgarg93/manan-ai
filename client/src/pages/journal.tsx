@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Brain, ChevronLeft, Trash2 } from "lucide-react";
+import { MoreHorizontal, Brain, ChevronLeft, Trash2, Plus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,11 +15,13 @@ import DailyPrompt from "@/components/daily-prompt";
 import AIRecommendations from "@/components/ai-recommendations";
 import RecentEntries from "@/components/recent-entries";
 import QuickActions from "@/components/quick-actions";
+import NewJournalEntry from "@/components/new-journal-entry";
 
 export default function Journal() {
   const [currentEntry, setCurrentEntry] = useState("");
   const [currentEntryId, setCurrentEntryId] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showNewEntry, setShowNewEntry] = useState(false);
 
   const handleTranscription = (text: string) => {
     setCurrentEntry(text);
@@ -83,7 +85,17 @@ export default function Journal() {
                   मनन
                 </button>
               </div>
-              <DropdownMenu>
+              <div className="flex items-center space-x-2">
+                <Button 
+                  onClick={() => setShowNewEntry(true)}
+                  variant="outline" 
+                  size="sm" 
+                  className="text-sm"
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  New
+                </Button>
+                <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
                     <MoreHorizontal className="h-5 w-5" />
@@ -99,6 +111,7 @@ export default function Journal() {
                   <DropdownMenuItem>Settings</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              </div>
             </div>
           </div>
         </header>
