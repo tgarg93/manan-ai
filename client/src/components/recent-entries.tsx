@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { Trash2, MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +14,7 @@ interface RecentEntriesProps {
 export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const { data: entries = [], isLoading } = useQuery<JournalEntry[]>({
     queryKey: ["/api/journal-entries"],
     refetchOnWindowFocus: false,
@@ -48,7 +50,7 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
 
   const handleEntryClick = (entryId: number) => {
     // Navigate to conversation page for this entry
-    window.location.href = `/journal/conversation/${entryId}`;
+    setLocation(`/journal/conversation/${entryId}`);
   };
 
   const getSentimentColor = (sentimentLabel: string | null) => {
