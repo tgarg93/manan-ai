@@ -97,7 +97,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; timestamp?: Date }): Promise<JournalEntry> {
-    console.log('Creating entry with timestamp:', entry.timestamp);
     const values = {
       userId: entry.userId,
       title: entry.title,
@@ -108,7 +107,6 @@ export class DatabaseStorage implements IStorage {
       emotions: entry.emotions,
       ...(entry.timestamp && { timestamp: entry.timestamp }),
     };
-    console.log('Values being inserted:', values);
     
     const [journalEntry] = await db
       .insert(journalEntries)
