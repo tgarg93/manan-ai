@@ -367,6 +367,24 @@ Journal entry: "${entry.content}"`;
     }
   });
 
+  // Get journal entries by emotion
+  app.get("/api/journal-entries/by-emotion/:emotion", async (req, res) => {
+    try {
+      const emotion = req.params.emotion.toLowerCase();
+      const entries = await storage.getJournalEntries(DEMO_USER_ID, 100); // Get more entries to filter
+      
+      // Filter entries that contain the specific emotion
+      const entriesWithEmotion = entries.filter(entry => 
+        entry.emotions && entry.emotions.some(e => e.toLowerCase() === emotion)
+      );
+      
+      res.json(entriesWithEmotion);
+    } catch (error) {
+      console.error("Error fetching entries by emotion:", error);
+      res.status(500).json({ error: "Failed to fetch entries by emotion" });
+    }
+  });
+
   // Get AI recommendations
   app.get("/api/recommendations", async (req, res) => {
     try {
