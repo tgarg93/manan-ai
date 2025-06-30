@@ -11,12 +11,16 @@ export default function KnowledgeGraph() {
   const [extractionStatus, setExtractionStatus] = useState<string>("");
   const queryClient = useQueryClient();
 
-  const { data: knowledgeGraph, isLoading: graphLoading } = useQuery({
+  const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
     queryKey: ["/api/knowledge-graph"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
   });
 
-  const { data: personalInsights, isLoading: insightsLoading } = useQuery({
+  const { data: personalInsights, isLoading: insightsLoading, error: insightsError } = useQuery({
     queryKey: ["/api/personal-insights"],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 1,
   });
 
   const extractKnowledgeMutation = useMutation({
