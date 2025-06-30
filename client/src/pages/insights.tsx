@@ -37,13 +37,18 @@ export default function Insights() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem>
-                  <Link href="/journal" className="w-full">
+                  <Link href="/journals" className="w-full">
                     Journals
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem>
                   <Link href="/insights" className="w-full">
                     Insights
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Link href="/knowledge-graph" className="w-full">
+                    Knowledge Graph
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Brain, Network, Lightbulb, Play } from "lucide-react";
+import { Loader2, Brain, Network, Lightbulb, Play, MoreHorizontal, ArrowLeft } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function KnowledgeGraph() {
@@ -44,11 +51,56 @@ export default function KnowledgeGraph() {
 
   if (graphLoading || insightsLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-6">
-        <div className="max-w-4xl mx-auto">
+      <div className="min-h-screen bg-background">
+        {/* Header */}
+        <header className="border-b border-neutral-800/20 sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
+          <div className="max-w-4xl mx-auto px-6">
+            <div className="flex justify-between items-center h-14">
+              <div className="flex items-center space-x-3">
+                <Link 
+                  href="/journal" 
+                  className="text-muted-foreground hover:text-foreground transition-colors group"
+                >
+                  <ArrowLeft className="h-4 w-4 group-hover:transform group-hover:-translate-x-1 transition-transform" />
+                </Link>
+                <Link href="/journal">
+                  <button className="text-2xl font-light text-foreground tracking-wide hover:text-foreground/80 transition-colors">
+                    मनन
+                  </button>
+                </Link>
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                    <MoreHorizontal className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem>
+                    <Link href="/journals" className="w-full">
+                      Journals
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <Link href="/insights" className="w-full">
+                      Insights
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <Link href="/knowledge-graph" className="w-full">
+                      Knowledge Graph
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </header>
+
+        <div className="max-w-4xl mx-auto px-6 py-8">
           <div className="flex items-center justify-center h-64">
-            <Loader2 className="h-8 w-8 animate-spin text-white" />
-            <span className="ml-2 text-white">Loading knowledge graph...</span>
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <span className="ml-2 text-muted-foreground">Loading knowledge graph...</span>
           </div>
         </div>
       </div>
@@ -61,149 +113,202 @@ export default function KnowledgeGraph() {
   const relationships = graph?.relationships || [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          <h1 className="text-4xl font-bold text-white flex items-center justify-center gap-3">
-            <Brain className="h-10 w-10 text-purple-400" />
-            Personal Knowledge Graph
-          </h1>
-          <p className="text-white/70 text-lg">
-            AI-extracted insights and patterns from your journal entries
-          </p>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-neutral-800/20 sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="flex justify-between items-center h-14">
+            <div className="flex items-center space-x-3">
+              <Link 
+                href="/journal" 
+                className="text-muted-foreground hover:text-foreground transition-colors group"
+              >
+                <ArrowLeft className="h-4 w-4 group-hover:transform group-hover:-translate-x-1 transition-transform" />
+              </Link>
+              <Link href="/journal">
+                <button className="text-2xl font-light text-foreground tracking-wide hover:text-foreground/80 transition-colors">
+                  मनन
+                </button>
+              </Link>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
+                  <MoreHorizontal className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem>
+                  <Link href="/journals" className="w-full">
+                    Journals
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Link href="/insights" className="w-full">
+                    Insights
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Link href="/knowledge-graph" className="w-full">
+                    Knowledge Graph
+                </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
+      </header>
 
-        {/* Action Card */}
-        <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="text-white">Knowledge Extraction</CardTitle>
-            <CardDescription className="text-white/60">
-              Extract structured knowledge from your journal entries to build your personal graph
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Button 
-              onClick={() => extractKnowledgeMutation.mutate()}
-              disabled={extractKnowledgeMutation.isPending}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              {extractKnowledgeMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Play className="h-4 w-4 mr-2" />
-              )}
-              Extract Knowledge from Journal Entries
-            </Button>
-            
-            {extractionStatus && (
-              <Alert className="bg-green-100 border-green-300 text-green-800">
-                <Lightbulb className="h-4 w-4" />
-                <AlertDescription>{extractionStatus}</AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
-        </Card>
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="space-y-8">
+          {/* Page Header */}
+          <div className="text-center space-y-4">
+            <div className="flex items-center justify-center gap-3">
+              <Brain className="h-8 w-8 text-purple-400" />
+              <h1 className="text-3xl font-bold text-foreground">
+                Personal Knowledge Graph
+              </h1>
+            </div>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+              AI-extracted insights and patterns from your journal entries
+            </p>
+          </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-white">{nodes.length}</div>
-              <div className="text-white/60 text-sm">Knowledge Nodes</div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-white">{relationships.length}</div>
-              <div className="text-white/60 text-sm">Relationships</div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-white">{insights?.nodeCount || 0}</div>
-              <div className="text-white/60 text-sm">Total Insights</div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Knowledge Nodes */}
-        {nodes.length > 0 && (
-          <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
+          {/* Action Card */}
+          <Card>
             <CardHeader>
-              <CardTitle className="text-white">Knowledge Nodes</CardTitle>
-              <CardDescription className="text-white/60">
-                Key concepts extracted from your journal
+              <CardTitle className="flex items-center gap-2">
+                <Play className="h-5 w-5 text-purple-400" />
+                Knowledge Extraction
+              </CardTitle>
+              <CardDescription>
+                Extract structured knowledge from your journal entries to build your personal graph
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {nodes.slice(0, 10).map((node: any, index: number) => (
-                  <div key={index} className="p-3 bg-white/5 rounded-lg border border-white/10">
-                    <div className="flex items-center justify-between mb-2">
-                      <Badge className="bg-purple-100 text-purple-800">
-                        {node.type}
-                      </Badge>
-                      <span className="text-white/60 text-xs">
-                        {Math.round((node.confidence || 0) * 100)}%
-                      </span>
-                    </div>
-                    <h4 className="text-white font-medium">{node.label}</h4>
-                    {node.description && (
-                      <p className="text-white/70 text-sm mt-1">{node.description}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {nodes.length > 10 && (
-                <p className="text-white/60 text-center mt-4">
-                  ...and {nodes.length - 10} more nodes
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Personal Insights */}
-        {insights?.insights && (
-          <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Lightbulb className="h-5 w-5 text-yellow-400" />
-                Personal Insights
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="prose prose-invert max-w-none">
-                <p className="text-white/80 leading-relaxed whitespace-pre-wrap">
-                  {insights.insights}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Empty State */}
-        {nodes.length === 0 && (
-          <Card className="bg-white/5 border-white/20 backdrop-blur-sm">
-            <CardContent className="p-8 text-center">
-              <Network className="h-12 w-12 text-white/40 mx-auto mb-4" />
-              <h3 className="text-white text-lg font-medium mb-2">No Knowledge Graph Yet</h3>
-              <p className="text-white/60 mb-4">
-                Start by extracting knowledge from your existing journal entries
-              </p>
+            <CardContent className="space-y-4">
               <Button 
                 onClick={() => extractKnowledgeMutation.mutate()}
                 disabled={extractKnowledgeMutation.isPending}
-                className="bg-purple-600 hover:bg-purple-700 text-white"
+                className="w-full"
               >
-                Begin Knowledge Extraction
+                {extractKnowledgeMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Extracting Knowledge...
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4 mr-2" />
+                    Extract Knowledge from Journals
+                  </>
+                )}
               </Button>
+              
+              {extractionStatus && (
+                <Alert>
+                  <AlertDescription>
+                    {extractionStatus}
+                  </AlertDescription>
+                </Alert>
+              )}
             </CardContent>
           </Card>
-        )}
+
+          {/* Personal Insights */}
+          {insights && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Lightbulb className="h-5 w-5 text-yellow-400" />
+                  Personal Insights
+                </CardTitle>
+                <CardDescription>
+                  AI-generated insights based on your knowledge patterns
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="prose prose-invert max-w-none">
+                    <p className="text-foreground whitespace-pre-wrap leading-relaxed">
+                      {insights.insights}
+                    </p>
+                  </div>
+                  <div className="flex gap-4 text-sm text-muted-foreground">
+                    <span>Nodes: {insights.nodeCount || 0}</span>
+                    <span>Relationships: {insights.relationshipCount || 0}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Knowledge Nodes */}
+          {nodes.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Network className="h-5 w-5 text-blue-400" />
+                  Knowledge Nodes
+                </CardTitle>
+                <CardDescription>
+                  Key concepts, values, and patterns extracted from your journals
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {nodes.slice(0, 12).map((node: any) => (
+                    <div key={node.id} className="border rounded-lg p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Badge variant="secondary" className="text-xs">
+                          {node.type}
+                        </Badge>
+                        {node.reinforcementCount > 1 && (
+                          <span className="text-xs text-muted-foreground">
+                            ×{node.reinforcementCount}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="font-medium text-foreground">{node.label}</h4>
+                      {node.description && (
+                        <p className="text-sm text-muted-foreground">
+                          {node.description}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {nodes.length > 12 && (
+                  <p className="text-center text-muted-foreground mt-4">
+                    And {nodes.length - 12} more nodes...
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Empty State */}
+          {nodes.length === 0 && !graphLoading && (
+            <Card>
+              <CardContent className="text-center py-12">
+                <Brain className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-foreground mb-2">
+                  No Knowledge Graph Yet
+                </h3>
+                <p className="text-muted-foreground mb-6">
+                  Start by extracting knowledge from your journal entries to build your personal graph.
+                </p>
+                <Button 
+                  onClick={() => extractKnowledgeMutation.mutate()}
+                  disabled={extractKnowledgeMutation.isPending}
+                >
+                  <Play className="h-4 w-4 mr-2" />
+                  Begin Knowledge Extraction
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );
