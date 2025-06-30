@@ -221,6 +221,7 @@ Journal entry: "${validatedEntry.content}"`;
           console.log(`Auto-extracted knowledge from entry ${entry.id}: ${extracted.nodes.length} nodes, ${extracted.relationships.length} relationships`);
         } catch (error) {
           console.error(`Failed to auto-extract knowledge from entry ${entry.id}:`, error);
+          console.error('Full error:', JSON.stringify(error, null, 2));
         }
       });
 
