@@ -13,14 +13,19 @@ export default function KnowledgeGraph() {
 
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
     queryKey: ["/api/knowledge-graph"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
     retry: 1,
+    refetchOnWindowFocus: false, // Don't refetch on focus
   });
 
   const { data: personalInsights, isLoading: insightsLoading, error: insightsError } = useQuery({
     queryKey: ["/api/personal-insights"],
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 5 * 60 * 1000,
     retry: 1,
+    refetchOnWindowFocus: false,
+    enabled: !graphLoading, // Only fetch insights after graph loads
   });
 
   const extractKnowledgeMutation = useMutation({

@@ -576,9 +576,12 @@ Journal entry: "${entry.content}"`;
 
   // Knowledge Graph API routes
 
-  // Get knowledge graph for user
+  // Get knowledge graph for user (with caching)
   app.get("/api/knowledge-graph", async (req, res) => {
     try {
+      // Set cache headers for 5 minutes
+      res.set('Cache-Control', 'public, max-age=300');
+      
       const graph = await storage.getKnowledgeGraph(DEMO_USER_ID);
       res.json(graph);
     } catch (error) {

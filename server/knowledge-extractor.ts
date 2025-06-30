@@ -24,89 +24,44 @@ export interface ExtractedKnowledge {
 
 export class KnowledgeExtractor {
   async extractFromJournalEntry(entry: JournalEntry, existingNodes: KnowledgeNode[] = []): Promise<ExtractedKnowledge> {
-    const existingNodeContext = existingNodes.length > 0 
-      ? `\n\nExisting nodes for this user:\n${existingNodes.map(n => `- ${n.type}: "${n.label}"`).join('\n')}`
+    // Use faster model for better performance
+    const existingNodeContext = existingNodes.slice(0, 20).length > 0 
+      ? `\n\nRecent nodes: ${existingNodes.slice(0, 20).map(n => `${n.type}: "${n.label}"`).join(', ')}`
       : '';
 
-    const systemPrompt = `You are a personal knowledge graph extractor. Extract structured knowledge from journal entries to build a comprehensive understanding of the person.
+    const systemPrompt = `Extract key insights from this journal entry. Be concise and focus on the most important elements.
 
-Extract the following types of nodes:
-- VALUE: Core principles, beliefs, what matters most
-- GOAL: Specific objectives, ambitions with timeframes  
-- FEAR: Anxieties, worries, concerns about future/past
-- DESIRE: Wants, aspirations not yet firm commitments
-- HABIT: Repeated behaviors, routines, patterns
-- ROLE: Identities, how they see themselves
-- EVENT: Significant occurrences, milestones, experiences
-- FEELING: Emotional states, moods tied to this entry
-- PERSON: Important people mentioned
-- CONTEXT: Situational factors, environments, triggers
+Extract nodes (max 5 per entry):
+- VALUE: Core beliefs/principles
+- GOAL: Specific objectives  
+- FEAR: Anxieties/worries
+- DESIRE: Wants/aspirations
+- HABIT: Behaviors/patterns
+- ROLE: Identity/roles
+- FEELING: Key emotions
 
-Extract relationships between nodes:
-- supports: Node A helps achieve/reinforces Node B
-- conflicts_with: Node A undermines or opposes Node B  
-- linked_to: General association between nodes
-- derived_from: Node A emerges from Node B
-- triggered_by: Node A is activated/caused by Node B
-- evolved_from: Node A is a development of Node B
-- associated_with: Node A is connected to Node B
+Extract relationships (max 3 per entry):
+- supports, conflicts_with, linked_to, derived_from, triggered_by
 
-Focus on:
-1. What the person values most deeply
-2. What they're trying to achieve or avoid
-3. Patterns in their thinking and behavior
-4. Relationships between different aspects of their life
-5. Emotional patterns and triggers
-
-Be conservative - only extract clear, well-supported insights. Provide confidence scores (0.1-1.0).${existingNodeContext}
-
-Respond in JSON format:
-{
-  "nodes": [
-    {
-      "type": "VALUE|GOAL|FEAR|DESIRE|HABIT|ROLE|EVENT|FEELING|PERSON|CONTEXT",
-      "label": "Short descriptive label",
-      "description": "Detailed explanation",
-      "confidence": 0.8,
-      "extractedText": "The specific text that led to this extraction",
-      "metadata": {}
-    }
-  ],
-  "relationships": [
-    {
-      "fromNodeLabel": "Label of source node",
-      "toNodeLabel": "Label of target node", 
-      "type": "supports|conflicts_with|linked_to|derived_from|triggered_by|evolved_from|associated_with",
-      "strength": 0.7,
-      "confidence": 0.8,
-      "evidence": "Text evidence for this relationship"
-    }
-  ]
-}`;
+Respond in compact JSON:
+{"nodes": [{"type": "VALUE", "label": "Independence", "description": "Brief desc", "confidence": 0.8, "extractedText": "source text"}], "relationships": [{"fromNodeLabel": "Fear of failure", "toNodeLabel": "Goal: Start company", "type": "conflicts_with", "strength": 0.7, "confidence": 0.8, "evidence": "source text"}]}`;
 
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-pro",
+        model: "gemini-2.5-flash", // Use faster model
         config: {
           systemInstruction: systemPrompt,
           responseMimeType: "application/json",
         },
-        contents: `Journal Entry (${entry.timestamp?.toDateString()}):
-Title: ${entry.title || 'Untitled'}
-Content: ${entry.content}
-
-${entry.emotions?.length ? `Detected emotions: ${entry.emotions.join(', ')}` : ''}
-${entry.sentimentScore ? `Sentiment score: ${entry.sentimentScore}/10` : ''}`,
+        contents: `Entry: ${entry.content}${existingNodeContext}`,
       });
 
       const rawJson = response.text;
       if (!rawJson) {
-        throw new Error("Empty response from model");
+        return { nodes: [], relationships: [] };
       }
 
       const extractedData = JSON.parse(rawJson) as ExtractedKnowledge;
-      
-      // Validate and clean the extracted data
       return this.validateAndCleanExtraction(extractedData);
       
     } catch (error) {
@@ -157,39 +112,31 @@ ${entry.sentimentScore ? `Sentiment score: ${entry.sentimentScore}/10` : ''}`,
   }
 
   async generatePersonalInsights(nodes: KnowledgeNode[], relationships: KnowledgeRelationship[]): Promise<string> {
-    const nodesByType = nodes.reduce((acc, node) => {
-      if (!acc[node.type]) acc[node.type] = [];
-      acc[node.type].push(node);
-      return acc;
-    }, {} as Record<string, KnowledgeNode[]>);
+    if (nodes.length === 0) {
+      return "No insights available yet. Start journaling to build your personal knowledge graph!";
+    }
 
-    const systemPrompt = `You are a personal AI coach analyzing someone's knowledge graph. Provide thoughtful, personalized insights about their patterns, growth opportunities, and potential conflicts.
+    // Limit to top patterns for faster processing
+    const topNodes = nodes
+      .sort((a, b) => (b.reinforcementCount || 0) - (a.reinforcementCount || 0))
+      .slice(0, 8);
 
-Focus on:
-1. Key themes and patterns across their values, goals, and behaviors
-2. Potential conflicts or tensions in their aspirations
-3. Strengths and growth opportunities 
-4. Suggestions for better alignment between values and actions
+    const strongRels = relationships
+      .filter(r => (r.strength || 0) > 0.6)
+      .slice(0, 4);
 
-Be supportive, specific, and actionable. Avoid generic advice.`;
+    const prompt = `Analyze these key patterns and provide 3-4 concise insights:
 
-    const context = `Knowledge Graph Summary:
-${Object.entries(nodesByType).map(([type, typeNodes]) => 
-  `${type}S: ${typeNodes.map(n => n.label).join(', ')}`
-).join('\n')}
+Top Patterns: ${topNodes.map(n => `${n.type}: "${n.label}"`).join(', ')}
 
-Key Relationships:
-${relationships.slice(0, 10).map(r => 
-  `"${r.fromNodeId}" ${r.type} "${r.toNodeId}" (strength: ${r.strength})`
-).join('\n')}`;
+Key Relationships: ${strongRels.map(r => `"${r.fromNodeLabel}" ${r.type} "${r.toNodeLabel}"`).join(', ')}
+
+Focus on personality patterns, goal alignment, and growth opportunities. Be personal and actionable.`;
 
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-pro",
-        config: {
-          systemInstruction: systemPrompt,
-        },
-        contents: context,
+        model: "gemini-2.5-flash", // Use faster model
+        contents: prompt,
       });
 
       return response.text || "Unable to generate insights at this time.";

@@ -475,8 +475,11 @@ export class DatabaseStorage implements IStorage {
     nodes: KnowledgeNode[];
     relationships: KnowledgeRelationship[];
   }> {
-    const nodes = await this.getKnowledgeNodes(userId);
-    const relationships = await this.getKnowledgeRelationships(userId);
+    // Run both queries in parallel for better performance
+    const [nodes, relationships] = await Promise.all([
+      this.getKnowledgeNodes(userId),
+      this.getKnowledgeRelationships(userId)
+    ]);
     
     return { nodes, relationships };
   }
