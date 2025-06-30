@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Journal from "@/pages/journal";
+import Journals from "@/pages/journals";
+import Insights from "@/pages/insights";
 import Conversation from "@/pages/conversation";
 
 function Router() {
@@ -12,6 +14,8 @@ function Router() {
     <Switch>
       <Route path="/" component={Journal} />
       <Route path="/journal" component={Journal} />
+      <Route path="/journals" component={Journals} />
+      <Route path="/insights" component={Insights} />
       <Route path="/journal/conversation/:id" component={Conversation} />
       <Route component={NotFound} />
     </Switch>
