@@ -340,17 +340,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getKnowledgeNodes(userId: number, type?: string): Promise<KnowledgeNode[]> {
-    let query = db
-      .select()
-      .from(knowledgeNodes)
-      .where(eq(knowledgeNodes.userId, userId));
-
     if (type) {
-      query = query.where(eq(knowledgeNodes.type, type));
+      const nodes = await db
+        .select()
+        .from(knowledgeNodes)
+        .where(and(
+          eq(knowledgeNodes.userId, userId),
+          eq(knowledgeNodes.type, type)
+        ))
+        .orderBy(knowledgeNodes.createdAt);
+      return nodes;
+    } else {
+      const nodes = await db
+        .select()
+        .from(knowledgeNodes)
+        .where(eq(knowledgeNodes.userId, userId))
+        .orderBy(knowledgeNodes.createdAt);
+      return nodes;
     }
-
-    const nodes = await query.orderBy(knowledgeNodes.createdAt);
-    return nodes;
   }
 
   async getKnowledgeNode(id: number): Promise<KnowledgeNode | undefined> {
@@ -378,9 +385,11 @@ export class DatabaseStorage implements IStorage {
     const [existingNode] = await db
       .select()
       .from(knowledgeNodes)
-      .where(eq(knowledgeNodes.userId, userId))
-      .where(eq(knowledgeNodes.type, type))
-      .where(eq(knowledgeNodes.label, label));
+      .where(and(
+        eq(knowledgeNodes.userId, userId),
+        eq(knowledgeNodes.type, type),
+        eq(knowledgeNodes.label, label)
+      ));
 
     if (existingNode) {
       return existingNode;
@@ -408,23 +417,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getKnowledgeRelationships(userId: number, nodeId?: number): Promise<KnowledgeRelationship[]> {
-    let query = db
+    // Simplified version - get all relationships for user first
+    const relationships = await db
       .select()
       .from(knowledgeRelationships)
-      .where(eq(knowledgeRelationships.userId, userId));
-
+      .where(eq(knowledgeRelationships.userId, userId))
+      .orderBy(knowledgeRelationships.createdAt);
+    
     if (nodeId) {
-      // Get all relationships where the node is either source or target
-      query = query.where(eq(knowledgeRelationships.fromNodeId, nodeId))
-        .union(
-          db.select()
-            .from(knowledgeRelationships)
-            .where(eq(knowledgeRelationships.userId, userId))
-            .where(eq(knowledgeRelationships.toNodeId, nodeId))
-        );
+      // Filter in memory for specific node
+      return relationships.filter(rel => 
+        rel.fromNodeId === nodeId || rel.toNodeId === nodeId
+      );
     }
-
-    const relationships = await query.orderBy(knowledgeRelationships.createdAt);
+    
     return relationships;
   }
 

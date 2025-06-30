@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertJournalEntrySchema, insertChatMessageSchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { knowledgeExtractor } from "./knowledge-extractor";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "");
 
