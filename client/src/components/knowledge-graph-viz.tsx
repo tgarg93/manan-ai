@@ -102,7 +102,7 @@ export default function KnowledgeGraphViz({ nodes, relationships }: KnowledgeGra
     // Focus on the clicked node
     if (fgRef.current) {
       fgRef.current.centerAt(node.x, node.y, 1000);
-      fgRef.current.zoom(2, 1000);
+      fgRef.current.zoom(1.5, 1000);
     }
   };
 
@@ -184,7 +184,7 @@ export default function KnowledgeGraphViz({ nodes, relationships }: KnowledgeGra
               backgroundColor="#030712"
               nodeCanvasObject={(node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
                 const label = node.name;
-                const fontSize = Math.max(10, 14 / globalScale);
+                const fontSize = Math.max(12, Math.min(16, 20 / globalScale));
                 const nodeRadius = node.size || 8;
                 
                 // Draw node circle
@@ -197,7 +197,7 @@ export default function KnowledgeGraphViz({ nodes, relationships }: KnowledgeGra
                 ctx.beginPath();
                 ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI, false);
                 ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 1;
+                ctx.lineWidth = 2;
                 ctx.stroke();
                 
                 // Draw reinforcement indicator
@@ -211,17 +211,45 @@ export default function KnowledgeGraphViz({ nodes, relationships }: KnowledgeGra
                   ctx.stroke();
                   
                   // Add count text
-                  ctx.font = `${Math.max(8, 10 / globalScale)}px Sans-Serif`;
+                  ctx.font = `bold ${Math.max(8, 10 / globalScale)}px Sans-Serif`;
                   ctx.fillStyle = '#000000';
                   ctx.textAlign = 'center';
                   ctx.fillText(node.reinforcementCount.toString(), node.x + nodeRadius - 3, node.y - nodeRadius + 6);
                 }
                 
-                // Draw label
-                ctx.font = `${fontSize}px Sans-Serif`;
-                ctx.fillStyle = '#ffffff';
-                ctx.textAlign = 'center';
-                ctx.fillText(label, node.x, node.y + nodeRadius + fontSize + 2);
+                // Only draw label if zoom level is sufficient
+                if (globalScale > 0.8) {
+                  // Draw text background for better readability
+                  ctx.font = `bold ${fontSize}px Sans-Serif`;
+                  const textWidth = ctx.measureText(label).width;
+                  const textHeight = fontSize;
+                  const padding = 4;
+                  const textY = node.y + nodeRadius + textHeight + 8;
+                  
+                  // Background rectangle
+                  ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                  ctx.fillRect(
+                    node.x - textWidth / 2 - padding,
+                    textY - textHeight - padding / 2,
+                    textWidth + padding * 2,
+                    textHeight + padding
+                  );
+                  
+                  // Border for text background
+                  ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                  ctx.lineWidth = 1;
+                  ctx.strokeRect(
+                    node.x - textWidth / 2 - padding,
+                    textY - textHeight - padding / 2,
+                    textWidth + padding * 2,
+                    textHeight + padding
+                  );
+                  
+                  // Draw label text
+                  ctx.fillStyle = '#ffffff';
+                  ctx.textAlign = 'center';
+                  ctx.fillText(label, node.x, textY);
+                }
               }}
               linkCanvasObject={(link: any, ctx: CanvasRenderingContext2D) => {
                 const start = link.source;
@@ -271,9 +299,9 @@ export default function KnowledgeGraphViz({ nodes, relationships }: KnowledgeGra
                 ctx.arc(node.x, node.y, node.size || 8, 0, 2 * Math.PI, false);
                 ctx.fill();
               }}
-              cooldownTicks={100}
-              d3AlphaDecay={0.02}
-              d3VelocityDecay={0.3}
+              cooldownTicks={200}
+              d3AlphaDecay={0.01}
+              d3VelocityDecay={0.4}
             />
           </div>
         </CardContent>
