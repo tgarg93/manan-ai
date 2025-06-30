@@ -464,6 +464,218 @@ Journal entry: "${entry.content}"`;
     }
   });
 
+  // Knowledge Graph API routes
+
+  // Get knowledge graph for user
+  app.get("/api/knowledge-graph", async (req, res) => {
+    try {
+      const graph = await storage.getKnowledgeGraph(DEMO_USER_ID);
+      res.json(graph);
+    } catch (error) {
+      console.error("Error fetching knowledge graph:", error);
+      res.status(500).json({ error: "Failed to fetch knowledge graph" });
+    }
+  });
+
+  // Get knowledge nodes by type
+  app.get("/api/knowledge-nodes", async (req, res) => {
+    try {
+      const type = req.query.type as string;
+      const nodes = await storage.getKnowledgeNodes(DEMO_USER_ID, type);
+      res.json(nodes);
+    } catch (error) {
+      console.error("Error fetching knowledge nodes:", error);
+      res.status(500).json({ error: "Failed to fetch knowledge nodes" });
+    }
+  });
+
+  // Extract knowledge from existing entries (manual trigger)
+  app.post("/api/extract-knowledge", async (req, res) => {
+    try {
+      const { entryId } = req.body;
+      
+      if (entryId) {
+        // Extract from specific entry
+        const entry = await storage.getJournalEntry(entryId);
+        if (!entry) {
+          return res.status(404).json({ error: "Journal entry not found" });
+        }
+
+        const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+        const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+        
+        // Save extracted nodes and relationships
+        const savedNodes = [];
+        const savedRelationships = [];
+
+        for (const nodeData of extracted.nodes) {
+          const node = await storage.findOrCreateKnowledgeNode(
+            DEMO_USER_ID,
+            nodeData.type,
+            nodeData.label
+          );
+
+          // Update node with new information if confidence is higher
+          if (nodeData.confidence > (node.confidence || 0)) {
+            await storage.updateKnowledgeNode(node.id, {
+              description: nodeData.description,
+              confidence: nodeData.confidence,
+              metadata: nodeData.metadata ? JSON.stringify(nodeData.metadata) : undefined
+            });
+          }
+
+          savedNodes.push(node);
+
+          // Track extraction
+          await storage.createKnowledgeExtraction({
+            userId: DEMO_USER_ID,
+            entryId: entry.id,
+            nodeId: node.id,
+            extractedText: nodeData.extractedText,
+            extractionType: "node_creation",
+            confidence: nodeData.confidence
+          });
+        }
+
+        // Create relationships
+        for (const relData of extracted.relationships) {
+          const fromNode = savedNodes.find(n => n.label === relData.fromNodeLabel);
+          const toNode = savedNodes.find(n => n.label === relData.toNodeLabel);
+
+          if (fromNode && toNode) {
+            const relationship = await storage.createKnowledgeRelationship({
+              userId: DEMO_USER_ID,
+              fromNodeId: fromNode.id,
+              toNodeId: toNode.id,
+              type: relData.type,
+              strength: relData.strength,
+              confidence: relData.confidence,
+              evidence: relData.evidence
+            });
+
+            savedRelationships.push(relationship);
+
+            // Track extraction
+            await storage.createKnowledgeExtraction({
+              userId: DEMO_USER_ID,
+              entryId: entry.id,
+              relationshipId: relationship.id,
+              extractedText: relData.evidence,
+              extractionType: "relationship_creation",
+              confidence: relData.confidence
+            });
+          }
+        }
+
+        res.json({
+          nodes: savedNodes,
+          relationships: savedRelationships,
+          entryId: entry.id
+        });
+
+      } else {
+        // Extract from all entries (batch processing)
+        const entries = await storage.getJournalEntries(DEMO_USER_ID, 100);
+        let totalNodes = 0;
+        let totalRelationships = 0;
+
+        for (const entry of entries) {
+          try {
+            const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+            const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+            
+            for (const nodeData of extracted.nodes) {
+              const node = await storage.findOrCreateKnowledgeNode(
+                DEMO_USER_ID,
+                nodeData.type,
+                nodeData.label
+              );
+              totalNodes++;
+
+              await storage.createKnowledgeExtraction({
+                userId: DEMO_USER_ID,
+                entryId: entry.id,
+                nodeId: node.id,
+                extractedText: nodeData.extractedText,
+                extractionType: "node_creation",
+                confidence: nodeData.confidence
+              });
+            }
+
+            for (const relData of extracted.relationships) {
+              const fromNode = await storage.findOrCreateKnowledgeNode(
+                DEMO_USER_ID,
+                relData.fromNodeLabel.split(':')[0] || 'CONTEXT',
+                relData.fromNodeLabel
+              );
+              const toNode = await storage.findOrCreateKnowledgeNode(
+                DEMO_USER_ID,
+                relData.toNodeLabel.split(':')[0] || 'CONTEXT',
+                relData.toNodeLabel
+              );
+
+              const relationship = await storage.createKnowledgeRelationship({
+                userId: DEMO_USER_ID,
+                fromNodeId: fromNode.id,
+                toNodeId: toNode.id,
+                type: relData.type,
+                strength: relData.strength,
+                confidence: relData.confidence,
+                evidence: relData.evidence
+              });
+              totalRelationships++;
+            }
+          } catch (error) {
+            console.error(`Error extracting from entry ${entry.id}:`, error);
+          }
+        }
+
+        res.json({
+          message: "Knowledge extraction complete",
+          totalNodes,
+          totalRelationships,
+          processedEntries: entries.length
+        });
+      }
+    } catch (error) {
+      console.error("Error extracting knowledge:", error);
+      res.status(500).json({ error: "Failed to extract knowledge" });
+    }
+  });
+
+  // Get personal insights based on knowledge graph
+  app.get("/api/personal-insights", async (req, res) => {
+    try {
+      const nodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+      const relationships = await storage.getKnowledgeRelationships(DEMO_USER_ID);
+      
+      if (nodes.length === 0) {
+        return res.json({
+          insights: "Start journaling to build your personal knowledge graph and get insights about yourself.",
+          nodeCount: 0,
+          relationshipCount: 0
+        });
+      }
+
+      const insights = await knowledgeExtractor.generatePersonalInsights(nodes, relationships);
+      
+      res.json({
+        insights,
+        nodeCount: nodes.length,
+        relationshipCount: relationships.length,
+        topNodeTypes: Object.entries(
+          nodes.reduce((acc, node) => {
+            acc[node.type] = (acc[node.type] || 0) + 1;
+            return acc;
+          }, {} as Record<string, number>)
+        ).sort(([,a], [,b]) => b - a).slice(0, 5)
+      });
+    } catch (error) {
+      console.error("Error generating personal insights:", error);
+      res.status(500).json({ error: "Failed to generate personal insights" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
