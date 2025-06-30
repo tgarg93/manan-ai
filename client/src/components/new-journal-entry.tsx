@@ -32,7 +32,7 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
       const response = await apiRequest("POST", "/api/journal-entries", {
         content,
         title: title || undefined,
-        entryDate: entryDate.toISOString(),
+        timestamp: entryDate.toISOString(),
       });
       return response.json();
     },
@@ -82,6 +82,14 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
             </p>
             <div className="flex flex-col space-y-2">
               <Button 
+                onClick={onClose}
+                className="w-full flex items-center space-x-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Journals</span>
+              </Button>
+              <Button 
+                variant="outline"
                 onClick={() => {
                   if (createdEntryId) {
                     window.location.href = `/journal/conversation/${createdEntryId}`;
@@ -90,14 +98,6 @@ export default function NewJournalEntry({ onClose, onEntryCreated }: NewJournalE
                 className="w-full"
               >
                 View Conversation
-              </Button>
-              <Button 
-                variant="outline"
-                onClick={onClose}
-                className="w-full flex items-center space-x-2"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back to Journals</span>
               </Button>
             </div>
           </CardContent>
