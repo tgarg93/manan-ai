@@ -39,43 +39,7 @@ export default function InsightsPage() {
     all: "All Time"
   };
 
-  // Transform emotion data for heatmap visualization
-  const getEmotionHeatmapData = (emotionBreakdown: Record<string, number>) => {
-    const emotions = Object.entries(emotionBreakdown)
-      .sort(([,a], [,b]) => (b as number) - (a as number))
-      .slice(0, 8); // Show top 8 emotions
 
-    const maxCount = Math.max(...emotions.map(([,count]) => count as number));
-    
-    return emotions.map(([emotion, count], index) => ({
-      emotion: emotion.charAt(0).toUpperCase() + emotion.slice(1),
-      count: count as number,
-      intensity: (count as number) / maxCount, // Normalized for color intensity
-      color: getEmotionColor(emotion, count as number, maxCount)
-    }));
-  };
-
-  // Get color based on emotion intensity
-  const getEmotionColor = (emotion: string, count: number, maxCount: number) => {
-    const intensity = count / maxCount;
-    
-    // Define emotion-specific color palettes
-    const emotionColors: Record<string, string[]> = {
-      happy: ['#fef3c7', '#fbbf24', '#f59e0b', '#d97706', '#92400e'],
-      grateful: ['#d1fae5', '#6ee7b7', '#34d399', '#10b981', '#047857'],
-      excited: ['#fce7f3', '#f9a8d4', '#f472b6', '#ec4899', '#be185d'],
-      peaceful: ['#dbeafe', '#93c5fd', '#60a5fa', '#3b82f6', '#1d4ed8'],
-      anxious: ['#fee2e2', '#fca5a5', '#f87171', '#ef4444', '#dc2626'],
-      sad: ['#e0e7ff', '#c7d2fe', '#a5b4fc', '#818cf8', '#6366f1'],
-      overwhelmed: ['#fef3c7', '#fcd34d', '#f59e0b', '#d97706', '#92400e'],
-      fearful: ['#f3f4f6', '#d1d5db', '#9ca3af', '#6b7280', '#374151'],
-      default: ['#f3f4f6', '#d1d5db', '#9ca3af', '#6b7280', '#374151']
-    };
-
-    const colors = emotionColors[emotion.toLowerCase()] || emotionColors.default;
-    const colorIndex = Math.min(Math.floor(intensity * colors.length), colors.length - 1);
-    return colors[colorIndex];
-  };
 
   // Transform trend data for chart
   const getTrendData = (trend: number[]) => {
@@ -112,7 +76,6 @@ export default function InsightsPage() {
   const totalEntries = (insights as any)?.totalEntries || 0;
 
   const trendData = getTrendData(sentimentTrend);
-  const emotionHeatmapData = getEmotionHeatmapData(emotionBreakdown);
 
   return (
     <div className="space-y-6">
@@ -146,40 +109,11 @@ export default function InsightsPage() {
 
       {/* Main Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Emotion Heatmap */}
-        <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="text-white text-lg">Top Emotions</CardTitle>
-            <p className="text-white/60 text-sm">Visual intensity shows frequency</p>
-          </CardHeader>
-          <CardContent>
-            {emotionHeatmapData.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
-                {emotionHeatmapData.map((emotion, index) => (
-                  <div
-                    key={emotion.emotion}
-                    className="relative p-4 rounded-lg border border-white/10 transition-all hover:scale-105"
-                    style={{ backgroundColor: emotion.color }}
-                  >
-                    <div className="text-sm font-medium text-gray-900">
-                      {emotion.emotion}
-                    </div>
-                    <div className="text-lg font-bold text-gray-900 mt-1">
-                      {emotion.count}
-                    </div>
-                    <div className="text-xs text-gray-700 opacity-80">
-                      {((emotion.count / totalEntries) * 100).toFixed(0)}% of entries
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-center justify-center h-48 text-white/60">
-                <p>Start journaling to see your emotion patterns</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {/* Emotion Word Cloud */}
+        <EmotionWordCloud 
+          emotionBreakdown={emotionBreakdown} 
+          totalEntries={totalEntries}
+        />
 
         {/* Sentiment Trend Chart */}
         <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
