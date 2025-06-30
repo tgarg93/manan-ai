@@ -53,6 +53,10 @@ export const insertJournalEntrySchema = createInsertSchema(journalEntries).pick(
   content: true,
   transcription: true,
   timestamp: true,
+}).extend({
+  timestamp: z.union([z.date(), z.string()]).transform((val) => 
+    typeof val === 'string' ? new Date(val) : val
+  ).optional(),
 });
 
 export const insertChatMessageSchema = createInsertSchema(chatMessages).pick({

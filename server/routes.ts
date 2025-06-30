@@ -37,12 +37,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: DEMO_USER_ID,
       };
       
-      // If entryDate is provided, use it as timestamp
+      // Handle timestamp conversion - accept both entryDate and timestamp fields
       if (req.body.entryDate) {
         entryData.timestamp = new Date(req.body.entryDate);
+      } else if (req.body.timestamp) {
+        entryData.timestamp = new Date(req.body.timestamp);
       }
       
-      const validatedEntry = insertJournalEntrySchema.parse(entryData);
+      // Validate without timestamp, then add it back after validation
+      const { timestamp, ...dataWithoutTimestamp } = entryData;
+      const validatedEntry = insertJournalEntrySchema.omit({ timestamp: true }).parse(dataWithoutTimestamp);
+      
+      // Add back the properly converted timestamp
+      if (timestamp) {
+        validatedEntry.timestamp = timestamp;
+      }
 
       // Analyze sentiment using Google Generative AI
       let sentimentScore = null;
