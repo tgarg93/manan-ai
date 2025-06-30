@@ -72,9 +72,17 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  private initialized = false;
+
   constructor() {
-    // Initialize with sample prompts if none exist
-    this.initializePrompts();
+    // Initialize prompts lazily on first use
+  }
+
+  private async ensureInitialized() {
+    if (!this.initialized) {
+      await this.initializePrompts();
+      this.initialized = true;
+    }
   }
 
   private async initializePrompts() {
@@ -229,6 +237,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDailyPrompt(): Promise<DailyPrompt | undefined> {
+    await this.ensureInitialized();
+    
     const prompts = await db
       .select()
       .from(dailyPrompts)
