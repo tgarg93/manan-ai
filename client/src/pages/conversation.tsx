@@ -152,9 +152,11 @@ export default function Conversation() {
               >
                 <ArrowLeft className="h-4 w-4 group-hover:transform group-hover:-translate-x-1 transition-transform" />
               </Link>
-              <button className="text-2xl font-light text-foreground tracking-wide">
-                मनन
-              </button>
+              <Link href="/journal">
+                <button className="text-2xl font-light text-foreground tracking-wide hover:text-foreground/80 transition-colors">
+                  मनन
+                </button>
+              </Link>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

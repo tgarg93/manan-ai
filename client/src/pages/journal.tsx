@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Brain, ChevronLeft, Trash2, Plus } from "lucide-react";
 import {
@@ -57,12 +57,11 @@ export default function Journal() {
         /* Simple Mode Header */
         <header className="absolute top-0 left-0 right-0 z-50 bg-transparent">
           <div className="flex justify-between items-center p-6">
-            <button 
-              onClick={() => window.location.reload()}
-              className="text-2xl font-light text-white hover:text-white/80 transition-colors"
-            >
-              मनन
-            </button>
+            <Link href="/journal">
+              <button className="text-2xl font-light text-white hover:text-white/80 transition-colors">
+                मनन
+              </button>
+            </Link>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="w-10 h-10 flex items-center justify-center text-white/80 hover:text-white transition-colors">
@@ -83,12 +82,11 @@ export default function Journal() {
           <div className="max-w-4xl mx-auto px-6">
             <div className="flex justify-between items-center h-14">
               <div className="flex items-center">
-                <button 
-                  onClick={() => window.location.reload()}
-                  className="text-2xl font-light text-foreground tracking-wide hover:text-foreground/80 transition-colors"
-                >
-                  मनन
-                </button>
+                <Link href="/journal">
+                  <button className="text-2xl font-light text-foreground tracking-wide hover:text-foreground/80 transition-colors">
+                    मनन
+                  </button>
+                </Link>
               </div>
               <div className="flex items-center space-x-2">
                 <Button 
