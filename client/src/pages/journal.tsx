@@ -69,6 +69,14 @@ export default function Journal() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem onClick={toggleAdvanced}>Journals</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => {
+                  setShowAdvanced(true);
+                  // Switch to insights tab after a brief delay to ensure tabs are rendered
+                  setTimeout(() => {
+                    const insightsTab = document.querySelector('[data-state="inactive"][value="insights"]') as HTMLElement;
+                    if (insightsTab) insightsTab.click();
+                  }, 100);
+                }}>Insights</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
