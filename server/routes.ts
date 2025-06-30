@@ -602,6 +602,138 @@ Journal entry: "${entry.content}"`;
     }
   });
 
+  // Get knowledge graph statistics and metadata
+  app.get("/api/knowledge-graph/stats", async (req, res) => {
+    try {
+      const [allEntries, allExtractions] = await Promise.all([
+        storage.getJournalEntries(DEMO_USER_ID, 100),
+        storage.getAllKnowledgeExtractions(DEMO_USER_ID)
+      ]);
+
+      const processedEntryIds = Array.from(new Set(allExtractions.map(e => e.entryId)));
+      const totalEntries = allEntries.length;
+      const processedEntries = processedEntryIds.length;
+      const percentageProcessed = totalEntries > 0 ? Math.round((processedEntries / totalEntries) * 100) : 0;
+      
+      // Get last extraction timestamp
+      const lastExtraction = allExtractions.length > 0 ? allExtractions[allExtractions.length - 1].createdAt : null;
+
+      res.json({
+        totalEntries,
+        processedEntries,
+        percentageProcessed,
+        unprocessedEntries: totalEntries - processedEntries,
+        lastExtracted: lastExtraction
+      });
+    } catch (error) {
+      console.error("Error fetching knowledge graph stats:", error);
+      res.status(500).json({ error: "Failed to fetch knowledge graph statistics" });
+    }
+  });
+
+  // Incremental knowledge extraction (only unprocessed entries)
+  app.post("/api/extract-knowledge/incremental", async (req, res) => {
+    try {
+      // Get all entries and already processed entries
+      const [allEntries, allExtractions] = await Promise.all([
+        storage.getJournalEntries(DEMO_USER_ID, 100),
+        storage.getAllKnowledgeExtractions(DEMO_USER_ID)
+      ]);
+
+      const processedEntryIds = Array.from(new Set(allExtractions.map(e => e.entryId)));
+
+      // Find unprocessed entries
+      const unprocessedEntries = allEntries.filter(entry => 
+        !processedEntryIds.includes(entry.id)
+      );
+
+      if (unprocessedEntries.length === 0) {
+        return res.json({
+          message: "All entries have been processed",
+          processedEntries: 0,
+          totalNodes: 0,
+          totalRelationships: 0
+        });
+      }
+
+      let totalNodes = 0;
+      let totalRelationships = 0;
+
+      for (const entry of unprocessedEntries) {
+        try {
+          const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+          const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+
+          const savedNodes = [];
+          for (const nodeData of extracted.nodes) {
+            const node = await storage.findOrCreateKnowledgeNode(
+              DEMO_USER_ID,
+              nodeData.type,
+              nodeData.label
+            );
+
+            if (nodeData.description && !node.description) {
+              await storage.updateKnowledgeNode(node.id, {
+                description: nodeData.description,
+                confidence: Math.max(node.confidence || 0, nodeData.confidence)
+              });
+            }
+
+            savedNodes.push(node);
+            await storage.createKnowledgeExtraction({
+              userId: DEMO_USER_ID,
+              entryId: entry.id,
+              nodeId: node.id,
+              extractedText: nodeData.extractedText,
+              extractionType: "node_creation",
+              confidence: nodeData.confidence
+            });
+            totalNodes++;
+          }
+
+          for (const relData of extracted.relationships) {
+            const fromNode = savedNodes.find(n => n.label === relData.fromNodeLabel);
+            const toNode = savedNodes.find(n => n.label === relData.toNodeLabel);
+
+            if (fromNode && toNode) {
+              const relationship = await storage.createKnowledgeRelationship({
+                userId: DEMO_USER_ID,
+                fromNodeId: fromNode.id,
+                toNodeId: toNode.id,
+                type: relData.type,
+                strength: relData.strength,
+                confidence: relData.confidence,
+                evidence: relData.evidence
+              });
+              totalRelationships++;
+
+              await storage.createKnowledgeExtraction({
+                userId: DEMO_USER_ID,
+                entryId: entry.id,
+                relationshipId: relationship.id,
+                extractedText: relData.evidence,
+                extractionType: "relationship_creation",
+                confidence: relData.confidence
+              });
+            }
+          }
+        } catch (error) {
+          console.error(`Error extracting from entry ${entry.id}:`, error);
+        }
+      }
+
+      res.json({
+        message: "Incremental extraction complete",
+        processedEntries: unprocessedEntries.length,
+        totalNodes,
+        totalRelationships
+      });
+    } catch (error) {
+      console.error("Error in incremental extraction:", error);
+      res.status(500).json({ error: "Failed to perform incremental extraction" });
+    }
+  });
+
   // Extract knowledge from existing entries (manual trigger)
   app.post("/api/extract-knowledge", async (req, res) => {
     try {

@@ -64,6 +64,7 @@ export interface IStorage {
   
   createKnowledgeExtraction(extraction: InsertKnowledgeExtraction): Promise<KnowledgeExtraction>;
   getKnowledgeExtractions(entryId: number): Promise<KnowledgeExtraction[]>;
+  getAllKnowledgeExtractions(userId: number): Promise<KnowledgeExtraction[]>;
 
   getKnowledgeGraph(userId: number): Promise<{
     nodes: KnowledgeNode[];
@@ -477,6 +478,15 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(knowledgeExtractions)
       .where(eq(knowledgeExtractions.entryId, entryId))
+      .orderBy(knowledgeExtractions.createdAt);
+    return extractions;
+  }
+
+  async getAllKnowledgeExtractions(userId: number): Promise<KnowledgeExtraction[]> {
+    const extractions = await db
+      .select()
+      .from(knowledgeExtractions)
+      .where(eq(knowledgeExtractions.userId, userId))
       .orderBy(knowledgeExtractions.createdAt);
     return extractions;
   }
