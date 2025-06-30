@@ -204,22 +204,24 @@ export class DatabaseStorage implements IStorage {
     return prompts[today % prompts.length];
   }
 
-  async getUserStats(userId: number, days = 7): Promise<{
+  async getUserStats(userId: number, days?: number): Promise<{
     totalEntries: number;
     averageSentiment: number;
     emotionBreakdown: Record<string, number>;
     sentimentTrend: number[];
   }> {
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - days);
-
     const entries = await db
       .select()
       .from(journalEntries)
       .where(eq(journalEntries.userId, userId));
 
-    // Filter entries by date
-    const recentEntries = entries.filter(entry => new Date(entry.timestamp) >= cutoffDate);
+    // Filter entries by date if days is specified
+    let recentEntries = entries;
+    if (days !== undefined) {
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - days);
+      recentEntries = entries.filter(entry => new Date(entry.timestamp) >= cutoffDate);
+    }
     
     const totalEntries = recentEntries.length;
     
@@ -240,25 +242,53 @@ export class DatabaseStorage implements IStorage {
       }
     });
 
-    // Generate sentiment trend for the last days
+    // Generate sentiment trend 
     const sentimentTrend: number[] = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      const dayEntries = recentEntries.filter(entry => {
-        const entryDate = new Date(entry.timestamp);
-        return entryDate.toDateString() === date.toDateString();
-      });
-      
-      const dayScores = dayEntries
-        .map(e => e.sentimentScore)
-        .filter((score): score is number => score !== null);
-      
-      const dayAverage = dayScores.length > 0 
-        ? dayScores.reduce((sum, score) => sum + score, 0) / dayScores.length 
-        : 5; // neutral baseline
+    
+    if (days !== undefined) {
+      // Generate daily trend for specified period
+      for (let i = days - 1; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const dayEntries = recentEntries.filter(entry => {
+          const entryDate = new Date(entry.timestamp);
+          return entryDate.toDateString() === date.toDateString();
+        });
         
-      sentimentTrend.push(dayAverage);
+        const dayScores = dayEntries
+          .map(e => e.sentimentScore)
+          .filter((score): score is number => score !== null);
+        
+        const dayAverage = dayScores.length > 0 
+          ? dayScores.reduce((sum, score) => sum + score, 0) / dayScores.length 
+          : 5; // neutral baseline
+          
+        sentimentTrend.push(dayAverage);
+      }
+    } else {
+      // For "all time", generate trend based on chronological order of entries
+      // Group entries by week to create a manageable trend
+      const sortedEntries = recentEntries
+        .filter(entry => entry.sentimentScore !== null)
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      
+      if (sortedEntries.length > 0) {
+        const weeksCount = Math.min(12, Math.ceil(sortedEntries.length / 7)); // Max 12 weeks
+        const entriesPerWeek = Math.ceil(sortedEntries.length / weeksCount);
+        
+        for (let i = 0; i < weeksCount; i++) {
+          const weekEntries = sortedEntries.slice(i * entriesPerWeek, (i + 1) * entriesPerWeek);
+          const weekScores = weekEntries
+            .map(e => e.sentimentScore)
+            .filter((score): score is number => score !== null);
+          
+          const weekAverage = weekScores.length > 0 
+            ? weekScores.reduce((sum, score) => sum + score, 0) / weekScores.length 
+            : 5;
+            
+          sentimentTrend.push(weekAverage);
+        }
+      }
     }
 
     return {

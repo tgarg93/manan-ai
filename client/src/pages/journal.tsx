@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MoreHorizontal, Brain, ChevronLeft, Trash2, Plus } from "lucide-react";
 import {
   DropdownMenu,
@@ -11,10 +12,10 @@ import {
 import VoiceRecorder from "@/components/voice-recorder";
 import JournalEditor from "@/components/journal-editor";
 import AIReflectionChat from "@/components/ai-reflection-chat";
-import EmotionalSummary from "@/components/emotional-insights";
 import DailyPrompt from "@/components/daily-prompt";
 import RecentEntries from "@/components/recent-entries";
 import NewJournalEntry from "@/components/new-journal-entry";
+import InsightsPage from "@/components/insights-page";
 
 export default function Journal() {
   const [location, setLocation] = useLocation();
@@ -115,20 +116,36 @@ export default function Journal() {
       )}
 
       {showAdvanced ? (
-        // Advanced View - Minimalist Layout
+        // Advanced View - Tabbed Layout
         <div className="max-w-7xl mx-auto px-6 py-8">
-          {/* Emotional Summary - 30-Day Trend at Top */}
-          <div className="mb-8">
-            <EmotionalSummary />
-          </div>
+          <Tabs defaultValue="journal" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-8 bg-white/10 border-white/20">
+              <TabsTrigger 
+                value="journal" 
+                className="data-[state=active]:bg-white data-[state=active]:text-black text-white/70"
+              >
+                Journal
+              </TabsTrigger>
+              <TabsTrigger 
+                value="insights" 
+                className="data-[state=active]:bg-white data-[state=active]:text-black text-white/70"
+              >
+                Insights
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="journal" className="space-y-8">
+              {/* AI Reflection Chat */}
+              <AIReflectionChat entryId={currentEntryId} />
 
-          <div className="space-y-8">
-            {/* AI Reflection Chat */}
-            <AIReflectionChat entryId={currentEntryId} />
-
-            {/* Recent Entries */}
-            <RecentEntries onEntryClick={handleEntryClick} />
-          </div>
+              {/* Recent Entries */}
+              <RecentEntries onEntryClick={handleEntryClick} />
+            </TabsContent>
+            
+            <TabsContent value="insights">
+              <InsightsPage />
+            </TabsContent>
+          </Tabs>
         </div>
       ) : (
         // Simple ChatGPT-style Interface
