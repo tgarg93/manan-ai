@@ -52,6 +52,11 @@ export const knowledgeNodes = pgTable("knowledge_nodes", {
   confidence: real("confidence").default(0.8), // AI confidence in this node (0-1)
   isExplicit: boolean("is_explicit").default(false), // user-created vs AI-inferred
   metadata: text("metadata"), // JSON string for additional properties
+  sourceEntryId: integer("source_entry_id"), // Original journal entry that created this node
+  reinforcementCount: integer("reinforcement_count").default(1), // How many times this has been reinforced
+  lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(), // When this was last mentioned/reinforced
+  firstSeenAt: timestamp("first_seen_at").defaultNow().notNull(), // When this was first discovered
+  decayFactor: real("decay_factor").default(1.0), // Temporal decay factor (1.0 = no decay, 0.0 = completely faded)
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -65,6 +70,11 @@ export const knowledgeRelationships = pgTable("knowledge_relationships", {
   strength: real("strength").default(0.5), // relationship strength (0-1)
   confidence: real("confidence").default(0.8), // AI confidence in this relationship
   evidence: text("evidence"), // source journal entry or explicit user input
+  sourceEntryId: integer("source_entry_id"), // Journal entry that created this relationship
+  reinforcementCount: integer("reinforcement_count").default(1), // How many times this relationship has been observed
+  lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(), // When this relationship was last observed
+  firstSeenAt: timestamp("first_seen_at").defaultNow().notNull(), // When this relationship was first discovered
+  temporalWeight: real("temporal_weight").default(1.0), // Temporal importance weight (decays over time)
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -112,6 +122,11 @@ export const insertKnowledgeNodeSchema = createInsertSchema(knowledgeNodes).pick
   confidence: true,
   isExplicit: true,
   metadata: true,
+  sourceEntryId: true,
+  reinforcementCount: true,
+  lastSeenAt: true,
+  firstSeenAt: true,
+  decayFactor: true,
 });
 
 export const insertKnowledgeRelationshipSchema = createInsertSchema(knowledgeRelationships).pick({
@@ -122,6 +137,11 @@ export const insertKnowledgeRelationshipSchema = createInsertSchema(knowledgeRel
   strength: true,
   confidence: true,
   evidence: true,
+  sourceEntryId: true,
+  reinforcementCount: true,
+  lastSeenAt: true,
+  firstSeenAt: true,
+  temporalWeight: true,
 });
 
 export const insertKnowledgeExtractionSchema = createInsertSchema(knowledgeExtractions).pick({

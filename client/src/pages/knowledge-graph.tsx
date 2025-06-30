@@ -21,11 +21,7 @@ export default function KnowledgeGraph() {
 
   const extractKnowledgeMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest({
-        method: "POST", 
-        url: "/api/extract-knowledge",
-        body: {},
-      });
+      return apiRequest("POST", "/api/extract-knowledge", {});
     },
     onSuccess: (data: any) => {
       setExtractionStatus(`Knowledge extraction complete! Processed ${data.processedEntries || 0} entries.`);

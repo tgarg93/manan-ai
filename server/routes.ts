@@ -115,6 +115,115 @@ Journal entry: "${validatedEntry.content}"`;
         emotions,
       });
 
+      // Automatically extract knowledge from the new entry (async, don't wait)
+      setImmediate(async () => {
+        try {
+          const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+          const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+          
+          // Process extracted nodes with temporal features
+          for (const nodeData of extracted.nodes) {
+            const existingNode = existingNodes.find(n => 
+              n.type === nodeData.type && n.label === nodeData.label
+            );
+
+            if (existingNode) {
+              // Reinforce existing node
+              await storage.updateKnowledgeNode(existingNode.id, {
+                reinforcementCount: (existingNode.reinforcementCount || 1) + 1,
+                lastSeenAt: new Date(),
+                confidence: Math.min(1.0, (existingNode.confidence || 0.8) + 0.1),
+                decayFactor: 1.0, // Reset decay when reinforced
+                description: nodeData.description || existingNode.description,
+              });
+            } else {
+              // Create new node
+              const newNode = await storage.createKnowledgeNode({
+                userId: DEMO_USER_ID,
+                type: nodeData.type,
+                label: nodeData.label,
+                description: nodeData.description,
+                confidence: nodeData.confidence,
+                isExplicit: false,
+                sourceEntryId: entry.id,
+                reinforcementCount: 1,
+                lastSeenAt: new Date(),
+                firstSeenAt: new Date(),
+                decayFactor: 1.0,
+                metadata: nodeData.metadata ? JSON.stringify(nodeData.metadata) : undefined,
+              });
+
+              // Track extraction
+              await storage.createKnowledgeExtraction({
+                userId: DEMO_USER_ID,
+                entryId: entry.id,
+                nodeId: newNode.id,
+                extractedText: nodeData.extractedText,
+                extractionType: "node_creation",
+                confidence: nodeData.confidence,
+              });
+            }
+          }
+
+          // Process relationships with temporal features
+          const currentNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+          for (const relData of extracted.relationships) {
+            const fromNode = currentNodes.find(n => n.label === relData.fromNodeLabel);
+            const toNode = currentNodes.find(n => n.label === relData.toNodeLabel);
+
+            if (fromNode && toNode) {
+              // Check if relationship already exists
+              const existingRels = await storage.getKnowledgeRelationships(DEMO_USER_ID);
+              const existingRel = existingRels.find(r => 
+                r.fromNodeId === fromNode.id && 
+                r.toNodeId === toNode.id && 
+                r.type === relData.type
+              );
+
+              if (existingRel) {
+                // Reinforce existing relationship
+                await storage.updateKnowledgeRelationship(existingRel.id, {
+                  reinforcementCount: (existingRel.reinforcementCount || 1) + 1,
+                  lastSeenAt: new Date(),
+                  strength: Math.min(1.0, (existingRel.strength || 0.5) + 0.1),
+                  temporalWeight: 1.0, // Reset temporal weight when reinforced
+                });
+              } else {
+                // Create new relationship
+                const newRel = await storage.createKnowledgeRelationship({
+                  userId: DEMO_USER_ID,
+                  fromNodeId: fromNode.id,
+                  toNodeId: toNode.id,
+                  type: relData.type,
+                  strength: relData.strength,
+                  confidence: relData.confidence,
+                  evidence: relData.evidence,
+                  sourceEntryId: entry.id,
+                  reinforcementCount: 1,
+                  lastSeenAt: new Date(),
+                  firstSeenAt: new Date(),
+                  temporalWeight: 1.0,
+                });
+
+                // Track extraction
+                await storage.createKnowledgeExtraction({
+                  userId: DEMO_USER_ID,
+                  entryId: entry.id,
+                  relationshipId: newRel.id,
+                  extractedText: relData.evidence,
+                  extractionType: "relationship_creation",
+                  confidence: relData.confidence,
+                });
+              }
+            }
+          }
+
+          console.log(`Auto-extracted knowledge from entry ${entry.id}: ${extracted.nodes.length} nodes, ${extracted.relationships.length} relationships`);
+        } catch (error) {
+          console.error(`Failed to auto-extract knowledge from entry ${entry.id}:`, error);
+        }
+      });
+
       res.json(entry);
     } catch (error) {
       console.error("Error creating journal entry:", error);
