@@ -13,9 +13,7 @@ import JournalEditor from "@/components/journal-editor";
 import AIReflectionChat from "@/components/ai-reflection-chat";
 import EmotionalSummary from "@/components/emotional-insights";
 import DailyPrompt from "@/components/daily-prompt";
-import AIRecommendations from "@/components/ai-recommendations";
 import RecentEntries from "@/components/recent-entries";
-import QuickActions from "@/components/quick-actions";
 import NewJournalEntry from "@/components/new-journal-entry";
 
 export default function Journal() {
@@ -124,24 +122,12 @@ export default function Journal() {
             <EmotionalSummary />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Main Journaling Area */}
-            <div className="lg:col-span-2 space-y-8">
-              {/* AI Reflection Chat */}
-              <AIReflectionChat entryId={currentEntryId} />
+          <div className="space-y-8">
+            {/* AI Reflection Chat */}
+            <AIReflectionChat entryId={currentEntryId} />
 
-              {/* Recent Entries */}
-              <RecentEntries onEntryClick={handleEntryClick} />
-            </div>
-
-            {/* Sidebar */}
-            <div className="space-y-8">
-              {/* AI Recommendations */}
-              <AIRecommendations />
-
-              {/* Quick Actions */}
-              <QuickActions />
-            </div>
+            {/* Recent Entries */}
+            <RecentEntries onEntryClick={handleEntryClick} />
           </div>
         </div>
       ) : (
