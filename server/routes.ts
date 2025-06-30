@@ -49,8 +49,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedEntry = insertJournalEntrySchema.omit({ timestamp: true }).parse(dataWithoutTimestamp);
       
       // Add back the properly converted timestamp
+      const entryWithTimestamp = validatedEntry as any;
       if (timestamp) {
-        validatedEntry.timestamp = timestamp;
+        entryWithTimestamp.timestamp = timestamp;
       }
 
       // Analyze sentiment using Google Generative AI
@@ -106,8 +107,8 @@ Journal entry: "${validatedEntry.content}"`;
       }
 
       const entry = await storage.createJournalEntry({
-        ...validatedEntry,
-        title: generatedTitle,
+        ...entryWithTimestamp,
+        title: generatedTitle || undefined,
         sentimentScore,
         sentimentLabel,
         emotions,

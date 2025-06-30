@@ -96,17 +96,23 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createJournalEntry(entry: InsertJournalEntry & { sentimentScore?: number; sentimentLabel?: string; emotions?: string[] }): Promise<JournalEntry> {
+  async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; timestamp?: Date }): Promise<JournalEntry> {
+    console.log('Creating entry with timestamp:', entry.timestamp);
+    const values = {
+      userId: entry.userId,
+      title: entry.title,
+      content: entry.content,
+      transcription: entry.transcription,
+      sentimentScore: entry.sentimentScore,
+      sentimentLabel: entry.sentimentLabel,
+      emotions: entry.emotions,
+      ...(entry.timestamp && { timestamp: entry.timestamp }),
+    };
+    console.log('Values being inserted:', values);
+    
     const [journalEntry] = await db
       .insert(journalEntries)
-      .values({
-        userId: entry.userId,
-        content: entry.content,
-        transcription: entry.transcription,
-        sentimentScore: entry.sentimentScore,
-        sentimentLabel: entry.sentimentLabel,
-        emotions: entry.emotions,
-      })
+      .values(values)
       .returning();
     return journalEntry;
   }
