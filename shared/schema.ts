@@ -42,6 +42,45 @@ export const dailyPrompts = pgTable("daily_prompts", {
   isActive: boolean("is_active").default(true),
 });
 
+// Knowledge Graph Schema
+export const knowledgeNodes = pgTable("knowledge_nodes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  type: text("type").notNull(), // value, goal, fear, desire, habit, role, event, feeling, person, context
+  label: text("label").notNull(),
+  description: text("description"),
+  confidence: real("confidence").default(0.8), // AI confidence in this node (0-1)
+  isExplicit: boolean("is_explicit").default(false), // user-created vs AI-inferred
+  metadata: text("metadata"), // JSON string for additional properties
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const knowledgeRelationships = pgTable("knowledge_relationships", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  fromNodeId: integer("from_node_id").notNull(),
+  toNodeId: integer("to_node_id").notNull(),
+  type: text("type").notNull(), // supports, conflicts_with, linked_to, derived_from, triggered_by, evolved_from, associated_with
+  strength: real("strength").default(0.5), // relationship strength (0-1)
+  confidence: real("confidence").default(0.8), // AI confidence in this relationship
+  evidence: text("evidence"), // source journal entry or explicit user input
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const knowledgeExtractions = pgTable("knowledge_extractions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  entryId: integer("entry_id").notNull(),
+  nodeId: integer("node_id"),
+  relationshipId: integer("relationship_id"),
+  extractedText: text("extracted_text"), // the specific text that led to this extraction
+  extractionType: text("extraction_type").notNull(), // node_creation, relationship_creation, node_update
+  confidence: real("confidence").default(0.8),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -65,6 +104,36 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).pick({
   message: true,
 });
 
+export const insertKnowledgeNodeSchema = createInsertSchema(knowledgeNodes).pick({
+  userId: true,
+  type: true,
+  label: true,
+  description: true,
+  confidence: true,
+  isExplicit: true,
+  metadata: true,
+});
+
+export const insertKnowledgeRelationshipSchema = createInsertSchema(knowledgeRelationships).pick({
+  userId: true,
+  fromNodeId: true,
+  toNodeId: true,
+  type: true,
+  strength: true,
+  confidence: true,
+  evidence: true,
+});
+
+export const insertKnowledgeExtractionSchema = createInsertSchema(knowledgeExtractions).pick({
+  userId: true,
+  entryId: true,
+  nodeId: true,
+  relationshipId: true,
+  extractedText: true,
+  extractionType: true,
+  confidence: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;
@@ -73,3 +142,9 @@ export type AIReflection = typeof aiReflections.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type DailyPrompt = typeof dailyPrompts.$inferSelect;
+export type KnowledgeNode = typeof knowledgeNodes.$inferSelect;
+export type InsertKnowledgeNode = z.infer<typeof insertKnowledgeNodeSchema>;
+export type KnowledgeRelationship = typeof knowledgeRelationships.$inferSelect;
+export type InsertKnowledgeRelationship = z.infer<typeof insertKnowledgeRelationshipSchema>;
+export type KnowledgeExtraction = typeof knowledgeExtractions.$inferSelect;
+export type InsertKnowledgeExtraction = z.infer<typeof insertKnowledgeExtractionSchema>;

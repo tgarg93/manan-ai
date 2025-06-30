@@ -4,6 +4,9 @@ import {
   aiReflections, 
   chatMessages, 
   dailyPrompts,
+  knowledgeNodes,
+  knowledgeRelationships,
+  knowledgeExtractions,
   type User, 
   type InsertUser,
   type JournalEntry,
@@ -11,10 +14,16 @@ import {
   type AIReflection,
   type ChatMessage,
   type InsertChatMessage,
-  type DailyPrompt
+  type DailyPrompt,
+  type KnowledgeNode,
+  type InsertKnowledgeNode,
+  type KnowledgeRelationship,
+  type InsertKnowledgeRelationship,
+  type KnowledgeExtraction,
+  type InsertKnowledgeExtraction
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -39,6 +48,25 @@ export interface IStorage {
     averageSentiment: number;
     emotionBreakdown: Record<string, number>;
     sentimentTrend: number[];
+  }>;
+
+  // Knowledge Graph operations
+  createKnowledgeNode(node: InsertKnowledgeNode): Promise<KnowledgeNode>;
+  getKnowledgeNodes(userId: number, type?: string): Promise<KnowledgeNode[]>;
+  getKnowledgeNode(id: number): Promise<KnowledgeNode | undefined>;
+  updateKnowledgeNode(id: number, updates: Partial<KnowledgeNode>): Promise<KnowledgeNode | undefined>;
+  findOrCreateKnowledgeNode(userId: number, type: string, label: string): Promise<KnowledgeNode>;
+  
+  createKnowledgeRelationship(relationship: InsertKnowledgeRelationship): Promise<KnowledgeRelationship>;
+  getKnowledgeRelationships(userId: number, nodeId?: number): Promise<KnowledgeRelationship[]>;
+  updateKnowledgeRelationship(id: number, updates: Partial<KnowledgeRelationship>): Promise<KnowledgeRelationship | undefined>;
+  
+  createKnowledgeExtraction(extraction: InsertKnowledgeExtraction): Promise<KnowledgeExtraction>;
+  getKnowledgeExtractions(entryId: number): Promise<KnowledgeExtraction[]>;
+
+  getKnowledgeGraph(userId: number): Promise<{
+    nodes: KnowledgeNode[];
+    relationships: KnowledgeRelationship[];
   }>;
 }
 
@@ -297,6 +325,146 @@ export class DatabaseStorage implements IStorage {
       emotionBreakdown,
       sentimentTrend,
     };
+  }
+
+  // Knowledge Graph operations
+  async createKnowledgeNode(node: InsertKnowledgeNode): Promise<KnowledgeNode> {
+    const [newNode] = await db
+      .insert(knowledgeNodes)
+      .values({
+        ...node,
+        updatedAt: new Date()
+      })
+      .returning();
+    return newNode;
+  }
+
+  async getKnowledgeNodes(userId: number, type?: string): Promise<KnowledgeNode[]> {
+    let query = db
+      .select()
+      .from(knowledgeNodes)
+      .where(eq(knowledgeNodes.userId, userId));
+
+    if (type) {
+      query = query.where(eq(knowledgeNodes.type, type));
+    }
+
+    const nodes = await query.orderBy(knowledgeNodes.createdAt);
+    return nodes;
+  }
+
+  async getKnowledgeNode(id: number): Promise<KnowledgeNode | undefined> {
+    const [node] = await db
+      .select()
+      .from(knowledgeNodes)
+      .where(eq(knowledgeNodes.id, id));
+    return node;
+  }
+
+  async updateKnowledgeNode(id: number, updates: Partial<KnowledgeNode>): Promise<KnowledgeNode | undefined> {
+    const [updatedNode] = await db
+      .update(knowledgeNodes)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(knowledgeNodes.id, id))
+      .returning();
+    return updatedNode;
+  }
+
+  async findOrCreateKnowledgeNode(userId: number, type: string, label: string): Promise<KnowledgeNode> {
+    // First try to find existing node
+    const [existingNode] = await db
+      .select()
+      .from(knowledgeNodes)
+      .where(eq(knowledgeNodes.userId, userId))
+      .where(eq(knowledgeNodes.type, type))
+      .where(eq(knowledgeNodes.label, label));
+
+    if (existingNode) {
+      return existingNode;
+    }
+
+    // Create new node if not found
+    return this.createKnowledgeNode({
+      userId,
+      type,
+      label,
+      confidence: 0.8,
+      isExplicit: false
+    });
+  }
+
+  async createKnowledgeRelationship(relationship: InsertKnowledgeRelationship): Promise<KnowledgeRelationship> {
+    const [newRelationship] = await db
+      .insert(knowledgeRelationships)
+      .values({
+        ...relationship,
+        updatedAt: new Date()
+      })
+      .returning();
+    return newRelationship;
+  }
+
+  async getKnowledgeRelationships(userId: number, nodeId?: number): Promise<KnowledgeRelationship[]> {
+    let query = db
+      .select()
+      .from(knowledgeRelationships)
+      .where(eq(knowledgeRelationships.userId, userId));
+
+    if (nodeId) {
+      // Get all relationships where the node is either source or target
+      query = query.where(eq(knowledgeRelationships.fromNodeId, nodeId))
+        .union(
+          db.select()
+            .from(knowledgeRelationships)
+            .where(eq(knowledgeRelationships.userId, userId))
+            .where(eq(knowledgeRelationships.toNodeId, nodeId))
+        );
+    }
+
+    const relationships = await query.orderBy(knowledgeRelationships.createdAt);
+    return relationships;
+  }
+
+  async updateKnowledgeRelationship(id: number, updates: Partial<KnowledgeRelationship>): Promise<KnowledgeRelationship | undefined> {
+    const [updatedRelationship] = await db
+      .update(knowledgeRelationships)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(knowledgeRelationships.id, id))
+      .returning();
+    return updatedRelationship;
+  }
+
+  async createKnowledgeExtraction(extraction: InsertKnowledgeExtraction): Promise<KnowledgeExtraction> {
+    const [newExtraction] = await db
+      .insert(knowledgeExtractions)
+      .values(extraction)
+      .returning();
+    return newExtraction;
+  }
+
+  async getKnowledgeExtractions(entryId: number): Promise<KnowledgeExtraction[]> {
+    const extractions = await db
+      .select()
+      .from(knowledgeExtractions)
+      .where(eq(knowledgeExtractions.entryId, entryId))
+      .orderBy(knowledgeExtractions.createdAt);
+    return extractions;
+  }
+
+  async getKnowledgeGraph(userId: number): Promise<{
+    nodes: KnowledgeNode[];
+    relationships: KnowledgeRelationship[];
+  }> {
+    const nodes = await this.getKnowledgeNodes(userId);
+    const relationships = await this.getKnowledgeRelationships(userId);
+    
+    return { nodes, relationships };
   }
 }
 

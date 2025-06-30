@@ -1,0 +1,68 @@
+To build a compelling personal knowledge graph (PKG) for a hyper-personal AI coach, the goal is to create a structured, evolving representation of the user’s identity, context, and aspirations—rich enough to inform meaningful guidance.
+
+🧠 Knowledge Graph: Overview
+At its core, the PKG is a directed graph:
+
+Nodes represent concepts like values, goals, fears, habits, events, roles, and feelings.
+
+Edges (relationships) encode connections, influences, causality, evolution, or hierarchy.
+
+This is not just a static database—it's semantic, temporal, and self-reinforcing through interactions, journaling, and behavior.
+
+🔑 Core Node Types
+Node Type	Description
+Value	Enduring principles (e.g. “growth”, “freedom”, “family”)
+Goal	Time-bound ambitions (e.g. “launch startup by Q4”, “run 10k”)
+Fear	Self-reported or inferred anxieties (e.g. “wasting potential”, “being alone”)
+Desire	Wants/aspirations not yet commitments (e.g. “more adventure”, “more deep work”)
+Habit	Repeated behavior patterns (e.g. “evening scrolling”, “morning journaling”)
+Role/Identity	Self-identifiers (e.g. “founder”, “husband”, “athlete”)
+Event	Major life occurrences (e.g. “moved cities”, “had child”)
+Feeling/Mood	Temporally-anchored affective states (e.g. “anxious”, “joyful”)
+Reflection	Journals, check-ins, notes (text snippets)
+Person/Relationship	Key people in life (e.g. “Alina (wife)”)
+Context Tag	App integrations, data sources (e.g. “Oura: low HRV today”)
+
+🔗 Relationship Types
+Relationship Type	Example
+supports	“Morning run” supports → “Health goal”
+conflicts with	“Fear of missing out” conflicts with → “Value: focus”
+linked to	“Feeling: overwhelmed” linked to → “Reflection 2025-06-12”
+derived from	“Desire: start side project” derived from → “Journal Entry 2025-06-20”
+triggered by	“Mood: anxious” triggered by → “Calendar: investor meeting”
+evolved from	“Value: ambition” evolved from → “Value: competition”
+associated with	“Goal: write book” associated with → “Identity: writer”
+
+🧬 Sample Subgraph (Tushar)
+yaml
+Copy
+Edit
+[Value: Growth]
+   ├── supports ──▶ [Goal: Launch AI startup]
+   ├── supports ──▶ [Habit: Weekly reflection]
+   └── conflicts with ──▶ [Fear: Stagnation]
+
+[Goal: Launch AI startup]
+   ├── supported by ──▶ [Desire: autonomy]
+   ├── associated with ──▶ [Identity: Founder]
+   ├── influenced by ──▶ [Person: Anthropic PM Mentor]
+   └── undermined by ──▶ [Habit: Doomscrolling at night]
+
+[Reflection 2025-06-20]
+   ├── extracted: Feeling → “overwhelmed”
+   ├── derived: Desire → “more structure in week”
+   └── time-stamped: connects to calendar context
+
+[Identity: Husband]
+   ├── linked to ──▶ [Person: Alina]
+   └── conflicts with ──▶ [Goal: Work 80-hour weeks]
+🏗️ Graph Construction: Sources and Mechanisms
+1. Explicit Inputs
+During onboarding (e.g., “What are your 3 top values?”)
+
+Editing your graph directly (“Add new goal: run marathon”)
+
+2. Passive Inference
+From journaling (“I feel like I’ve lost my purpose”) → inferred fear
+
+From behavior patterns (late-night phone use) → detected habit
