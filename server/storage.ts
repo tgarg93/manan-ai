@@ -70,6 +70,8 @@ export interface IStorage {
     nodes: KnowledgeNode[];
     relationships: KnowledgeRelationship[];
   }>;
+
+  cleanupKnowledgeForDeletedEntry(entryId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -502,6 +504,43 @@ export class DatabaseStorage implements IStorage {
     ]);
     
     return { nodes, relationships };
+  }
+
+  async cleanupKnowledgeForDeletedEntry(entryId: number): Promise<void> {
+    await this.ensureInitialized();
+    
+    try {
+      // Delete knowledge extractions for this entry
+      await db.delete(knowledgeExtractions)
+        .where(eq(knowledgeExtractions.entryId, entryId));
+
+      // Find nodes that were only from this entry (sourceEntryId matches)
+      const nodesToDelete = await db.select()
+        .from(knowledgeNodes)
+        .where(eq(knowledgeNodes.sourceEntryId, entryId));
+
+      // Delete relationships involving these nodes
+      for (const node of nodesToDelete) {
+        await db.delete(knowledgeRelationships)
+          .where(
+            or(
+              eq(knowledgeRelationships.fromNodeId, node.id),
+              eq(knowledgeRelationships.toNodeId, node.id)
+            )
+          );
+      }
+
+      // Delete the nodes themselves
+      if (nodesToDelete.length > 0) {
+        await db.delete(knowledgeNodes)
+          .where(eq(knowledgeNodes.sourceEntryId, entryId));
+      }
+
+      console.log(`Cleaned up knowledge data for deleted entry ${entryId}: ${nodesToDelete.length} nodes and their relationships`);
+    } catch (error) {
+      console.error(`Error cleaning up knowledge for entry ${entryId}:`, error);
+      throw error;
+    }
   }
 }
 

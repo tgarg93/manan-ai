@@ -108,7 +108,7 @@ export default function KnowledgeGraphSync() {
             {/* Last Updated */}
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="h-3 w-3" />
-              <span>Updated {formatTimestamp(stats?.lastExtracted)}</span>
+              <span>Updated {formatTimestamp(stats?.lastExtracted ?? null)}</span>
             </div>
           </div>
 

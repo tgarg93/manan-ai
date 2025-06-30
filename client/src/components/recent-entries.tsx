@@ -31,6 +31,9 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
       queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/knowledge-graph"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/knowledge-graph/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/personal-insights"] });
     },
     onError: () => {
       toast({

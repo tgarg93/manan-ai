@@ -319,6 +319,9 @@ Journal entry: "${entry.content}"`;
       if (!deletedEntry) {
         return res.status(404).json({ error: "Journal entry not found" });
       }
+
+      // Clean up associated knowledge graph data
+      await storage.cleanupKnowledgeForDeletedEntry(entryId);
       
       res.json({ message: "Journal entry deleted successfully" });
     } catch (error) {
