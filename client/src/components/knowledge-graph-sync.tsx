@@ -6,11 +6,19 @@ import { Progress } from "@/components/ui/progress";
 import { RefreshCw, CheckCircle, AlertCircle, Clock } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
+interface SyncStats {
+  totalEntries: number;
+  processedEntries: number;
+  unprocessedEntries: number;
+  percentageProcessed: number;
+  lastExtracted: string | null;
+}
+
 export default function KnowledgeGraphSync() {
   const [isLoading, setIsLoading] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<SyncStats>({
     queryKey: ["/api/knowledge-graph/stats"],
     staleTime: 30 * 1000, // 30 seconds
     refetchInterval: 30 * 1000, // Refresh every 30 seconds

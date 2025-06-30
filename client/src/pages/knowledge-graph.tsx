@@ -251,13 +251,9 @@ export default function KnowledgeGraph() {
                 <p className="text-muted-foreground mb-6">
                   Start by extracting knowledge from your journal entries to build your personal graph.
                 </p>
-                <Button 
-                  onClick={() => extractKnowledgeMutation.mutate()}
-                  disabled={extractKnowledgeMutation.isPending}
-                >
-                  <Play className="h-4 w-4 mr-2" />
-                  Begin Knowledge Extraction
-                </Button>
+                <div className="max-w-md mx-auto">
+                  <KnowledgeGraphSync />
+                </div>
               </CardContent>
             </Card>
           )}
