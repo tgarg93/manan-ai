@@ -108,32 +108,7 @@ MindfulJournal is a modern web application that combines journaling with AI-powe
 
 Preferred communication style: Simple, everyday language.
 
-## Mobile App Extension
-
-### React Native Mobile App
-Added a complete React Native mobile app using Expo framework:
-
-- **Project Structure**: Created `mobile/` directory with full Expo setup
-- **Navigation**: Implemented tab navigation (Journal, Insights) and stack navigation for detailed views
-- **Core Screens**: 
-  - JournalHomeScreen: Entry list with daily prompts
-  - NewEntryScreen: Text and voice input for new entries
-  - ConversationScreen: AI chat interface
-  - InsightsScreen: Emotional analytics dashboard
-- **API Integration**: Connects to existing Express.js backend
-- **Voice Features**: Native audio recording with Expo AV
-- **UI Design**: Dark theme matching web app design
-- **Cross-Platform**: iOS and Android support
-
-### Mobile-Specific Features
-- Native microphone permissions
-- Touch-optimized UI components
-- Mobile-friendly chat interface
-- Responsive design for different screen sizes
-- Offline storage preparation (AsyncStorage)
-
 ## Changelog
 
 Changelog:
-- June 30, 2025. Created React Native mobile app with Expo
 - June 29, 2025. Initial setup
