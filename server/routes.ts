@@ -675,12 +675,13 @@ Journal entry: "${entry.content}"`;
               nodeData.label
             );
 
-            if (nodeData.description && !node.description) {
-              await storage.updateKnowledgeNode(node.id, {
-                description: nodeData.description,
-                confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence)
-              });
-            }
+            // Update node with source entry information
+            await storage.updateKnowledgeNode(node.id, {
+              description: nodeData.description || node.description,
+              confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence),
+              sourceEntryId: entry.id, // Link to source entry
+              reinforcementCount: (node.reinforcementCount || 1) + 1
+            });
 
             savedNodes.push(node);
             await storage.createKnowledgeExtraction({
