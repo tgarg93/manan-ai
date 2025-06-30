@@ -107,59 +107,12 @@ export default function InsightsPage() {
         </div>
       </div>
 
-      {/* Main Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Emotion Word Cloud */}
+      {/* Emotion Word Cloud */}
+      <div className="mb-8">
         <EmotionWordCloud 
           emotionBreakdown={emotionBreakdown} 
           totalEntries={totalEntries}
         />
-
-        {/* Sentiment Trend Chart */}
-        <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="text-white text-lg">
-              {periodLabels[selectedPeriod]} Mood Trend
-            </CardTitle>
-            <p className="text-white/60 text-sm">Track your emotional journey over time</p>
-          </CardHeader>
-          <CardContent>
-            {trendData.length > 0 ? (
-              <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData}>
-                    <XAxis 
-                      dataKey="period" 
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.6)' }}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis 
-                      domain={[0, 10]}
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 10, fill: 'rgba(255,255,255,0.6)' }}
-                      width={25}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="score" 
-                      stroke="#10b981" 
-                      strokeWidth={3}
-                      dot={{ fill: '#10b981', strokeWidth: 0, r: 4 }}
-                      activeDot={{ r: 6, stroke: '#10b981', strokeWidth: 2, fill: '#ffffff' }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center h-48 text-white/60">
-                <p>Create more entries to see trends</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
       </div>
 
       {/* Additional Stats Row */}
