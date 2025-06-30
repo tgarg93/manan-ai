@@ -357,7 +357,8 @@ Journal entry: "${entry.content}"`;
   // Get user stats and insights
   app.get("/api/insights", async (req, res) => {
     try {
-      const days = parseInt(req.query.days as string) || 7;
+      const daysParam = req.query.days as string;
+      const days = daysParam ? parseInt(daysParam) : undefined; // undefined means all time
       const stats = await storage.getUserStats(DEMO_USER_ID, days);
       res.json(stats);
     } catch (error) {
