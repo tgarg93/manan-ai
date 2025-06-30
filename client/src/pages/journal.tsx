@@ -50,6 +50,11 @@ export default function Journal() {
                   Insights
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Link href="/knowledge-graph" className="w-full">
+                  Knowledge Graph
+                </Link>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

@@ -108,7 +108,25 @@ MindfulJournal is a modern web application that combines journaling with AI-powe
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### June 30, 2025 - Personal Knowledge Graph Implementation
+- **Major Feature**: Added comprehensive personal knowledge graph system
+- **AI Knowledge Extraction**: Implemented automatic extraction of structured insights from journal entries using Google Gemini AI
+- **Database Schema**: Extended with three new tables (knowledge_nodes, knowledge_relationships, knowledge_extractions) 
+- **Knowledge Node Types**: Values, Goals, Fears, Desires, Habits, Roles, Events, Feelings, People, Context
+- **Relationship Types**: supports, conflicts_with, linked_to, derived_from, triggered_by, evolved_from, associated_with
+- **API Endpoints**: Added /api/knowledge-graph, /api/extract-knowledge, /api/personal-insights
+- **Frontend**: Created Knowledge Graph page with extraction interface and visualization
+- **Navigation**: Added Knowledge Graph to main menu
+
+### Architecture Changes
+- **Knowledge Extractor Service**: Gemini-powered service for extracting structured knowledge from journal text
+- **Confidence Scoring**: AI confidence tracking for nodes and relationships (0-1 scale)
+- **Evidence Tracking**: Linking extracted knowledge back to source journal entries
+- **Personal Insights**: AI-generated insights based on accumulated knowledge patterns
+
 ## Changelog
 
-Changelog:
 - June 29, 2025. Initial setup
+- June 30, 2025. Personal Knowledge Graph system implementation

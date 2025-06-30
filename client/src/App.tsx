@@ -8,6 +8,7 @@ import Journal from "@/pages/journal";
 import Journals from "@/pages/journals";
 import Insights from "@/pages/insights";
 import Conversation from "@/pages/conversation";
+import KnowledgeGraph from "@/pages/knowledge-graph";
 
 function Router() {
   return (
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/journal" component={Journal} />
       <Route path="/journals" component={Journals} />
       <Route path="/insights" component={Insights} />
+      <Route path="/knowledge-graph" component={KnowledgeGraph} />
       <Route path="/journal/conversation/:id" component={Conversation} />
       <Route component={NotFound} />
     </Switch>
