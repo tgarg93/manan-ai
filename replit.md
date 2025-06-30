@@ -110,6 +110,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### June 30, 2025 - Knowledge Graph Data Integrity & Cleanup
+- **Critical Fix**: Implemented automatic cleanup of orphaned knowledge data when journal entries are deleted
+- **Sync Status Component**: Created intelligent sync status indicator with real-time progress tracking
+- **Database Cleanup**: Added `cleanupKnowledgeForDeletedEntry()` method to maintain data integrity
+- **Auto-invalidation**: Frontend now automatically refreshes knowledge graph when entries are deleted
+- **UI Improvements**: Replaced manual extraction interface with streamlined sync status component
+
 ### June 30, 2025 - Personal Knowledge Graph Implementation
 - **Major Feature**: Added comprehensive personal knowledge graph system
 - **AI Knowledge Extraction**: Implemented automatic extraction of structured insights from journal entries using Google Gemini AI
