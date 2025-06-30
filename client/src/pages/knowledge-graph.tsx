@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { apiRequest } from "@/lib/queryClient";
+import KnowledgeGraphViz from "@/components/knowledge-graph-viz";
 
 export default function KnowledgeGraph() {
   const [extractionStatus, setExtractionStatus] = useState<string>("");
@@ -214,6 +215,11 @@ export default function KnowledgeGraph() {
               )}
             </CardContent>
           </Card>
+
+          {/* Visual Knowledge Graph */}
+          {nodes.length > 0 && relationships.length > 0 && (
+            <KnowledgeGraphViz nodes={nodes} relationships={relationships} />
+          )}
 
           {/* Personal Insights */}
           {insights && (
