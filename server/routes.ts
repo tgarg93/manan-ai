@@ -756,11 +756,16 @@ Journal entry: "${entry.content}"`;
     }
   });
 
-  // Get personal insights based on knowledge graph
+  // Get personal insights based on knowledge graph (optimized with caching)
   app.get("/api/personal-insights", async (req, res) => {
     try {
-      const nodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
-      const relationships = await storage.getKnowledgeRelationships(DEMO_USER_ID);
+      // Cache insights for 10 minutes since they're expensive to generate
+      res.set('Cache-Control', 'public, max-age=600');
+      
+      const [nodes, relationships] = await Promise.all([
+        storage.getKnowledgeNodes(DEMO_USER_ID),
+        storage.getKnowledgeRelationships(DEMO_USER_ID)
+      ]);
       
       if (nodes.length === 0) {
         return res.json({
@@ -781,11 +786,14 @@ Journal entry: "${entry.content}"`;
             acc[node.type] = (acc[node.type] || 0) + 1;
             return acc;
           }, {} as Record<string, number>)
-        ).sort(([,a], [,b]) => b - a).slice(0, 5)
+        ).sort(([,a], [,b]) => b - a).slice(0, 3) // Limit to top 3 for performance
       });
     } catch (error) {
       console.error("Error generating personal insights:", error);
-      res.status(500).json({ error: "Failed to generate personal insights" });
+      res.status(500).json({ 
+        error: "Failed to generate personal insights",
+        insights: "Unable to generate insights at this time. Please try again later."
+      });
     }
   });
 

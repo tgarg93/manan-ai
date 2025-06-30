@@ -121,15 +121,23 @@ Respond in compact JSON:
       .sort((a, b) => (b.reinforcementCount || 0) - (a.reinforcementCount || 0))
       .slice(0, 8);
 
+    // Create node ID to label mapping for relationships
+    const nodeMap = new Map(nodes.map(n => [n.id, n.label]));
+    
     const strongRels = relationships
       .filter(r => (r.strength || 0) > 0.6)
-      .slice(0, 4);
+      .slice(0, 4)
+      .map(r => ({
+        ...r,
+        fromLabel: nodeMap.get(r.fromNodeId) || 'Unknown',
+        toLabel: nodeMap.get(r.toNodeId) || 'Unknown'
+      }));
 
     const prompt = `Analyze these key patterns and provide 3-4 concise insights:
 
 Top Patterns: ${topNodes.map(n => `${n.type}: "${n.label}"`).join(', ')}
 
-Key Relationships: ${strongRels.map(r => `"${r.fromNodeLabel}" ${r.type} "${r.toNodeLabel}"`).join(', ')}
+Key Relationships: ${strongRels.map(r => `"${r.fromLabel}" ${r.type} "${r.toLabel}"`).join(', ')}
 
 Focus on personality patterns, goal alignment, and growth opportunities. Be personal and actionable.`;
 
