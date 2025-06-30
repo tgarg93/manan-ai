@@ -14,11 +14,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { apiRequest } from "@/lib/queryClient";
 import KnowledgeGraphViz from "@/components/knowledge-graph-viz";
+import KnowledgeGraphSync from "@/components/knowledge-graph-sync";
 
 export default function KnowledgeGraph() {
-  const [extractionStatus, setExtractionStatus] = useState<string>("");
-  const queryClient = useQueryClient();
-
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
     queryKey: ["/api/knowledge-graph"],
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -34,20 +32,6 @@ export default function KnowledgeGraph() {
     retry: 1,
     refetchOnWindowFocus: false,
     enabled: !graphLoading, // Only fetch insights after graph loads
-  });
-
-  const extractKnowledgeMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest("POST", "/api/extract-knowledge", {});
-    },
-    onSuccess: (data: any) => {
-      setExtractionStatus(`Knowledge extraction complete! Processed ${data.processedEntries || 0} entries.`);
-      queryClient.invalidateQueries({ queryKey: ["/api/knowledge-graph"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/personal-insights"] });
-    },
-    onError: () => {
-      setExtractionStatus("Error extracting knowledge. Please try again.");
-    }
   });
 
   if (graphLoading || insightsLoading) {
@@ -176,45 +160,8 @@ export default function KnowledgeGraph() {
             </p>
           </div>
 
-          {/* Action Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Play className="h-5 w-5 text-purple-400" />
-                Knowledge Extraction
-              </CardTitle>
-              <CardDescription>
-                Extract structured knowledge from your journal entries to build your personal graph
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Button 
-                onClick={() => extractKnowledgeMutation.mutate()}
-                disabled={extractKnowledgeMutation.isPending}
-                className="w-full"
-              >
-                {extractKnowledgeMutation.isPending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    Extracting Knowledge...
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-4 w-4 mr-2" />
-                    Extract Knowledge from Journals
-                  </>
-                )}
-              </Button>
-              
-              {extractionStatus && (
-                <Alert>
-                  <AlertDescription>
-                    {extractionStatus}
-                  </AlertDescription>
-                </Alert>
-              )}
-            </CardContent>
-          </Card>
+          {/* Sync Status */}
+          <KnowledgeGraphSync />
 
           {/* Visual Knowledge Graph */}
           {nodes.length > 0 && relationships.length > 0 && (

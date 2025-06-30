@@ -675,7 +675,7 @@ Journal entry: "${entry.content}"`;
             if (nodeData.description && !node.description) {
               await storage.updateKnowledgeNode(node.id, {
                 description: nodeData.description,
-                confidence: Math.max(node.confidence || 0, nodeData.confidence)
+                confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence)
               });
             }
 
