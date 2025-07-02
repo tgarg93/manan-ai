@@ -64,6 +64,13 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
 
   const saveEntryMutation = useMutation({
     mutationFn: async (entryData: { content: string; audioBlob?: Blob }) => {
+      console.log('Save entry called with:', {
+        hasAudioBlob: !!entryData.audioBlob,
+        audioBlobSize: entryData.audioBlob?.size,
+        audioBlobType: entryData.audioBlob?.type,
+        recordingTime: recordingTime
+      });
+      
       let audioData = null;
       let audioMimeType = null;
       let audioDuration = null;
@@ -72,6 +79,11 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
         audioData = await blobToBase64(entryData.audioBlob);
         audioMimeType = entryData.audioBlob.type;
         audioDuration = recordingTime;
+        console.log('Audio data prepared:', {
+          audioDataLength: audioData?.length,
+          audioMimeType,
+          audioDuration
+        });
       }
 
       const response = await apiRequest("POST", "/api/journal-entries", {
@@ -134,6 +146,11 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
       mediaRecorder.onstop = () => {
         const audioBlob = new Blob(audioChunksRef.current, { 
           type: mediaRecorder.mimeType || 'audio/webm' 
+        });
+        console.log('Audio recording stopped, blob created:', {
+          size: audioBlob.size,
+          type: audioBlob.type,
+          chunksCount: audioChunksRef.current.length
         });
         setAudioBlob(audioBlob);
         setAudioUrl(URL.createObjectURL(audioBlob));
