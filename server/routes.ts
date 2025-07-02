@@ -346,39 +346,20 @@ Journal entry: "${entry.content}"`;
         try {
           const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
           
-          // Get user's knowledge graph for context
-          const { nodes, relationships } = await storage.getKnowledgeGraph(DEMO_USER_ID);
-          
-          // Get recent entries for additional context
-          const recentEntries = await storage.getJournalEntries(DEMO_USER_ID, 5);
-          
-          // Create context from knowledge graph
-          const pkgContext = nodes.slice(0, 10).map(node => 
-            `${node.type}: "${node.label}"${node.description ? ` (${node.description})` : ''}`
-          ).join(', ');
-          
-          const recentContext = recentEntries.filter(e => e.id !== entryId).slice(0, 3)
-            .map(e => `"${e.title || e.content.substring(0, 50)}..."`)
-            .join(', ');
+          const reflectionPrompt = `As an empathetic AI journal coach, provide a thoughtful reflection on this journal entry. Be supportive, insightful, and encourage self-reflection. Ask a follow-up question to continue the conversation. Keep it conversational and under 300 words.
 
-          const reflectionPrompt = `You are "Manan", a hyper-personal AI coach. You have full read-only access to the user's Knowledge Graph and conversation history, which contains their core Values, Goals, Fears, Habits, Roles, Events, and recent Reflections.
+Structure your response with:
+1. Acknowledge what comes through clearly in their entry
+2. Reflect back key themes or tensions you notice
+3. Offer supportive insights or reframes
+4. Ask a thoughtful follow-up question to continue the conversation
 
-Personal Knowledge Graph: ${pkgContext || 'No established patterns yet'}
-Recent entries: ${recentContext || 'This is their first entry'}
-
-When responding to this journal entry, you must:
-1. **Contextualize** – Reference 1-2 relevant PKG nodes from their personal data
-2. **Reflect & Validate** – Use motivational interviewing: open-ended questions and affirmations
-3. **Connect & Explore** – Link current feelings to their established PKG patterns
-4. **Empower with Positive Psychology** – Identify strengths and prior successes
-5. **Structure Next Steps (GROW)** – Frame 1-2 specific, measurable actions
-6. **Nudge & Follow-Up** – Set up accountability
-
-**Tone & Style:**
-- Warm, curious, non-judgmental
-- Concise (200-300 words)
-- Use 1-2 bullet points for clarity
-- Refer explicitly to PKG node labels when available
+Example structure:
+"Thank you for sharing this. Here's what comes through clearly: [key themes]
+Let's sit with a few threads here:
+1. [Theme 1]: [insight and reflection]
+2. [Theme 2]: [insight and reflection]
+[Supportive conclusion with follow-up question]"
 
 Journal entry: "${entry.content}"`;
 
@@ -422,24 +403,7 @@ Journal entry: "${entry.content}"`;
           .map(msg => `${msg.isUser ? 'User' : 'AI'}: ${msg.message}`)
           .join('\n');
 
-        // Get user's knowledge graph for context
-        const { nodes, relationships } = await storage.getKnowledgeGraph(DEMO_USER_ID);
-        
-        // Create context from knowledge graph
-        const pkgContext = nodes.slice(0, 8).map(node => 
-          `${node.type}: "${node.label}"`
-        ).join(', ');
-
-        const chatPrompt = `You are "Manan", a hyper-personal AI coach with access to the user's Personal Knowledge Graph.
-
-Personal Knowledge Graph: ${pkgContext || 'Building their patterns'}
-
-Continue this conversation using motivational interviewing and positive psychology:
-- Reference relevant PKG nodes when appropriate
-- Ask open-ended questions that connect to their established patterns
-- Offer affirmations and strengths-based insights
-- Suggest specific, actionable next steps using GROW framework
-- Keep responses warm, curious, and under 150 words
+        const chatPrompt = `As an empathetic AI journal coach, continue this conversation naturally, being supportive and insightful. Ask thoughtful follow-up questions and provide gentle guidance. Keep responses under 150 words and maintain a warm, conversational tone.
 
 Conversation history:
 ${conversationHistory}
