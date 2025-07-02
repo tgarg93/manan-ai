@@ -348,17 +348,30 @@ Journal entry: "${entry.content}"`;
           
           const reflectionPrompt = `As an empathetic AI journal coach, provide a thoughtful reflection on this journal entry. Be supportive, insightful, and encourage self-reflection. Ask a follow-up question to continue the conversation. Keep it conversational and under 300 words.
 
-Structure your response with:
-1. Acknowledge what comes through clearly in their entry
-2. Reflect back key themes or tensions you notice
-3. Offer supportive insights or reframes
-4. Ask a thoughtful follow-up question to continue the conversation
+Format your response with proper markdown formatting:
+- Use ## headers for main sections
+- Use bullet points (•) for lists  
+- Add appropriate emojis to enhance readability
+- Include proper spacing between sections
+- Make it visually engaging like ChatGPT responses
 
-Example structure:
-"Thank you for sharing this. Here's what comes through clearly: [key themes]
-Let's sit with a few threads here:
-1. [Theme 1]: [insight and reflection]
-2. [Theme 2]: [insight and reflection]
+Structure your response with:
+1. Brief acknowledgment with what comes through clearly
+2. Main reflection section with 2-3 key themes using headers
+3. Supportive conclusion with follow-up question
+
+Example format:
+"Thank you for sharing this 💜 Here's what comes through clearly: [key themes]
+
+## 🎯 Key Themes
+
+### [Theme 1 with emoji]
+[insight and reflection]
+
+### [Theme 2 with emoji] 
+[insight and reflection]
+
+## 💭 Moving Forward
 [Supportive conclusion with follow-up question]"
 
 Journal entry: "${entry.content}"`;
@@ -404,6 +417,12 @@ Journal entry: "${entry.content}"`;
           .join('\n');
 
         const chatPrompt = `As an empathetic AI journal coach, continue this conversation naturally, being supportive and insightful. Ask thoughtful follow-up questions and provide gentle guidance. Keep responses under 150 words and maintain a warm, conversational tone.
+
+Format your response with markdown formatting:
+- Use appropriate emojis to enhance readability
+- Use bullet points (•) when listing items
+- Include proper spacing for readability
+- Make it visually engaging
 
 Conversation history:
 ${conversationHistory}
