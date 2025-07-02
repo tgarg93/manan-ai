@@ -105,6 +105,9 @@ export const insertJournalEntrySchema = createInsertSchema(journalEntries).pick(
   content: true,
   transcription: true,
   timestamp: true,
+  audioData: true,
+  audioMimeType: true,
+  audioDuration: true,
 }).extend({
   timestamp: z.union([z.date(), z.string()]).transform((val) => 
     typeof val === 'string' ? new Date(val) : val
