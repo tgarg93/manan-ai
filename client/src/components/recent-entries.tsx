@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Trash2, MessageCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { JournalEntry } from "@shared/schema";
+import AudioPlayer from "@/components/audio-player";
 
 interface RecentEntriesProps {
   onEntryClick?: (entryId: number) => void;
@@ -185,6 +186,19 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
                 <p className="text-white/80 text-sm leading-relaxed group-hover:text-white/90 transition-colors">
                   {truncateContent(entry.content)}
                 </p>
+                
+                {/* Audio player for voice recordings */}
+                {entry.audioData && entry.audioMimeType && (
+                  <div className="mt-3">
+                    <AudioPlayer
+                      audioData={entry.audioData}
+                      audioMimeType={entry.audioMimeType}
+                      audioDuration={entry.audioDuration || undefined}
+                      className="border-white/20 bg-white/5"
+                    />
+                  </div>
+                )}
+                
                 {entry.emotions && entry.emotions.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
                     {entry.emotions.slice(0, 3).map((emotion, index) => (

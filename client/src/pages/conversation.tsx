@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import AIReflectionChat from "@/components/ai-reflection-chat";
+import AudioPlayer from "@/components/audio-player";
 import type { JournalEntry } from "@shared/schema";
 
 export default function Conversation() {

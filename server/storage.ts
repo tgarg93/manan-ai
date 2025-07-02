@@ -143,7 +143,7 @@ export class DatabaseStorage implements IStorage {
     return allUsers;
   }
 
-  async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; timestamp?: Date }): Promise<JournalEntry> {
+  async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; audioData?: string; audioMimeType?: string; audioDuration?: number; timestamp?: Date }): Promise<JournalEntry> {
     const values = {
       userId: entry.userId,
       title: entry.title,
@@ -152,6 +152,9 @@ export class DatabaseStorage implements IStorage {
       sentimentScore: entry.sentimentScore,
       sentimentLabel: entry.sentimentLabel,
       emotions: entry.emotions,
+      audioData: entry.audioData,
+      audioMimeType: entry.audioMimeType,
+      audioDuration: entry.audioDuration,
       ...(entry.timestamp && { timestamp: entry.timestamp }),
     };
     
