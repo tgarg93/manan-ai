@@ -131,28 +131,26 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
 
   if (isLoading) {
     return (
-      <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
-        <CardContent className="p-6">
-          <div className="animate-pulse">
-            <div className="flex justify-between items-center mb-4">
-              <div className="h-4 bg-white/20 rounded w-1/3"></div>
-              <div className="h-3 bg-white/20 rounded w-16"></div>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/10">
+          <div className="h-4 bg-white/20 rounded w-20"></div>
+          <div className="h-8 bg-white/20 rounded w-32"></div>
+          <div className="h-4 bg-white/20 rounded w-16"></div>
+          <div className="h-8 bg-white/20 rounded w-32"></div>
+        </div>
+        <div className="animate-pulse space-y-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="p-4 border border-white/20 rounded-xl bg-white/5">
+              <div className="flex justify-between items-start mb-2">
+                <div className="h-3 bg-white/20 rounded w-1/4"></div>
+                <div className="h-3 bg-white/20 rounded w-16"></div>
+              </div>
+              <div className="h-3 bg-white/20 rounded w-full mb-1"></div>
+              <div className="h-3 bg-white/20 rounded w-3/4"></div>
             </div>
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="p-4 border border-white/20 rounded-xl bg-white/5">
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="h-3 bg-white/20 rounded w-1/4"></div>
-                    <div className="h-3 bg-white/20 rounded w-16"></div>
-                  </div>
-                  <div className="h-3 bg-white/20 rounded w-full mb-1"></div>
-                  <div className="h-3 bg-white/20 rounded w-3/4"></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          ))}
+        </div>
+      </div>
     );
   }
 
