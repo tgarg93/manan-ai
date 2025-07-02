@@ -110,6 +110,19 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 2, 2025 - Manan AI Coach Implementation
+- **Major AI Upgrade**: Transformed AI from basic reflection to sophisticated "Manan" coaching system
+- **Knowledge Graph Integration**: AI now references user's personal knowledge graph (Values, Goals, Fears, etc.)
+- **Coaching Methodology**: Implemented GROW framework and motivational interviewing techniques
+- **Contextual Responses**: AI provides personalized guidance based on established patterns and prior entries
+- **Enhanced Prompts**: Updated both reflection and chat prompts to deliver hyper-personal coaching
+
+### July 2, 2025 - Audio Recording System Completion
+- **Schema Fix**: Added missing audio fields to journal entry validation schema
+- **Audio Storage**: Fixed critical issue preventing audio data from being saved to database
+- **Audio Playback**: Implemented audio players in recent entries and conversation views
+- **Full Integration**: Voice recordings now capture, store, and display properly throughout the app
+
 ### June 30, 2025 - Knowledge Graph Data Integrity & Cleanup
 - **Critical Fix**: Implemented automatic cleanup of orphaned knowledge data when journal entries are deleted
 - **Sync Status Component**: Created intelligent sync status indicator with real-time progress tracking
