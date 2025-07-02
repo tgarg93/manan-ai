@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -157,86 +157,81 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
   }
 
   return (
-    <Card className="rounded-2xl shadow-sm border-white/20 bg-white/5 backdrop-blur-sm">
-      <CardContent className="p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-white">Journals</h3>
+    <div className="space-y-4">
+      {/* Date Filters */}
+      <div className="flex flex-wrap items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/10">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-white/70">From:</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                {fromDate ? fromDate.toLocaleDateString() : "Select date"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
+              <CalendarComponent
+                mode="single"
+                selected={fromDate}
+                onSelect={setFromDate}
+                className="rounded-md border-0"
+                classNames={{
+                  day_selected: "bg-purple-600 text-white",
+                  day_today: "bg-purple-600/20 text-white",
+                }}
+              />
+            </PopoverContent>
+          </Popover>
         </div>
         
-        {/* Date Filters */}
-        <div className="flex flex-wrap items-center gap-3 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-white/70">From:</span>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
-                >
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {fromDate ? fromDate.toLocaleDateString() : "Select date"}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
-                <CalendarComponent
-                  mode="single"
-                  selected={fromDate}
-                  onSelect={setFromDate}
-                  className="rounded-md border-0"
-                  classNames={{
-                    day_selected: "bg-purple-600 text-white",
-                    day_today: "bg-purple-600/20 text-white",
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-white/70">To:</span>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
-                >
-                  <Calendar className="mr-2 h-4 w-4" />
-                  {toDate ? toDate.toLocaleDateString() : "Select date"}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
-                <CalendarComponent
-                  mode="single"
-                  selected={toDate}
-                  onSelect={setToDate}
-                  className="rounded-md border-0"
-                  classNames={{
-                    day_selected: "bg-purple-600 text-white",
-                    day_today: "bg-purple-600/20 text-white",
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          
-          {(fromDate || toDate) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearFilters}
-              className="text-white/70 hover:text-white hover:bg-white/10"
-            >
-              <X className="mr-1 h-3 w-3" />
-              Clear
-            </Button>
-          )}
-          
-          <div className="text-xs text-white/50">
-            Showing {entries.length} of {allEntries.length} entries
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-white/70">To:</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                {toDate ? toDate.toLocaleDateString() : "Select date"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
+              <CalendarComponent
+                mode="single"
+                selected={toDate}
+                onSelect={setToDate}
+                className="rounded-md border-0"
+                classNames={{
+                  day_selected: "bg-purple-600 text-white",
+                  day_today: "bg-purple-600/20 text-white",
+                }}
+              />
+            </PopoverContent>
+          </Popover>
         </div>
         
-        <div className="space-y-3">
+        {(fromDate || toDate) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+            className="text-white/70 hover:text-white hover:bg-white/10"
+          >
+            <X className="mr-1 h-3 w-3" />
+            Clear
+          </Button>
+        )}
+        
+        <div className="text-xs text-white/50">
+          Showing {entries.length} of {allEntries.length} entries
+        </div>
+      </div>
+      
+      <div className="space-y-3">
           {entries.length === 0 ? (
             <div className="text-center text-white/60 py-8">
               <p className="text-sm">
@@ -327,7 +322,6 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
             ))
           )}
         </div>
-      </CardContent>
-    </Card>
-  );
+      </div>
+    );
 }
