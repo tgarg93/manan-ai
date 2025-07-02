@@ -21,8 +21,12 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
   const [showFullTranscript, setShowFullTranscript] = useState(false);
   const [editableText, setEditableText] = useState("");
   const [isEditing, setIsEditing] = useState(true); // Start in edit mode by default
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const intervalRef = useRef<NodeJS.Timeout>();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -44,10 +48,37 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
     }
   }, [transcript, onTranscription, isRecording]);
 
+  // Convert audio blob to base64
+  const blobToBase64 = (blob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        const base64 = result.split(',')[1]; // Remove data:audio/webm;base64, prefix
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  };
+
   const saveEntryMutation = useMutation({
-    mutationFn: async (entryContent: string) => {
+    mutationFn: async (entryData: { content: string; audioBlob?: Blob }) => {
+      let audioData = null;
+      let audioMimeType = null;
+      let audioDuration = null;
+
+      if (entryData.audioBlob) {
+        audioData = await blobToBase64(entryData.audioBlob);
+        audioMimeType = entryData.audioBlob.type;
+        audioDuration = recordingTime;
+      }
+
       const response = await apiRequest("POST", "/api/journal-entries", {
-        content: entryContent,
+        content: entryData.content,
+        audioData,
+        audioMimeType,
+        audioDuration,
       });
       return response.json() as Promise<JournalEntry>;
     },
@@ -81,19 +112,60 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
       return;
     }
 
-    resetTranscript();
-    setIsRecording(true);
-    setIsPaused(false);
-    setRecordingTime(0);
-    setShowFullTranscript(false);
-    setEditableText("");
-    setIsEditing(false);
-    
-    intervalRef.current = setInterval(() => {
-      setRecordingTime(prev => prev + 1);
-    }, 1000);
+    try {
+      // Request microphone access and start audio recording
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Reset audio state
+      setAudioBlob(null);
+      setAudioUrl(null);
+      audioChunksRef.current = [];
 
-    startListening();
+      // Set up MediaRecorder for audio capture
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, { 
+          type: mediaRecorder.mimeType || 'audio/webm' 
+        });
+        setAudioBlob(audioBlob);
+        setAudioUrl(URL.createObjectURL(audioBlob));
+        
+        // Clean up stream
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      // Start recording
+      mediaRecorder.start();
+
+      resetTranscript();
+      setIsRecording(true);
+      setIsPaused(false);
+      setRecordingTime(0);
+      setShowFullTranscript(false);
+      setEditableText("");
+      setIsEditing(false);
+      
+      intervalRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+
+      startListening();
+    } catch (error) {
+      console.error("Error starting recording:", error);
+      toast({
+        title: "Recording Failed",
+        description: "Could not access microphone. Please check permissions.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handlePauseRecording = () => {
@@ -118,6 +190,11 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
     setIsRecording(false);
     setIsPaused(false);
     
+    // Stop audio recording
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
@@ -141,7 +218,10 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
       });
       return;
     }
-    saveEntryMutation.mutate(textToSave);
+    saveEntryMutation.mutate({ 
+      content: textToSave, 
+      audioBlob: audioBlob || undefined 
+    });
   };
 
   const handleEdit = () => {
