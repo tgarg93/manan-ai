@@ -49,7 +49,24 @@ function ProgressiveText({ text }: { text: string }) {
     setCurrentIndex(0);
   }, [text]);
 
-  return <span className="text-white/90 leading-relaxed">{displayedText}</span>;
+  return (
+    <div className="text-white/90 leading-relaxed prose prose-invert prose-sm max-w-none">
+      <ReactMarkdown 
+        remarkPlugins={[remarkGfm]}
+        components={{
+          h2: ({children}) => <h2 className="text-lg font-semibold text-white mt-4 mb-2">{children}</h2>,
+          h3: ({children}) => <h3 className="text-base font-medium text-white mt-3 mb-1">{children}</h3>,
+          p: ({children}) => <p className="mb-3 last:mb-0">{children}</p>,
+          ul: ({children}) => <ul className="list-disc list-inside space-y-1 mb-3">{children}</ul>,
+          li: ({children}) => <li className="text-white/90">{children}</li>,
+          strong: ({children}) => <strong className="font-semibold text-white">{children}</strong>,
+          em: ({children}) => <em className="italic text-white/95">{children}</em>,
+        }}
+      >
+        {displayedText}
+      </ReactMarkdown>
+    </div>
+  );
 }
 
 // Spiritual bot avatar component
