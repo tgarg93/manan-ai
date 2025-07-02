@@ -6,6 +6,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useSpeechRecognition } from "@/lib/speech-api";
 import AudioPlayer from "@/components/audio-player";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import type { ChatMessage } from "@shared/schema";
 
 interface AIReflectionChatProps {
@@ -208,7 +210,22 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
                       {liveResponseId === msg.id ? (
                         <ProgressiveText text={msg.message} />
                       ) : (
-                        <span className="text-white/90 leading-relaxed">{msg.message}</span>
+                        <div className="text-white/90 leading-relaxed prose prose-invert prose-sm max-w-none">
+                          <ReactMarkdown 
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              h2: ({children}) => <h2 className="text-lg font-semibold text-white mt-4 mb-2">{children}</h2>,
+                              h3: ({children}) => <h3 className="text-base font-medium text-white mt-3 mb-1">{children}</h3>,
+                              p: ({children}) => <p className="mb-3 last:mb-0">{children}</p>,
+                              ul: ({children}) => <ul className="list-disc list-inside space-y-1 mb-3">{children}</ul>,
+                              li: ({children}) => <li className="text-white/90">{children}</li>,
+                              strong: ({children}) => <strong className="font-semibold text-white">{children}</strong>,
+                              em: ({children}) => <em className="italic text-white/95">{children}</em>,
+                            }}
+                          >
+                            {msg.message}
+                          </ReactMarkdown>
+                        </div>
                       )}
                     </div>
                   )}
