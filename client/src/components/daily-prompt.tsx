@@ -16,7 +16,7 @@ export default function DailyPrompt() {
     );
   }
 
-  if (!prompt) {
+  if (!prompt || !(prompt as any)?.prompt) {
     return (
       <Card className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl border-white/20 backdrop-blur-sm">
         <CardContent className="p-6">
