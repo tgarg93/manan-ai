@@ -23,7 +23,7 @@ import {
   type InsertKnowledgeExtraction
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, desc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -170,10 +170,10 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(journalEntries)
       .where(eq(journalEntries.userId, userId))
-      .orderBy(journalEntries.timestamp)
+      .orderBy(desc(journalEntries.timestamp))
       .limit(limit);
     
-    return entries.reverse(); // Show newest first
+    return entries; // Already ordered newest first
   }
 
   async getJournalEntry(id: number): Promise<JournalEntry | undefined> {

@@ -18,6 +18,10 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
   const [, setLocation] = useLocation();
   const { data: entries = [], isLoading } = useQuery<JournalEntry[]>({
     queryKey: ["/api/journal-entries"],
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/journal-entries?limit=50");
+      return response.json();
+    },
     refetchOnWindowFocus: false,
   });
 
