@@ -5,6 +5,7 @@ import { Send, User, Sparkles, Mic, MicOff } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useSpeechRecognition } from "@/lib/speech-api";
+import AudioPlayer from "@/components/audio-player";
 import type { ChatMessage } from "@shared/schema";
 
 interface AIReflectionChatProps {
@@ -190,7 +191,18 @@ export default function AIReflectionChat({ entryId }: AIReflectionChatProps) {
                   }`}
                 >
                   {msg.isUser ? (
-                    <div className="text-sm leading-relaxed">{msg.message}</div>
+                    <div className="space-y-3">
+                      <div className="text-sm leading-relaxed">{msg.message}</div>
+                      {/* Audio player for voice recordings */}
+                      {msg.audioData && msg.audioMimeType && (
+                        <AudioPlayer
+                          audioData={msg.audioData}
+                          audioMimeType={msg.audioMimeType}
+                          audioDuration={msg.audioDuration || undefined}
+                          className="border-white/20 bg-white/5"
+                        />
+                      )}
+                    </div>
                   ) : (
                     <div className="text-sm">
                       {liveResponseId === msg.id ? (

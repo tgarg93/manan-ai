@@ -442,7 +442,10 @@ Journal entry: "${entry.content}"`;
           entryId: entryId,
           isUser: true,
           message: journalEntry.content,
-          timestamp: journalEntry.timestamp
+          timestamp: journalEntry.timestamp,
+          audioData: journalEntry.audioData,
+          audioMimeType: journalEntry.audioMimeType,
+          audioDuration: journalEntry.audioDuration
         },
         ...chatMessages
       ];
