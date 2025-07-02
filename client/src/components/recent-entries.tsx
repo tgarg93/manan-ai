@@ -3,8 +3,11 @@ import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
-import { Trash2, MessageCircle } from "lucide-react";
+import { Trash2, MessageCircle, Calendar, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import type { JournalEntry } from "@shared/schema";
 import AudioPlayer from "@/components/audio-player";
 
@@ -16,7 +19,11 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const { data: entries = [], isLoading } = useQuery<JournalEntry[]>({
+  
+  // Date filter state
+  const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
+  const [toDate, setToDate] = useState<Date | undefined>(undefined);
+  const { data: allEntries = [], isLoading } = useQuery<JournalEntry[]>({
     queryKey: ["/api/journal-entries"],
     queryFn: async () => {
       const response = await apiRequest("GET", "/api/journal-entries?limit=50");
@@ -24,6 +31,29 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
     },
     refetchOnWindowFocus: false,
   });
+
+  // Filter entries based on date range
+  const entries = allEntries.filter(entry => {
+    const entryDate = new Date(entry.timestamp);
+    const entryDateOnly = new Date(entryDate.getFullYear(), entryDate.getMonth(), entryDate.getDate());
+    
+    if (fromDate) {
+      const fromDateOnly = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+      if (entryDateOnly < fromDateOnly) return false;
+    }
+    
+    if (toDate) {
+      const toDateOnly = new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate());
+      if (entryDateOnly > toDateOnly) return false;
+    }
+    
+    return true;
+  });
+
+  const clearFilters = () => {
+    setFromDate(undefined);
+    setToDate(undefined);
+  };
 
   const deleteEntryMutation = useMutation({
     mutationFn: async (entryId: number) => {
@@ -133,13 +163,91 @@ export default function RecentEntries({ onEntryClick }: RecentEntriesProps) {
           <h3 className="text-lg font-semibold text-white">Journals</h3>
         </div>
         
+        {/* Date Filters */}
+        <div className="flex flex-wrap items-center gap-3 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-white/70">From:</span>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {fromDate ? fromDate.toLocaleDateString() : "Select date"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={fromDate}
+                  onSelect={setFromDate}
+                  className="rounded-md border-0"
+                  classNames={{
+                    day_selected: "bg-purple-600 text-white",
+                    day_today: "bg-purple-600/20 text-white",
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-white/70">To:</span>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {toDate ? toDate.toLocaleDateString() : "Select date"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={toDate}
+                  onSelect={setToDate}
+                  className="rounded-md border-0"
+                  classNames={{
+                    day_selected: "bg-purple-600 text-white",
+                    day_today: "bg-purple-600/20 text-white",
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+          
+          {(fromDate || toDate) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearFilters}
+              className="text-white/70 hover:text-white hover:bg-white/10"
+            >
+              <X className="mr-1 h-3 w-3" />
+              Clear
+            </Button>
+          )}
+          
+          <div className="text-xs text-white/50">
+            Showing {entries.length} of {allEntries.length} entries
+          </div>
+        </div>
+        
         <div className="space-y-3">
-          {(entries as JournalEntry[]).length === 0 ? (
+          {entries.length === 0 ? (
             <div className="text-center text-white/60 py-8">
-              <p className="text-sm">No entries yet. Start journaling to see your history!</p>
+              <p className="text-sm">
+                {allEntries.length === 0 
+                  ? "No entries yet. Start journaling to see your history!" 
+                  : "No entries found for the selected date range."
+                }
+              </p>
             </div>
           ) : (
-            (entries as JournalEntry[]).map((entry: JournalEntry) => (
+            entries.map((entry: JournalEntry) => (
               <div 
                 key={entry.id} 
                 className="p-4 border border-white/20 rounded-xl hover:bg-white/10 transition-colors cursor-pointer group bg-white/5 relative"
