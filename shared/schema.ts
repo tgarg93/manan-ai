@@ -17,6 +17,9 @@ export const journalEntries = pgTable("journal_entries", {
   sentimentScore: real("sentiment_score"),
   sentimentLabel: text("sentiment_label"),
   emotions: text("emotions").array(),
+  audioData: text("audio_data"), // Base64 encoded audio blob
+  audioMimeType: text("audio_mime_type"), // e.g., "audio/webm", "audio/mp4"
+  audioDuration: real("audio_duration"), // Duration in seconds
   timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
