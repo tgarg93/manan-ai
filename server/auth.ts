@@ -66,27 +66,19 @@ export class AuthService {
     await storage.deleteUserSession(sessionToken);
   }
 
-  async register(username: string, email: string, password: string, name?: string): Promise<{ user: any; sessionToken: string }> {
+  async register(email: string, username: string, password: string): Promise<{ user: any; sessionToken: string }> {
     // Check if user already exists
-    const existingUser = await storage.getUserByUsername(username);
-    if (existingUser) {
-      throw new Error('Username already exists');
-    }
-
-    if (email) {
-      const existingEmail = await storage.getUserByEmail(email);
-      if (existingEmail) {
-        throw new Error('Email already exists');
-      }
+    const existingEmail = await storage.getUserByEmail(email);
+    if (existingEmail) {
+      throw new Error('Email already exists');
     }
 
     // Hash password and create user
     const hashedPassword = await this.hashPassword(password);
     const user = await storage.createUser({
-      username,
+      username: email, // Use email as username for backward compatibility
       email,
       password: hashedPassword,
-      name,
     });
 
     // Create session
@@ -95,16 +87,14 @@ export class AuthService {
     return {
       user: {
         id: user.id,
-        username: user.username,
         email: user.email,
-        name: user.name,
       },
       sessionToken,
     };
   }
 
-  async login(username: string, password: string): Promise<{ user: any; sessionToken: string }> {
-    const user = await storage.getUserByUsername(username);
+  async login(email: string, password: string): Promise<{ user: any; sessionToken: string }> {
+    const user = await storage.getUserByEmail(email);
     if (!user || !user.isActive) {
       throw new Error('Invalid credentials');
     }
@@ -119,9 +109,7 @@ export class AuthService {
     return {
       user: {
         id: user.id,
-        username: user.username,
         email: user.email,
-        name: user.name,
       },
       sessionToken,
     };

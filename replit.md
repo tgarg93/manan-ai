@@ -110,6 +110,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 3, 2025 - Simplified Email-Only Authentication
+- **Streamlined User System**: Simplified registration to use only email and password (removed username and full name requirements)
+- **Automatic Demo Data Migration**: Registration now automatically transfers all demo journal entries and knowledge insights to new user accounts
+- **Updated Authentication Flow**: Modified login and registration forms to use email as primary identifier
+- **Backend Compatibility**: Updated auth service to use email for both username field (backward compatibility) and email field
+- **Simplified UI**: Removed complex migration checkbox interface in favor of automatic transfer with clear messaging
+- **One-Time Migration**: Demo data transfer is designed as a one-time feature for preserving existing user exploration data
+
 ### July 2, 2025 - User Management System Implementation
 - **Authentication System**: Added complete user registration and login flow with session management
 - **Database Schema**: Enhanced users table with email, session tracking, and proper authentication fields

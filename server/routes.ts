@@ -24,36 +24,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     password: z.string().min(6),
   });
 
-  // Get demo data info for migration
-  app.get("/api/auth/demo-data", async (req, res) => {
-    try {
-      const demoData = await storage.getDemoUserData();
-      res.json(demoData);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch demo data info" });
-    }
-  });
-
-  // Register new user with optional data migration
+  // Register new user with automatic demo data migration
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const registerData = registerSchema.extend({
-        migrateDemoData: z.boolean().optional(),
+      const registerData = z.object({
+        email: z.string().email("Please enter a valid email address"),
+        password: z.string().min(6, "Password must be at least 6 characters"),
       }).parse(req.body);
 
       const result = await authService.register(
-        registerData.username,
-        registerData.email || "",
-        registerData.password,
-        registerData.name
+        registerData.email,
+        registerData.email,
+        registerData.password
       );
 
-      // Migrate demo data if requested
-      if (registerData.migrateDemoData) {
-        const demoUser = await storage.getUserByUsername("demo");
-        if (demoUser) {
-          await storage.migrateDemoDataToUser(result.user.id, demoUser.id);
-        }
+      // Automatically migrate demo data to new user
+      const demoUser = await storage.getUserByUsername("demo");
+      if (demoUser) {
+        await storage.migrateDemoDataToUser(result.user.id, demoUser.id);
       }
 
       // Set session cookie
@@ -63,10 +51,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
 
-      res.json({ 
-        user: result.user,
-        dataMigrated: !!registerData.migrateDemoData 
-      });
+      res.json({ user: result.user });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : "Registration failed" });
     }
@@ -75,8 +60,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Login user
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const data = loginSchema.parse(req.body);
-      const result = await authService.login(data.username, data.password);
+      const data = z.object({
+        email: z.string().email("Please enter a valid email address"),
+        password: z.string().min(1, "Password is required"),
+      }).parse(req.body);
+      const result = await authService.login(data.email, data.password);
 
       // Set session cookie
       res.cookie("sessionToken", result.sessionToken, {
