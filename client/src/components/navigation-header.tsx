@@ -33,11 +33,8 @@ export default function NavigationHeader({
     mutationFn: () => apiRequest("POST", "/api/auth/logout", {}),
     onSuccess: () => {
       queryClient.clear();
-      setLocation("/login");
-      toast({
-        title: "Logged out successfully",
-        description: "You have been logged out of your account.",
-      });
+      // Use window.location for full page refresh to ensure clean logout state
+      window.location.href = "/login";
     },
     onError: () => {
       toast({
