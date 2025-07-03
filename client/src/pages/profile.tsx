@@ -366,13 +366,13 @@ export default function Profile() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="location" className="text-sm font-medium text-foreground">Location</Label>
+                <Label htmlFor="location" className="text-sm font-medium text-foreground">Address</Label>
                 {isEditing ? (
                   <Input
                     id="location"
                     value={formData.location || ""}
                     onChange={(e) => handleInputChange("location", e.target.value)}
-                    placeholder="Enter your location"
+                    placeholder="Enter your full address (e.g., 123 Main St, City, State, ZIP)"
                     className="bg-background border-border"
                   />
                 ) : (
