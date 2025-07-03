@@ -122,11 +122,7 @@ export default function Register() {
               )}
             </div>
 
-            <div className="p-4 bg-muted/50 rounded-lg border border-border">
-              <p className="text-sm text-muted-foreground">
-                Your demo journal entries and knowledge insights will be automatically transferred to your new account.
-              </p>
-            </div>
+
 
             <Button
               type="submit"
