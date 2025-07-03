@@ -110,6 +110,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 2, 2025 - Profile Page Implementation
+- **New Feature**: Added comprehensive Profile page with user information management
+- **Database Schema**: Extended users table with profile fields (profilePicture, name, dateOfBirth, sex, relationship, location)
+- **API Routes**: Added GET and PATCH endpoints for profile management (/api/profile)
+- **Navigation Integration**: Added Profile tab to all page navigation menus
+- **UI Design**: Consistent dark theme design matching existing app aesthetic with proper navigation header
+- **Edit/Save Functionality**: In-place editing with form validation and error handling
+
 ### July 2, 2025 - Manan AI Coach Implementation
 - **Major AI Upgrade**: Transformed AI from basic reflection to sophisticated "Manan" coaching system
 - **Knowledge Graph Integration**: AI now references user's personal knowledge graph (Values, Goals, Fears, etc.)
