@@ -7,6 +7,7 @@ import {
   knowledgeNodes,
   knowledgeRelationships,
   knowledgeExtractions,
+  userSessions,
   type User, 
   type InsertUser,
   type JournalEntry,
@@ -20,17 +21,25 @@ import {
   type KnowledgeRelationship,
   type InsertKnowledgeRelationship,
   type KnowledgeExtraction,
-  type InsertKnowledgeExtraction
+  type InsertKnowledgeExtraction,
+  type UserSession
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc } from "drizzle-orm";
+import { eq, and, or, desc, lt } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, updates: Partial<User>): Promise<User | undefined>;
   getAllUsers(): Promise<User[]>;
+
+  // Session management
+  createUserSession(session: { userId: number; sessionToken: string; expiresAt: Date }): Promise<UserSession>;
+  getUserSession(sessionToken: string): Promise<UserSession | undefined>;
+  deleteUserSession(sessionToken: string): Promise<void>;
+  cleanupExpiredSessions(): Promise<void>;
   
   createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[] }): Promise<JournalEntry>;
   getJournalEntries(userId: number, limit?: number): Promise<JournalEntry[]>;
@@ -129,6 +138,11 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
@@ -151,6 +165,35 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(users);
     return allUsers;
+  }
+
+  // Session management methods
+  async createUserSession(session: { userId: number; sessionToken: string; expiresAt: Date }): Promise<UserSession> {
+    const [newSession] = await db
+      .insert(userSessions)
+      .values(session)
+      .returning();
+    return newSession;
+  }
+
+  async getUserSession(sessionToken: string): Promise<UserSession | undefined> {
+    const [session] = await db
+      .select()
+      .from(userSessions)
+      .where(eq(userSessions.sessionToken, sessionToken));
+    return session || undefined;
+  }
+
+  async deleteUserSession(sessionToken: string): Promise<void> {
+    await db
+      .delete(userSessions)
+      .where(eq(userSessions.sessionToken, sessionToken));
+  }
+
+  async cleanupExpiredSessions(): Promise<void> {
+    await db
+      .delete(userSessions)
+      .where(lt(userSessions.expiresAt, new Date()));
   }
 
   async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; audioData?: string; audioMimeType?: string; audioDuration?: number; timestamp?: Date }): Promise<JournalEntry> {

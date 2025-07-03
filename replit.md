@@ -110,6 +110,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 2, 2025 - User Management System Implementation
+- **Authentication System**: Added complete user registration and login flow with session management
+- **Database Schema**: Enhanced users table with email, session tracking, and proper authentication fields
+- **Security**: Implemented bcrypt password hashing and secure session tokens with expiration
+- **API Routes**: Added authentication endpoints (/api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/user)
+- **Frontend**: Created login and register pages with form validation and error handling
+- **Protected Routes**: App now requires authentication to access journal features
+- **Session Management**: Cookie-based sessions with automatic cleanup and secure handling
+- **Logout Functionality**: Added logout option to navigation dropdown with proper session cleanup
+
 ### July 2, 2025 - Profile Page Implementation
 - **New Feature**: Added comprehensive Profile page with user information management
 - **Database Schema**: Extended users table with profile fields (profilePicture, name, dateOfBirth, sex, relationship, location)

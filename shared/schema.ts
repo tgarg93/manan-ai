@@ -1,10 +1,11 @@
-import { pgTable, text, serial, integer, boolean, timestamp, real } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, real, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
+  email: text("email").unique(),
   password: text("password").notNull(),
   profilePicture: text("profile_picture"),
   name: text("name"),
@@ -12,6 +13,9 @@ export const users = pgTable("users", {
   sex: text("sex"),
   relationship: text("relationship"),
   location: text("location"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const journalEntries = pgTable("journal_entries", {
@@ -100,9 +104,20 @@ export const knowledgeExtractions = pgTable("knowledge_extractions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// User sessions for authentication
+export const userSessions = pgTable("user_sessions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  sessionToken: text("session_token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
+  email: true,
   password: true,
+  name: true,
 });
 
 export const insertJournalEntrySchema = createInsertSchema(journalEntries).pick({
@@ -110,14 +125,12 @@ export const insertJournalEntrySchema = createInsertSchema(journalEntries).pick(
   title: true,
   content: true,
   transcription: true,
-  timestamp: true,
+  sentimentScore: true,
+  sentimentLabel: true,
+  emotions: true,
   audioData: true,
   audioMimeType: true,
   audioDuration: true,
-}).extend({
-  timestamp: z.union([z.date(), z.string()]).transform((val) => 
-    typeof val === 'string' ? new Date(val) : val
-  ).optional(),
 });
 
 export const insertChatMessageSchema = createInsertSchema(chatMessages).pick({
@@ -135,10 +148,6 @@ export const insertKnowledgeNodeSchema = createInsertSchema(knowledgeNodes).pick
   isExplicit: true,
   metadata: true,
   sourceEntryId: true,
-  reinforcementCount: true,
-  lastSeenAt: true,
-  firstSeenAt: true,
-  decayFactor: true,
 });
 
 export const insertKnowledgeRelationshipSchema = createInsertSchema(knowledgeRelationships).pick({
@@ -150,10 +159,6 @@ export const insertKnowledgeRelationshipSchema = createInsertSchema(knowledgeRel
   confidence: true,
   evidence: true,
   sourceEntryId: true,
-  reinforcementCount: true,
-  lastSeenAt: true,
-  firstSeenAt: true,
-  temporalWeight: true,
 });
 
 export const insertKnowledgeExtractionSchema = createInsertSchema(knowledgeExtractions).pick({
@@ -180,3 +185,4 @@ export type KnowledgeRelationship = typeof knowledgeRelationships.$inferSelect;
 export type InsertKnowledgeRelationship = z.infer<typeof insertKnowledgeRelationshipSchema>;
 export type KnowledgeExtraction = typeof knowledgeExtractions.$inferSelect;
 export type InsertKnowledgeExtraction = z.infer<typeof insertKnowledgeExtractionSchema>;
+export type UserSession = typeof userSessions.$inferSelect;

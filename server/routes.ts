@@ -1,20 +1,103 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import cookieParser from "cookie-parser";
 import { storage } from "./storage";
-import { insertJournalEntrySchema, insertChatMessageSchema } from "@shared/schema";
+import { insertJournalEntrySchema, insertChatMessageSchema, insertUserSchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { knowledgeExtractor } from "./knowledge-extractor";
+import { authService, authenticateUser, optionalAuth, type AuthenticatedRequest } from "./auth";
+import { z } from "zod";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "");
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Mock user ID for demo (in real app, would use authentication)
+  // Add cookie parser middleware
+  app.use(cookieParser());
+
+  // Authentication routes
+  const loginSchema = z.object({
+    username: z.string().min(3),
+    password: z.string().min(6),
+  });
+
+  const registerSchema = insertUserSchema.extend({
+    password: z.string().min(6),
+  });
+
+  // Register new user
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const data = registerSchema.parse(req.body);
+      const result = await authService.register(
+        data.username,
+        data.email || "",
+        data.password,
+        data.name
+      );
+
+      // Set session cookie
+      res.cookie("sessionToken", result.sessionToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      });
+
+      res.json({ user: result.user });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Registration failed" });
+    }
+  });
+
+  // Login user
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const data = loginSchema.parse(req.body);
+      const result = await authService.login(data.username, data.password);
+
+      // Set session cookie
+      res.cookie("sessionToken", result.sessionToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      });
+
+      res.json({ user: result.user });
+    } catch (error) {
+      res.status(401).json({ error: error instanceof Error ? error.message : "Login failed" });
+    }
+  });
+
+  // Logout user
+  app.post("/api/auth/logout", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const sessionToken = req.cookies?.sessionToken;
+      if (sessionToken) {
+        await authService.revokeSession(sessionToken);
+      }
+      res.clearCookie("sessionToken");
+      res.json({ message: "Logged out successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Logout failed" });
+    }
+  });
+
+  // Get current user
+  app.get("/api/auth/user", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    res.json({ user: req.user });
+  });
+
+  // Mock user ID for demo (fallback for existing demo user)
   const DEMO_USER_ID = 1;
 
-  // Ensure demo user exists
+  // Ensure demo user exists for backward compatibility
   let demoUser = await storage.getUserByUsername("demo");
   if (!demoUser) {
-    demoUser = await storage.createUser({ username: "demo", password: "demo" });
+    demoUser = await storage.createUser({ 
+      username: "demo", 
+      email: "demo@example.com",
+      password: "$2b$12$dummy.hash.for.demo.user", // Will be properly hashed in auth
+      name: "Demo User"
+    });
   }
 
   // Get journal entries

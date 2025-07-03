@@ -9,13 +9,14 @@ import {
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuItem, 
+  DropdownMenuSeparator,
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
-import { Camera, Edit3, Save, X, ArrowLeft, MoreHorizontal } from "lucide-react";
+import { Camera, Edit3, Save, X, ArrowLeft, MoreHorizontal, LogOut } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 interface UserProfile {
   id: number;
@@ -31,6 +32,7 @@ interface UserProfile {
 export default function Profile() {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<UserProfile>>({});
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -56,6 +58,23 @@ export default function Profile() {
         description: "Failed to update profile. Please try again.",
         variant: "destructive",
       });
+    },
+  });
+
+  const logoutMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/auth/logout", {}),
+    onSuccess: () => {
+      queryClient.clear();
+      toast({
+        title: "Logged out",
+        description: "You have been logged out successfully.",
+      });
+      setLocation("/login");
+    },
+    onError: () => {
+      // Even if logout fails on server, clear local state
+      queryClient.clear();
+      setLocation("/login");
     },
   });
 
@@ -209,6 +228,15 @@ export default function Profile() {
                   <Link href="/profile" className="w-full">
                     Profile
                   </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => logoutMutation.mutate()}
+                  disabled={logoutMutation.isPending}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
