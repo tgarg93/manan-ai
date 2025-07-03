@@ -113,7 +113,7 @@ export class DatabaseStorage implements IStorage {
       const [demoUser] = await db.insert(users).values({
         username: "demo@mananai.com",
         email: "demo@mananai.com", 
-        password: "$2b$12$K8Zx5QQxLZbxGP9HfP6g8.Nb3lK7hKJpI.M8mZwQlNZxJKLpM3CrW", // demo123 hashed
+        password: "$2b$12$Uj6N6EFI136yPO0DwEOgpes/NzPt8TVsINevaG9sWA1oc8dtGjZCm", // demo123 hashed
         name: "Demo User",
         profilePicture: null,
         dateOfBirth: "1990-01-01",
