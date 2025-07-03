@@ -113,10 +113,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Get journal entries
-  app.get("/api/journal-entries", async (req, res) => {
+  app.get("/api/journal-entries", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
-      const entries = await storage.getJournalEntries(DEMO_USER_ID, limit);
+      const entries = await storage.getJournalEntries(req.user!.id, limit);
       res.json(entries);
     } catch (error) {
       console.error("Error fetching journal entries:", error);
@@ -125,12 +125,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create journal entry
-  app.post("/api/journal-entries", async (req, res) => {
+  app.post("/api/journal-entries", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       // Handle custom entry date if provided
       const entryData: any = {
         ...req.body,
-        userId: DEMO_USER_ID,
+        userId: req.user!.id,
       };
       
       // Handle timestamp conversion - accept both entryDate and timestamp fields
@@ -599,11 +599,11 @@ User: ${validatedMessage.message}`;
   });
 
   // Get user stats and insights
-  app.get("/api/insights", async (req, res) => {
+  app.get("/api/insights", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const daysParam = req.query.days as string;
       const days = daysParam ? parseInt(daysParam) : undefined; // undefined means all time
-      const stats = await storage.getUserStats(DEMO_USER_ID, days);
+      const stats = await storage.getUserStats(req.user!.id, days);
       res.json(stats);
     } catch (error) {
       console.error("Error fetching insights:", error);
@@ -612,10 +612,10 @@ User: ${validatedMessage.message}`;
   });
 
   // Get journal entries by emotion
-  app.get("/api/journal-entries/by-emotion/:emotion", async (req, res) => {
+  app.get("/api/journal-entries/by-emotion/:emotion", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const emotion = req.params.emotion.toLowerCase();
-      const entries = await storage.getJournalEntries(DEMO_USER_ID, 100); // Get more entries to filter
+      const entries = await storage.getJournalEntries(req.user!.id, 100); // Get more entries to filter
       
       // Filter entries that contain the specific emotion
       const entriesWithEmotion = entries.filter(entry => 
@@ -630,10 +630,10 @@ User: ${validatedMessage.message}`;
   });
 
   // Get AI recommendations
-  app.get("/api/recommendations", async (req, res) => {
+  app.get("/api/recommendations", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const recentEntries = await storage.getJournalEntries(DEMO_USER_ID, 5);
-      const stats = await storage.getUserStats(DEMO_USER_ID, 7);
+      const recentEntries = await storage.getJournalEntries(req.user!.id, 5);
+      const stats = await storage.getUserStats(req.user!.id, 7);
 
       if (recentEntries.length === 0) {
         return res.json([
@@ -1066,9 +1066,9 @@ User: ${validatedMessage.message}`;
   // Profile API routes
 
   // Get user profile
-  app.get("/api/profile", async (req, res) => {
+  app.get("/api/profile", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const user = await storage.getUser(DEMO_USER_ID);
+      const user = await storage.getUser(req.user!.id);
       if (!user) {
         return res.status(404).json({ error: "User not found" });
       }
@@ -1083,7 +1083,7 @@ User: ${validatedMessage.message}`;
   });
 
   // Update user profile
-  app.patch("/api/profile", async (req, res) => {
+  app.patch("/api/profile", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const allowedFields = ['name', 'profilePicture', 'dateOfBirth', 'sex', 'relationship', 'location'];
       const updateData: Record<string, any> = {};
@@ -1099,7 +1099,7 @@ User: ${validatedMessage.message}`;
         return res.status(400).json({ error: "No valid fields to update" });
       }
 
-      const updatedUser = await storage.updateUser(DEMO_USER_ID, updateData);
+      const updatedUser = await storage.updateUser(req.user!.id, updateData);
       if (!updatedUser) {
         return res.status(404).json({ error: "User not found" });
       }
