@@ -21,6 +21,7 @@ import { Link, useLocation } from "wouter";
 interface UserProfile {
   id: number;
   username: string;
+  email?: string;
   profilePicture?: string;
   name?: string;
   dateOfBirth?: string;
@@ -301,11 +302,32 @@ export default function Profile() {
             <CardTitle className="text-foreground">
               {isEditing ? formData.name || "Enter your name" : profile?.name || "Name not set"}
             </CardTitle>
-            <p className="text-muted-foreground">@{profile?.username}</p>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <div className="grid gap-6">
+            {/* Account Management Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">Account Settings</h3>
+              <div className="grid gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-sm font-medium text-foreground">Email Address</Label>
+                  <p className="text-foreground px-3 py-2 bg-muted rounded-md border border-border">
+                    {profile?.email || "No email set"}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium text-foreground">Password</Label>
+                  <p className="text-muted-foreground px-3 py-2 bg-muted rounded-md border border-border">
+                    ••••••••••••
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Personal Information Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">Personal Information</h3>
+              <div className="grid gap-6">
               <div className="space-y-2">
                 <Label htmlFor="name" className="text-sm font-medium text-foreground">Full Name</Label>
                 {isEditing ? (
@@ -335,7 +357,7 @@ export default function Profile() {
                   />
                 ) : (
                   <p className="text-foreground px-3 py-2 bg-muted rounded-md border border-border">
-                    {profile?.dateOfBirth ? new Date(profile.dateOfBirth).toLocaleDateString() : "Not set"}
+                    {profile?.dateOfBirth ? new Date(profile.dateOfBirth + 'T00:00:00').toLocaleDateString() : "Not set"}
                   </p>
                 )}
               </div>
@@ -409,6 +431,7 @@ export default function Profile() {
                   </p>
                 )}
               </div>
+            </div>
             </div>
           </CardContent>
         </Card>
