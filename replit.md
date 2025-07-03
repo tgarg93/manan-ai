@@ -110,6 +110,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 3, 2025 - AI Cost Protection and Demo Knowledge Graph Sync
+- **AI Cost Protection**: Implemented comprehensive restrictions for demo users to prevent unauthorized AI API usage
+- **Demo Mode Detection**: Added isDemoUser() helper to identify and restrict AI features for cost control
+- **AI Feature Restrictions**: Disabled sentiment analysis, knowledge extraction, AI chat, and personal insights for demo accounts
+- **One-Time Knowledge Sync**: Successfully performed AI knowledge extraction for demo account (29 nodes, 13 relationships from 6 entries)
+- **Automatic Sync**: Demo account now automatically performs AI knowledge extraction on first server startup
+- **Demo Experience**: Demo users can explore all features but AI operations are properly blocked while maintaining authentic knowledge graph data
+
 ### July 3, 2025 - Demo Account and Data Management
 - **Demo Account Created**: Added demo@mananai.com account with password demo123 for easy testing
 - **Synthetic Journal Data**: Generated 6 realistic journal entries spanning a week with varied emotions and themes

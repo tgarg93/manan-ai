@@ -106,6 +106,14 @@ export class DatabaseStorage implements IStorage {
       // Check if demo account already exists
       const existingDemo = await this.getUserByEmail("demo@mananai.com");
       if (existingDemo) {
+        // Check if demo user needs AI knowledge extraction
+        const extractions = await this.getAllKnowledgeExtractions(existingDemo.id);
+        const entries = await this.getJournalEntries(existingDemo.id, 10);
+        
+        if (extractions.length === 0 && entries.length > 0) {
+          console.log("Demo user exists but needs AI knowledge extraction - performing one-time sync...");
+          await this.performDemoKnowledgeSync(existingDemo.id);
+        }
         return; // Demo account already exists
       }
 
@@ -193,6 +201,88 @@ export class DatabaseStorage implements IStorage {
       console.log("Demo account initialized with synthetic journal entries and knowledge graph");
     } catch (error) {
       console.error("Error initializing demo account:", error);
+    }
+  }
+
+  private async performDemoKnowledgeSync(userId: number) {
+    try {
+      const { knowledgeExtractor } = await import("./knowledge-extractor");
+      
+      // Get all demo entries
+      const allEntries = await this.getJournalEntries(userId, 100);
+      let totalNodes = 0;
+      let totalRelationships = 0;
+
+      console.log(`Starting AI knowledge extraction for ${allEntries.length} demo entries...`);
+
+      for (const entry of allEntries) {
+        try {
+          const existingNodes = await this.getKnowledgeNodes(userId);
+          const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+
+          const savedNodes = [];
+          for (const nodeData of extracted.nodes) {
+            const node = await this.findOrCreateKnowledgeNode(
+              userId,
+              nodeData.type,
+              nodeData.label
+            );
+
+            // Update node with source entry information
+            await this.updateKnowledgeNode(node.id, {
+              description: nodeData.description || node.description,
+              confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence),
+              sourceEntryId: entry.id,
+            });
+
+            savedNodes.push(node);
+            await this.createKnowledgeExtraction({
+              userId,
+              entryId: entry.id,
+              nodeId: node.id,
+              extractedText: nodeData.extractedText,
+              extractionType: "node_creation",
+              confidence: nodeData.confidence
+            });
+            totalNodes++;
+          }
+
+          for (const relData of extracted.relationships) {
+            const fromNode = savedNodes.find(n => n.label === relData.fromNodeLabel);
+            const toNode = savedNodes.find(n => n.label === relData.toNodeLabel);
+
+            if (fromNode && toNode) {
+              const relationship = await this.createKnowledgeRelationship({
+                userId,
+                fromNodeId: fromNode.id,
+                toNodeId: toNode.id,
+                type: relData.type,
+                strength: relData.strength,
+                confidence: relData.confidence,
+                evidence: relData.evidence
+              });
+              totalRelationships++;
+
+              await this.createKnowledgeExtraction({
+                userId,
+                entryId: entry.id,
+                relationshipId: relationship.id,
+                extractedText: relData.evidence,
+                extractionType: "relationship_creation",
+                confidence: relData.confidence
+              });
+            }
+          }
+
+          console.log(`Processed demo entry ${entry.id}: ${extracted.nodes.length} nodes, ${extracted.relationships.length} relationships`);
+        } catch (error) {
+          console.error(`Failed to process demo entry ${entry.id}:`, error);
+        }
+      }
+
+      console.log(`Demo AI knowledge sync completed: ${totalNodes} nodes, ${totalRelationships} relationships from ${allEntries.length} entries`);
+    } catch (error) {
+      console.error("Error in demo AI knowledge sync:", error);
     }
   }
 

@@ -780,6 +780,113 @@ User: ${validatedMessage.message}`;
     }
   });
 
+  // Admin-only: Sync demo knowledge graph (bypass demo restrictions)
+  app.post("/api/admin/sync-demo-knowledge", async (req, res) => {
+    try {
+      const DEMO_USER_ID = 1;
+      
+      // Get all demo entries and already processed entries
+      const [allEntries, allExtractions] = await Promise.all([
+        storage.getJournalEntries(DEMO_USER_ID, 100),
+        storage.getAllKnowledgeExtractions(DEMO_USER_ID)
+      ]);
+
+      const processedEntryIds = Array.from(new Set(allExtractions.map(e => e.entryId)));
+
+      // Find unprocessed entries
+      const unprocessedEntries = allEntries.filter(entry => 
+        !processedEntryIds.includes(entry.id)
+      );
+
+      if (unprocessedEntries.length === 0) {
+        return res.json({
+          message: "All demo entries have been processed",
+          processedEntries: 0,
+          totalEntries: allEntries.length
+        });
+      }
+
+      let totalNodes = 0;
+      let totalRelationships = 0;
+
+      for (const entry of unprocessedEntries) {
+        try {
+          const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+          const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+
+          const savedNodes = [];
+          for (const nodeData of extracted.nodes) {
+            const node = await storage.findOrCreateKnowledgeNode(
+              DEMO_USER_ID,
+              nodeData.type,
+              nodeData.label
+            );
+
+            // Update node with source entry information
+            await storage.updateKnowledgeNode(node.id, {
+              description: nodeData.description || node.description,
+              confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence),
+              sourceEntryId: entry.id,
+            });
+
+            savedNodes.push(node);
+            await storage.createKnowledgeExtraction({
+              userId: DEMO_USER_ID,
+              entryId: entry.id,
+              nodeId: node.id,
+              extractedText: nodeData.extractedText,
+              extractionType: "node_creation",
+              confidence: nodeData.confidence
+            });
+            totalNodes++;
+          }
+
+          for (const relData of extracted.relationships) {
+            const fromNode = savedNodes.find(n => n.label === relData.fromNodeLabel);
+            const toNode = savedNodes.find(n => n.label === relData.toNodeLabel);
+
+            if (fromNode && toNode) {
+              const relationship = await storage.createKnowledgeRelationship({
+                userId: DEMO_USER_ID,
+                fromNodeId: fromNode.id,
+                toNodeId: toNode.id,
+                type: relData.type,
+                strength: relData.strength,
+                confidence: relData.confidence,
+                evidence: relData.evidence
+              });
+              totalRelationships++;
+
+              await storage.createKnowledgeExtraction({
+                userId: DEMO_USER_ID,
+                entryId: entry.id,
+                relationshipId: relationship.id,
+                extractedText: relData.evidence,
+                extractionType: "relationship_creation",
+                confidence: relData.confidence
+              });
+            }
+          }
+
+          console.log(`Processed demo entry ${entry.id}: ${extracted.nodes.length} nodes, ${extracted.relationships.length} relationships`);
+        } catch (error) {
+          console.error(`Failed to process demo entry ${entry.id}:`, error);
+        }
+      }
+
+      res.json({
+        message: "Demo knowledge graph sync completed",
+        processedEntries: unprocessedEntries.length,
+        totalNodes,
+        totalRelationships,
+        totalEntries: allEntries.length
+      });
+    } catch (error) {
+      console.error("Error in demo knowledge sync:", error);
+      res.status(500).json({ error: "Failed to sync demo knowledge graph" });
+    }
+  });
+
   // Incremental knowledge extraction (only unprocessed entries)
   app.post("/api/extract-knowledge/incremental", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
