@@ -31,13 +31,10 @@ export default function KnowledgeGraph() {
   if (graphLoading || insightsLoading) {
     return (
       <div className="min-h-screen bg-background">
-        {/* Header */}
         <NavigationHeader />
-
         <div className="max-w-4xl mx-auto px-6 py-8">
           <div className="flex items-center justify-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            <span className="ml-2 text-muted-foreground">Loading knowledge graph...</span>
           </div>
         </div>
       </div>
@@ -51,50 +48,7 @@ export default function KnowledgeGraph() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-neutral-800/20 sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="flex justify-between items-center h-14">
-            <div className="flex items-center space-x-3">
-              <Link 
-                href="/journal" 
-                className="text-muted-foreground hover:text-foreground transition-colors group"
-              >
-                <ArrowLeft className="h-4 w-4 group-hover:transform group-hover:-translate-x-1 transition-transform" />
-              </Link>
-              <Link href="/journal">
-                <button className="text-2xl font-light text-foreground tracking-wide hover:text-foreground/80 transition-colors">
-                  मनन
-                </button>
-              </Link>
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
-                  <MoreHorizontal className="h-5 w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem>
-                  <Link href="/journals" className="w-full">
-                    Journals
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <Link href="/insights" className="w-full">
-                    Insights
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <Link href="/knowledge-graph" className="w-full">
-                    Knowledge Graph
-                </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </header>
+      <NavigationHeader />
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-8">
@@ -154,29 +108,32 @@ export default function KnowledgeGraph() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Network className="h-5 w-5 text-blue-400" />
-                  Knowledge Nodes
+                  Knowledge Nodes ({nodes.length})
                 </CardTitle>
                 <CardDescription>
-                  Key concepts, values, and patterns extracted from your journals
+                  Core concepts and patterns extracted from your reflections
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {nodes.slice(0, 12).map((node: any) => (
-                    <div key={node.id} className="border rounded-lg p-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Badge variant="secondary" className="text-xs">
+                    <div
+                      key={node.id}
+                      className="p-4 border border-neutral-800/50 rounded-lg bg-neutral-900/20 hover:bg-neutral-900/40 transition-colors"
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <Badge variant="outline" className="text-xs">
                           {node.type}
                         </Badge>
-                        {node.reinforcementCount > 1 && (
-                          <span className="text-xs text-muted-foreground">
-                            ×{node.reinforcementCount}
-                          </span>
-                        )}
+                        <span className="text-xs text-muted-foreground">
+                          {Math.round(node.confidence * 100)}%
+                        </span>
                       </div>
-                      <h4 className="font-medium text-foreground">{node.label}</h4>
+                      <h3 className="font-medium text-foreground mb-1 line-clamp-2">
+                        {node.label}
+                      </h3>
                       {node.description && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground line-clamp-2">
                           {node.description}
                         </p>
                       )}
@@ -184,9 +141,11 @@ export default function KnowledgeGraph() {
                   ))}
                 </div>
                 {nodes.length > 12 && (
-                  <p className="text-center text-muted-foreground mt-4">
-                    And {nodes.length - 12} more nodes...
-                  </p>
+                  <div className="mt-4 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      And {nodes.length - 12} more nodes...
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>
