@@ -187,9 +187,70 @@ export class DatabaseStorage implements IStorage {
         });
       }
 
-      console.log("Demo account initialized with synthetic journal entries");
+      // Create synthetic knowledge graph data for demo entries
+      await this.createSyntheticKnowledgeGraph(demoUser.id);
+
+      console.log("Demo account initialized with synthetic journal entries and knowledge graph");
     } catch (error) {
       console.error("Error initializing demo account:", error);
+    }
+  }
+
+  private async createSyntheticKnowledgeGraph(userId: number) {
+    // Create synthetic knowledge nodes that would be extracted from the journal entries
+    const syntheticNodes = [
+      { type: "Values", label: "Work-life balance", description: "Prioritizing quiet moments and personal time over constant productivity" },
+      { type: "Goals", label: "Self-care routine", description: "Developing consistent practices like yoga and breathing techniques" },
+      { type: "Habits", label: "Morning walks", description: "Regular peaceful walks through Golden Gate Park" },
+      { type: "Feelings", label: "Anxiety management", description: "Learning to cope with general unease and uncertainty" },
+      { type: "People", label: "Sister relationship", description: "Close family bond providing perspective and support" },
+      { type: "Context", label: "Work stress", description: "Challenging project deadlines and manager expectations" },
+      { type: "Desires", label: "Mental health support", description: "Considering therapy for stress management and growth" },
+      { type: "Roles", label: "Neighbor helper", description: "Finding purpose in community connections and gardening" },
+      { type: "Events", label: "Yoga discovery", description: "Trying new activities and embracing imperfection" },
+      { type: "Values", label: "Friendship quality", description: "Deep meaningful connections that handle both joy and serious conversations" }
+    ];
+
+    const createdNodes = [];
+    for (const nodeData of syntheticNodes) {
+      const node = await this.createKnowledgeNode({
+        userId,
+        type: nodeData.type,
+        label: nodeData.label,
+        description: nodeData.description,
+        confidence: 0.8,
+        isExplicit: false,
+        sourceEntryId: null
+      });
+      createdNodes.push(node);
+    }
+
+    // Create synthetic relationships between nodes
+    const syntheticRelationships = [
+      { from: "Work stress", to: "Anxiety management", type: "triggered_by", strength: 0.9 },
+      { from: "Self-care routine", to: "Anxiety management", type: "supports", strength: 0.8 },
+      { from: "Yoga discovery", to: "Self-care routine", type: "linked_to", strength: 0.7 },
+      { from: "Sister relationship", to: "Mental health support", type: "supports", strength: 0.6 },
+      { from: "Work-life balance", to: "Morning walks", type: "supports", strength: 0.7 },
+      { from: "Friendship quality", to: "Mental health support", type: "linked_to", strength: 0.5 }
+    ];
+
+    for (const relData of syntheticRelationships) {
+      const fromNode = createdNodes.find(n => n.label === relData.from);
+      const toNode = createdNodes.find(n => n.label === relData.to);
+      
+      if (fromNode && toNode) {
+        await this.createKnowledgeRelationship({
+          userId,
+          fromNodeId: fromNode.id,
+          toNodeId: toNode.id,
+          type: relData.type,
+          strength: relData.strength,
+          confidence: 0.8,
+          evidence: `Synthetic relationship derived from demo journal analysis`,
+          sourceEntryId: null
+        });
+      }
     }
   }
 

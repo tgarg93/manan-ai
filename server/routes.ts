@@ -10,6 +10,11 @@ import { z } from "zod";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "");
 
+// Helper function to check if user is in demo mode
+function isDemoUser(req: AuthenticatedRequest): boolean {
+  return req.user?.username === "demo@mananai.com";
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Add cookie parser middleware
   app.use(cookieParser());
@@ -146,13 +151,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entryWithTimestamp.timestamp = timestamp;
       }
 
-      // Analyze sentiment using Google Generative AI
+      // Analyze sentiment using Google Generative AI (disabled for demo users)
       let sentimentScore = null;
       let sentimentLabel = null;
       let emotions: string[] = [];
       let generatedTitle = null;
 
-      if (validatedEntry.content) {
+      if (validatedEntry.content && !isDemoUser(req)) {
         try {
           const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
           
@@ -206,11 +211,12 @@ Journal entry: "${validatedEntry.content}"`;
         emotions,
       });
 
-      // Automatically extract knowledge from the new entry (async, don't wait)
-      setImmediate(async () => {
-        try {
-          const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
-          const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
+      // Automatically extract knowledge from the new entry (async, don't wait) - disabled for demo users
+      if (!isDemoUser(req)) {
+        setImmediate(async () => {
+          try {
+            const existingNodes = await storage.getKnowledgeNodes(req.user!.id);
+            const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
           
           // Process extracted nodes with temporal features
           for (const nodeData of extracted.nodes) {
@@ -230,7 +236,7 @@ Journal entry: "${validatedEntry.content}"`;
             } else {
               // Create new node
               const newNode = await storage.createKnowledgeNode({
-                userId: DEMO_USER_ID,
+                userId: req.user!.id,
                 type: nodeData.type,
                 label: nodeData.label,
                 description: nodeData.description,
@@ -246,7 +252,7 @@ Journal entry: "${validatedEntry.content}"`;
 
               // Track extraction
               await storage.createKnowledgeExtraction({
-                userId: DEMO_USER_ID,
+                userId: req.user!.id,
                 entryId: entry.id,
                 nodeId: newNode.id,
                 extractedText: nodeData.extractedText,
@@ -257,14 +263,14 @@ Journal entry: "${validatedEntry.content}"`;
           }
 
           // Process relationships with temporal features
-          const currentNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+          const currentNodes = await storage.getKnowledgeNodes(req.user!.id);
           for (const relData of extracted.relationships) {
             const fromNode = currentNodes.find(n => n.label === relData.fromNodeLabel);
             const toNode = currentNodes.find(n => n.label === relData.toNodeLabel);
 
             if (fromNode && toNode) {
               // Check if relationship already exists
-              const existingRels = await storage.getKnowledgeRelationships(DEMO_USER_ID);
+              const existingRels = await storage.getKnowledgeRelationships(req.user!.id);
               const existingRel = existingRels.find(r => 
                 r.fromNodeId === fromNode.id && 
                 r.toNodeId === toNode.id && 
@@ -282,7 +288,7 @@ Journal entry: "${validatedEntry.content}"`;
               } else {
                 // Create new relationship
                 const newRel = await storage.createKnowledgeRelationship({
-                  userId: DEMO_USER_ID,
+                  userId: req.user!.id,
                   fromNodeId: fromNode.id,
                   toNodeId: toNode.id,
                   type: relData.type,
@@ -298,7 +304,7 @@ Journal entry: "${validatedEntry.content}"`;
 
                 // Track extraction
                 await storage.createKnowledgeExtraction({
-                  userId: DEMO_USER_ID,
+                  userId: req.user!.id,
                   entryId: entry.id,
                   relationshipId: newRel.id,
                   extractedText: relData.evidence,
@@ -314,7 +320,8 @@ Journal entry: "${validatedEntry.content}"`;
           console.error(`Failed to auto-extract knowledge from entry ${entry.id}:`, error);
           console.error('Full error:', JSON.stringify(error, null, 2));
         }
-      });
+        });
+      }
 
       res.json(entry);
     } catch (error) {
@@ -368,9 +375,16 @@ Journal entry: "${validatedEntry.content}"`;
   });
 
   // Generate titles for all entries
-  app.post("/api/journal-entries/generate-titles", async (req, res) => {
+  app.post("/api/journal-entries/generate-titles", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const entries = await storage.getJournalEntries(DEMO_USER_ID, 100); // Get all entries
+      // Restrict AI features for demo users
+      if (isDemoUser(req)) {
+        return res.status(403).json({ 
+          error: "Title generation is disabled for demo accounts. Please register for full access." 
+        });
+      }
+
+      const entries = await storage.getJournalEntries(req.user!.id, 100); // Get all entries
       const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
       let updatedCount = 0;
 
@@ -422,12 +436,12 @@ Journal entry: "${entry.content}"`;
   });
 
   // Get AI reflection for entry
-  app.get("/api/journal-entries/:id/reflection", async (req, res) => {
+  app.get("/api/journal-entries/:id/reflection", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const entryId = parseInt(req.params.id);
       let reflection = await storage.getAIReflection(entryId);
       
-      if (!reflection) {
+      if (!reflection && !isDemoUser(req)) {
         // Generate new reflection
         const entry = await storage.getJournalEntry(entryId);
         if (!entry) {
@@ -486,8 +500,14 @@ Journal entry: "${entry.content}"`;
   });
 
   // Chat with AI
-  app.post("/api/chat", async (req, res) => {
+  app.post("/api/chat", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      // Restrict AI features for demo users
+      if (isDemoUser(req)) {
+        return res.status(403).json({ 
+          error: "AI chat features are disabled for demo accounts. Please register for full access." 
+        });
+      }
       const validatedMessage = insertChatMessageSchema.parse({
         ...req.body,
         isUser: true,
@@ -542,7 +562,7 @@ User: ${validatedMessage.message}`;
   });
 
   // Get chat messages
-  app.get("/api/chat", async (req, res) => {
+  app.get("/api/chat", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const entryId = req.query.entryId ? parseInt(req.query.entryId as string) : undefined;
       if (!entryId) {
@@ -706,12 +726,12 @@ User: ${validatedMessage.message}`;
   // Knowledge Graph API routes
 
   // Get knowledge graph for user (with caching)
-  app.get("/api/knowledge-graph", async (req, res) => {
+  app.get("/api/knowledge-graph", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       // Set cache headers for 5 minutes
       res.set('Cache-Control', 'public, max-age=300');
       
-      const graph = await storage.getKnowledgeGraph(DEMO_USER_ID);
+      const graph = await storage.getKnowledgeGraph(req.user!.id);
       res.json(graph);
     } catch (error) {
       console.error("Error fetching knowledge graph:", error);
@@ -720,10 +740,10 @@ User: ${validatedMessage.message}`;
   });
 
   // Get knowledge nodes by type
-  app.get("/api/knowledge-nodes", async (req, res) => {
+  app.get("/api/knowledge-nodes", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const type = req.query.type as string;
-      const nodes = await storage.getKnowledgeNodes(DEMO_USER_ID, type);
+      const nodes = await storage.getKnowledgeNodes(req.user!.id, type);
       res.json(nodes);
     } catch (error) {
       console.error("Error fetching knowledge nodes:", error);
@@ -732,11 +752,11 @@ User: ${validatedMessage.message}`;
   });
 
   // Get knowledge graph statistics and metadata
-  app.get("/api/knowledge-graph/stats", async (req, res) => {
+  app.get("/api/knowledge-graph/stats", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       const [allEntries, allExtractions] = await Promise.all([
-        storage.getJournalEntries(DEMO_USER_ID, 100),
-        storage.getAllKnowledgeExtractions(DEMO_USER_ID)
+        storage.getJournalEntries(req.user!.id, 100),
+        storage.getAllKnowledgeExtractions(req.user!.id)
       ]);
 
       const processedEntryIds = Array.from(new Set(allExtractions.map(e => e.entryId)));
@@ -761,12 +781,19 @@ User: ${validatedMessage.message}`;
   });
 
   // Incremental knowledge extraction (only unprocessed entries)
-  app.post("/api/extract-knowledge/incremental", async (req, res) => {
+  app.post("/api/extract-knowledge/incremental", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      // Restrict AI features for demo users
+      if (isDemoUser(req)) {
+        return res.status(403).json({ 
+          error: "Knowledge extraction is disabled for demo accounts. Please register for full access." 
+        });
+      }
+
       // Get all entries and already processed entries
       const [allEntries, allExtractions] = await Promise.all([
-        storage.getJournalEntries(DEMO_USER_ID, 100),
-        storage.getAllKnowledgeExtractions(DEMO_USER_ID)
+        storage.getJournalEntries(req.user!.id, 100),
+        storage.getAllKnowledgeExtractions(req.user!.id)
       ]);
 
       const processedEntryIds = Array.from(new Set(allExtractions.map(e => e.entryId)));
@@ -790,13 +817,13 @@ User: ${validatedMessage.message}`;
 
       for (const entry of unprocessedEntries) {
         try {
-          const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+          const existingNodes = await storage.getKnowledgeNodes(req.user!.id);
           const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
 
           const savedNodes = [];
           for (const nodeData of extracted.nodes) {
             const node = await storage.findOrCreateKnowledgeNode(
-              DEMO_USER_ID,
+              req.user!.id,
               nodeData.type,
               nodeData.label
             );
@@ -811,7 +838,7 @@ User: ${validatedMessage.message}`;
 
             savedNodes.push(node);
             await storage.createKnowledgeExtraction({
-              userId: DEMO_USER_ID,
+              userId: req.user!.id,
               entryId: entry.id,
               nodeId: node.id,
               extractedText: nodeData.extractedText,
@@ -827,7 +854,7 @@ User: ${validatedMessage.message}`;
 
             if (fromNode && toNode) {
               const relationship = await storage.createKnowledgeRelationship({
-                userId: DEMO_USER_ID,
+                userId: req.user!.id,
                 fromNodeId: fromNode.id,
                 toNodeId: toNode.id,
                 type: relData.type,
@@ -838,7 +865,7 @@ User: ${validatedMessage.message}`;
               totalRelationships++;
 
               await storage.createKnowledgeExtraction({
-                userId: DEMO_USER_ID,
+                userId: req.user!.id,
                 entryId: entry.id,
                 relationshipId: relationship.id,
                 extractedText: relData.evidence,
@@ -865,8 +892,15 @@ User: ${validatedMessage.message}`;
   });
 
   // Extract knowledge from existing entries (manual trigger)
-  app.post("/api/extract-knowledge", async (req, res) => {
+  app.post("/api/extract-knowledge", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      // Restrict AI features for demo users
+      if (isDemoUser(req)) {
+        return res.status(403).json({ 
+          error: "Knowledge extraction is disabled for demo accounts. Please register for full access." 
+        });
+      }
+
       const { entryId } = req.body;
       
       if (entryId) {
@@ -876,7 +910,7 @@ User: ${validatedMessage.message}`;
           return res.status(404).json({ error: "Journal entry not found" });
         }
 
-        const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+        const existingNodes = await storage.getKnowledgeNodes(req.user!.id);
         const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
         
         // Save extracted nodes and relationships
@@ -885,7 +919,7 @@ User: ${validatedMessage.message}`;
 
         for (const nodeData of extracted.nodes) {
           const node = await storage.findOrCreateKnowledgeNode(
-            DEMO_USER_ID,
+            req.user!.id,
             nodeData.type,
             nodeData.label
           );
@@ -903,7 +937,7 @@ User: ${validatedMessage.message}`;
 
           // Track extraction
           await storage.createKnowledgeExtraction({
-            userId: DEMO_USER_ID,
+            userId: req.user!.id,
             entryId: entry.id,
             nodeId: node.id,
             extractedText: nodeData.extractedText,
@@ -919,7 +953,7 @@ User: ${validatedMessage.message}`;
 
           if (fromNode && toNode) {
             const relationship = await storage.createKnowledgeRelationship({
-              userId: DEMO_USER_ID,
+              userId: req.user!.id,
               fromNodeId: fromNode.id,
               toNodeId: toNode.id,
               type: relData.type,
@@ -932,7 +966,7 @@ User: ${validatedMessage.message}`;
 
             // Track extraction
             await storage.createKnowledgeExtraction({
-              userId: DEMO_USER_ID,
+              userId: req.user!.id,
               entryId: entry.id,
               relationshipId: relationship.id,
               extractedText: relData.evidence,
@@ -950,25 +984,25 @@ User: ${validatedMessage.message}`;
 
       } else {
         // Extract from all entries (batch processing)
-        const entries = await storage.getJournalEntries(DEMO_USER_ID, 100);
+        const entries = await storage.getJournalEntries(req.user!.id, 100);
         let totalNodes = 0;
         let totalRelationships = 0;
 
         for (const entry of entries) {
           try {
-            const existingNodes = await storage.getKnowledgeNodes(DEMO_USER_ID);
+            const existingNodes = await storage.getKnowledgeNodes(req.user!.id);
             const extracted = await knowledgeExtractor.extractFromJournalEntry(entry, existingNodes);
             
             for (const nodeData of extracted.nodes) {
               const node = await storage.findOrCreateKnowledgeNode(
-                DEMO_USER_ID,
+                req.user!.id,
                 nodeData.type,
                 nodeData.label
               );
               totalNodes++;
 
               await storage.createKnowledgeExtraction({
-                userId: DEMO_USER_ID,
+                userId: req.user!.id,
                 entryId: entry.id,
                 nodeId: node.id,
                 extractedText: nodeData.extractedText,
@@ -979,18 +1013,18 @@ User: ${validatedMessage.message}`;
 
             for (const relData of extracted.relationships) {
               const fromNode = await storage.findOrCreateKnowledgeNode(
-                DEMO_USER_ID,
+                req.user!.id,
                 relData.fromNodeLabel.split(':')[0] || 'CONTEXT',
                 relData.fromNodeLabel
               );
               const toNode = await storage.findOrCreateKnowledgeNode(
-                DEMO_USER_ID,
+                req.user!.id,
                 relData.toNodeLabel.split(':')[0] || 'CONTEXT',
                 relData.toNodeLabel
               );
 
               const relationship = await storage.createKnowledgeRelationship({
-                userId: DEMO_USER_ID,
+                userId: req.user!.id,
                 fromNodeId: fromNode.id,
                 toNodeId: toNode.id,
                 type: relData.type,
@@ -1019,14 +1053,14 @@ User: ${validatedMessage.message}`;
   });
 
   // Get personal insights based on knowledge graph (optimized with caching)
-  app.get("/api/personal-insights", async (req, res) => {
+  app.get("/api/personal-insights", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
       // Cache insights for 10 minutes since they're expensive to generate
       res.set('Cache-Control', 'public, max-age=600');
       
       const [nodes, relationships] = await Promise.all([
-        storage.getKnowledgeNodes(DEMO_USER_ID),
-        storage.getKnowledgeRelationships(DEMO_USER_ID)
+        storage.getKnowledgeNodes(req.user!.id),
+        storage.getKnowledgeRelationships(req.user!.id)
       ]);
       
       if (nodes.length === 0) {
@@ -1034,6 +1068,21 @@ User: ${validatedMessage.message}`;
           insights: "Start journaling to build your personal knowledge graph and get insights about yourself.",
           nodeCount: 0,
           relationshipCount: 0
+        });
+      }
+
+      // Disable AI-powered insights for demo users
+      if (isDemoUser(req)) {
+        return res.json({
+          insights: "AI-powered personal insights are disabled for demo accounts. The knowledge graph shows your patterns, but AI insights require registration.",
+          nodeCount: nodes.length,
+          relationshipCount: relationships.length,
+          topNodeTypes: Object.entries(
+            nodes.reduce((acc, node) => {
+              acc[node.type] = (acc[node.type] || 0) + 1;
+              return acc;
+            }, {} as Record<string, number>)
+          ).sort(([,a], [,b]) => b - a).slice(0, 3)
         });
       }
 
