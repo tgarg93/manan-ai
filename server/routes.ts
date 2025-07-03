@@ -24,16 +24,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     password: z.string().min(6),
   });
 
-  // Register new user
+  // Get demo data info for migration
+  app.get("/api/auth/demo-data", async (req, res) => {
+    try {
+      const demoData = await storage.getDemoUserData();
+      res.json(demoData);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch demo data info" });
+    }
+  });
+
+  // Register new user with optional data migration
   app.post("/api/auth/register", async (req, res) => {
     try {
-      const data = registerSchema.parse(req.body);
+      const registerData = registerSchema.extend({
+        migrateDemoData: z.boolean().optional(),
+      }).parse(req.body);
+
       const result = await authService.register(
-        data.username,
-        data.email || "",
-        data.password,
-        data.name
+        registerData.username,
+        registerData.email || "",
+        registerData.password,
+        registerData.name
       );
+
+      // Migrate demo data if requested
+      if (registerData.migrateDemoData) {
+        const demoUser = await storage.getUserByUsername("demo");
+        if (demoUser) {
+          await storage.migrateDemoDataToUser(result.user.id, demoUser.id);
+        }
+      }
 
       // Set session cookie
       res.cookie("sessionToken", result.sessionToken, {
@@ -42,7 +63,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
 
-      res.json({ user: result.user });
+      res.json({ 
+        user: result.user,
+        dataMigrated: !!registerData.migrateDemoData 
+      });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : "Registration failed" });
     }

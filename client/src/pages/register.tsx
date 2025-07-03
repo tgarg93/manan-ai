@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Link, useLocation } from "wouter";
 
@@ -17,6 +18,7 @@ const registerSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
   confirmPassword: z.string(),
   name: z.string().optional(),
+  migrateDemoData: z.boolean().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
@@ -24,15 +26,29 @@ const registerSchema = z.object({
 
 type RegisterForm = z.infer<typeof registerSchema>;
 
+interface DemoData {
+  entryCount: number;
+  knowledgeNodeCount: number;
+  relationshipCount: number;
+}
+
 export default function Register() {
   const [, setLocation] = useLocation();
+  const [migrateDemoData, setMigrateDemoData] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Fetch demo data information
+  const { data: demoData } = useQuery<DemoData>({
+    queryKey: ["/api/auth/demo-data"],
+    retry: false,
+  });
 
   const {
     register,
     handleSubmit,
     formState: { errors },
+    setValue,
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
   });
@@ -60,7 +76,9 @@ export default function Register() {
   });
 
   const onSubmit = (data: RegisterForm) => {
-    registerMutation.mutate(data);
+    // Include migration preference
+    setValue("migrateDemoData", migrateDemoData);
+    registerMutation.mutate({ ...data, migrateDemoData });
   };
 
   return (
@@ -156,6 +174,25 @@ export default function Register() {
                 <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
               )}
             </div>
+
+            {demoData && (demoData.entryCount > 0 || demoData.knowledgeNodeCount > 0) && (
+              <div className="space-y-3 p-4 bg-muted/50 rounded-lg border border-border">
+                <div className="text-sm font-medium text-foreground">Keep Your Demo Data</div>
+                <p className="text-sm text-muted-foreground">
+                  You have {demoData.entryCount} journal entries and {demoData.knowledgeNodeCount} knowledge insights from exploring the demo.
+                </p>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="migrateDemoData"
+                    checked={migrateDemoData}
+                    onCheckedChange={setMigrateDemoData}
+                  />
+                  <Label htmlFor="migrateDemoData" className="text-sm font-medium text-foreground">
+                    Transfer my demo data to this new account
+                  </Label>
+                </div>
+              </div>
+            )}
 
             <Button
               type="submit"

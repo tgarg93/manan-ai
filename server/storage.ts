@@ -40,6 +40,10 @@ export interface IStorage {
   getUserSession(sessionToken: string): Promise<UserSession | undefined>;
   deleteUserSession(sessionToken: string): Promise<void>;
   cleanupExpiredSessions(): Promise<void>;
+
+  // Data migration
+  migrateDemoDataToUser(newUserId: number, demoUserId: number): Promise<void>;
+  getDemoUserData(): Promise<{ entryCount: number; knowledgeNodeCount: number; relationshipCount: number; }>;
   
   createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[] }): Promise<JournalEntry>;
   getJournalEntries(userId: number, limit?: number): Promise<JournalEntry[]>;
@@ -194,6 +198,56 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(userSessions)
       .where(lt(userSessions.expiresAt, new Date()));
+  }
+
+  // Data migration methods
+  async migrateDemoDataToUser(newUserId: number, demoUserId: number): Promise<void> {
+    // Migrate journal entries
+    await db
+      .update(journalEntries)
+      .set({ userId: newUserId })
+      .where(eq(journalEntries.userId, demoUserId));
+
+    // Migrate knowledge nodes
+    await db
+      .update(knowledgeNodes)
+      .set({ userId: newUserId })
+      .where(eq(knowledgeNodes.userId, demoUserId));
+
+    // Migrate knowledge relationships
+    await db
+      .update(knowledgeRelationships)
+      .set({ userId: newUserId })
+      .where(eq(knowledgeRelationships.userId, demoUserId));
+
+    // Migrate knowledge extractions
+    await db
+      .update(knowledgeExtractions)
+      .set({ userId: newUserId })
+      .where(eq(knowledgeExtractions.userId, demoUserId));
+  }
+
+  async getDemoUserData(): Promise<{
+    entryCount: number;
+    knowledgeNodeCount: number;
+    relationshipCount: number;
+  }> {
+    const demoUser = await this.getUserByUsername("demo");
+    if (!demoUser) {
+      return { entryCount: 0, knowledgeNodeCount: 0, relationshipCount: 0 };
+    }
+
+    const [entries, nodes, relationships] = await Promise.all([
+      db.select().from(journalEntries).where(eq(journalEntries.userId, demoUser.id)),
+      db.select().from(knowledgeNodes).where(eq(knowledgeNodes.userId, demoUser.id)),
+      db.select().from(knowledgeRelationships).where(eq(knowledgeRelationships.userId, demoUser.id)),
+    ]);
+
+    return {
+      entryCount: entries.length,
+      knowledgeNodeCount: nodes.length,
+      relationshipCount: relationships.length,
+    };
   }
 
   async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; audioData?: string; audioMimeType?: string; audioDuration?: number; timestamp?: Date }): Promise<JournalEntry> {
