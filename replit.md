@@ -110,6 +110,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 3, 2025 - Demo Account and Data Management
+- **Demo Account Created**: Added demo@mananai.com account with password demo123 for easy testing
+- **Synthetic Journal Data**: Generated 6 realistic journal entries spanning a week with varied emotions and themes
+- **Removed Migration Feature**: Eliminated demo data migration functionality as it was a one-time transfer feature
+- **Automated Demo Setup**: Demo account and data are automatically created when server starts
+- **Logout Fix**: Fixed logout redirect issue using full page refresh instead of router navigation
+
 ### July 3, 2025 - Shared Navigation Component Implementation
 - **Navigation Refactor**: Created reusable NavigationHeader component to eliminate code duplication across pages
 - **Centralized Logout**: Moved logout functionality into shared component with consistent UI/UX across all pages

@@ -41,9 +41,7 @@ export interface IStorage {
   deleteUserSession(sessionToken: string): Promise<void>;
   cleanupExpiredSessions(): Promise<void>;
 
-  // Data migration
-  migrateDemoDataToUser(newUserId: number, demoUserId: number): Promise<void>;
-  getDemoUserData(): Promise<{ entryCount: number; knowledgeNodeCount: number; relationshipCount: number; }>;
+
   
   createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[] }): Promise<JournalEntry>;
   getJournalEntries(userId: number, limit?: number): Promise<JournalEntry[]>;
@@ -98,7 +96,100 @@ export class DatabaseStorage implements IStorage {
   private async ensureInitialized() {
     if (!this.initialized) {
       await this.initializePrompts();
+      await this.initializeDemoAccount();
       this.initialized = true;
+    }
+  }
+
+  private async initializeDemoAccount() {
+    try {
+      // Check if demo account already exists
+      const existingDemo = await this.getUserByEmail("demo@mananai.com");
+      if (existingDemo) {
+        return; // Demo account already exists
+      }
+
+      // Create demo account using direct database insertion since createUser expects plain password
+      const [demoUser] = await db.insert(users).values({
+        username: "demo@mananai.com",
+        email: "demo@mananai.com", 
+        password: "$2b$12$K8Zx5QQxLZbxGP9HfP6g8.Nb3lK7hKJpI.M8mZwQlNZxJKLpM3CrW", // demo123 hashed
+        name: "Demo User",
+        profilePicture: null,
+        dateOfBirth: "1990-01-01",
+        sex: "prefer-not-to-say",
+        relationship: "single",
+        location: "San Francisco, CA"
+      }).returning();
+
+      // Generate synthetic journal entries
+      const syntheticEntries = [
+        {
+          content: "Had a wonderful morning walk through Golden Gate Park today. The fog was rolling in and there was something so peaceful about watching the city wake up. I've been thinking a lot about work-life balance lately - maybe I need to prioritize these quiet moments more often. Started reading 'The Power of Now' and it's really resonating with me. The idea that happiness exists in the present moment feels revolutionary yet so simple.",
+          title: "Morning reflections on balance",
+          sentimentScore: 0.7,
+          sentimentLabel: "positive",
+          emotions: ["peaceful", "contemplative", "hopeful"],
+          createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 7 days ago
+        },
+        {
+          content: "Rough day at work. The project deadline is approaching and I feel like I'm drowning in tasks. Had a difficult conversation with my manager about expectations. I know I'm capable of great work, but lately I've been doubting myself. Need to remember that setbacks are part of growth. Called my sister tonight - her perspective always helps me see things differently. Maybe I should consider talking to a therapist about managing work stress.",
+          title: "Processing work challenges",
+          sentimentScore: -0.3,
+          sentimentLabel: "mixed",
+          emotions: ["stressed", "overwhelmed", "reflective"],
+          createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) // 5 days ago
+        },
+        {
+          content: "Tried a new yoga class today and surprisingly loved it! The instructor talked about letting go of perfectionism, which hit me right in the feels. I've always been hard on myself about not being 'good enough' at things immediately. During savasana, I actually felt my shoulders relax for the first time in months. Thinking about signing up for the monthly package. Small steps toward taking better care of myself.",
+          title: "Discovering yoga and self-compassion",
+          sentimentScore: 0.8,
+          sentimentLabel: "positive",
+          emotions: ["surprised", "grateful", "self-compassionate"],
+          createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) // 3 days ago
+        },
+        {
+          content: "Spent the afternoon helping my neighbor with their garden. There's something therapeutic about working with soil and plants. We talked about her late husband and how gardening keeps his memory alive. It made me think about legacy and what I want to leave behind. Not just career achievements, but the relationships I build and the kindness I share. Simple moments like this remind me what really matters.",
+          title: "Gardening and legacy thoughts",
+          sentimentScore: 0.6,
+          sentimentLabel: "positive",
+          emotions: ["thoughtful", "connected", "purposeful"],
+          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) // 2 days ago
+        },
+        {
+          content: "Woke up feeling anxious about nothing specific - just that general sense of unease. Decided to try the breathing technique I learned in yoga class. 4 counts in, hold for 4, out for 6. After ten minutes, the anxiety lifted enough for me to function. Had coffee and journaled about what might be triggering this. I think it's the uncertainty about my career direction. Need to make some decisions soon, but for now, I'm proud of myself for using healthy coping strategies.",
+          title: "Managing morning anxiety",
+          sentimentScore: 0.1,
+          sentimentLabel: "mixed",
+          emotions: ["anxious", "proud", "uncertain"],
+          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000) // 1 day ago
+        },
+        {
+          content: "Beautiful Sunday brunch with friends I haven't seen in months. We laughed until our stomachs hurt talking about old college stories. Sarah mentioned she's been going to therapy and how much it's helped her. I admire her courage to prioritize mental health. The conversation got deep - we talked about our dreams, fears, and how we've all changed since our twenties. Grateful for friendships that can handle both silly and serious. These connections feed my soul.",
+          title: "Soul-feeding friendships",
+          sentimentScore: 0.9,
+          sentimentLabel: "positive",
+          emotions: ["joyful", "grateful", "connected"],
+          createdAt: new Date() // Today
+        }
+      ];
+
+      // Create journal entries for demo user
+      for (const entry of syntheticEntries) {
+        await this.createJournalEntry({
+          userId: demoUser.id,
+          content: entry.content,
+          title: entry.title,
+          sentimentScore: entry.sentimentScore,
+          sentimentLabel: entry.sentimentLabel,
+          emotions: entry.emotions,
+          timestamp: entry.createdAt
+        });
+      }
+
+      console.log("Demo account initialized with synthetic journal entries");
+    } catch (error) {
+      console.error("Error initializing demo account:", error);
     }
   }
 
@@ -200,55 +291,7 @@ export class DatabaseStorage implements IStorage {
       .where(lt(userSessions.expiresAt, new Date()));
   }
 
-  // Data migration methods
-  async migrateDemoDataToUser(newUserId: number, demoUserId: number): Promise<void> {
-    // Migrate journal entries
-    await db
-      .update(journalEntries)
-      .set({ userId: newUserId })
-      .where(eq(journalEntries.userId, demoUserId));
 
-    // Migrate knowledge nodes
-    await db
-      .update(knowledgeNodes)
-      .set({ userId: newUserId })
-      .where(eq(knowledgeNodes.userId, demoUserId));
-
-    // Migrate knowledge relationships
-    await db
-      .update(knowledgeRelationships)
-      .set({ userId: newUserId })
-      .where(eq(knowledgeRelationships.userId, demoUserId));
-
-    // Migrate knowledge extractions
-    await db
-      .update(knowledgeExtractions)
-      .set({ userId: newUserId })
-      .where(eq(knowledgeExtractions.userId, demoUserId));
-  }
-
-  async getDemoUserData(): Promise<{
-    entryCount: number;
-    knowledgeNodeCount: number;
-    relationshipCount: number;
-  }> {
-    const demoUser = await this.getUserByUsername("demo");
-    if (!demoUser) {
-      return { entryCount: 0, knowledgeNodeCount: 0, relationshipCount: 0 };
-    }
-
-    const [entries, nodes, relationships] = await Promise.all([
-      db.select().from(journalEntries).where(eq(journalEntries.userId, demoUser.id)),
-      db.select().from(knowledgeNodes).where(eq(knowledgeNodes.userId, demoUser.id)),
-      db.select().from(knowledgeRelationships).where(eq(knowledgeRelationships.userId, demoUser.id)),
-    ]);
-
-    return {
-      entryCount: entries.length,
-      knowledgeNodeCount: nodes.length,
-      relationshipCount: relationships.length,
-    };
-  }
 
   async createJournalEntry(entry: InsertJournalEntry & { title?: string; sentimentScore?: number; sentimentLabel?: string; emotions?: string[]; audioData?: string; audioMimeType?: string; audioDuration?: number; timestamp?: Date }): Promise<JournalEntry> {
     const values = {

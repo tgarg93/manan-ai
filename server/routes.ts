@@ -38,11 +38,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         registerData.password
       );
 
-      // Automatically migrate demo data to new user
-      const demoUser = await storage.getUserByUsername("demo");
-      if (demoUser) {
-        await storage.migrateDemoDataToUser(result.user.id, demoUser.id);
-      }
+
 
       // Set session cookie
       res.cookie("sessionToken", result.sessionToken, {
