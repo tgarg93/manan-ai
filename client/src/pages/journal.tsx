@@ -55,6 +55,11 @@ export default function Journal() {
                   Knowledge Graph
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Link href="/profile" className="w-full">
+                  Profile
+                </Link>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

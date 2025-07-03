@@ -968,6 +968,56 @@ User: ${validatedMessage.message}`;
     }
   });
 
+  // Profile API routes
+
+  // Get user profile
+  app.get("/api/profile", async (req, res) => {
+    try {
+      const user = await storage.getUser(DEMO_USER_ID);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Return user profile without password
+      const { password, ...profile } = user;
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
+  // Update user profile
+  app.patch("/api/profile", async (req, res) => {
+    try {
+      const allowedFields = ['name', 'profilePicture', 'dateOfBirth', 'sex', 'relationship', 'location'];
+      const updateData: Record<string, any> = {};
+      
+      // Only allow specific profile fields to be updated
+      for (const field of allowedFields) {
+        if (req.body[field] !== undefined) {
+          updateData[field] = req.body[field];
+        }
+      }
+
+      if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ error: "No valid fields to update" });
+      }
+
+      const updatedUser = await storage.updateUser(DEMO_USER_ID, updateData);
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Return updated profile without password
+      const { password, ...profile } = updatedUser;
+      res.json(profile);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

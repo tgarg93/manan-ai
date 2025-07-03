@@ -6,6 +6,12 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  profilePicture: text("profile_picture"),
+  name: text("name"),
+  dateOfBirth: text("date_of_birth"),
+  sex: text("sex"),
+  relationship: text("relationship"),
+  location: text("location"),
 });
 
 export const journalEntries = pgTable("journal_entries", {
