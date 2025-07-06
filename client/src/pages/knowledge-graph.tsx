@@ -14,10 +14,10 @@ import ReactMarkdown from "react-markdown";
 export default function KnowledgeGraph() {
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
     queryKey: ["/api/knowledge-graph"],
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    staleTime: 0, // CRITICAL: No caching for user-specific data
+    gcTime: 0, // No cache retention
     retry: 1,
-    refetchOnWindowFocus: false, // Don't refetch on focus
+    refetchOnWindowFocus: true, // Always refetch to ensure fresh data
   });
 
   const [personalInsights, setPersonalInsights] = useState<any>(null);

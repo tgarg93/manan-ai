@@ -110,6 +110,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 6, 2025 - Critical Security Fix: User Data Caching
+- **CRITICAL FIX**: Eliminated all caching for user-specific API endpoints to prevent cross-user data contamination
+- **Server-Side**: Disabled HTTP caching headers on knowledge graph and personal insights endpoints
+- **Client-Side**: Removed React Query caching for user-specific data (staleTime: 0, gcTime: 0)
+- **Data Integrity**: Fixed authentication session bug that allowed users to see cached data from other users
+- **Security Enhancement**: Added explicit no-cache headers (no-cache, no-store, must-revalidate) for all personal data
+
 ### July 3, 2025 - AI Cost Protection and Demo Knowledge Graph Sync
 - **AI Cost Protection**: Implemented comprehensive restrictions for demo users to prevent unauthorized AI API usage
 - **Demo Mode Detection**: Added isDemoUser() helper to identify and restrict AI features for cost control

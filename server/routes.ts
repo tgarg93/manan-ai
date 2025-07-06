@@ -725,17 +725,15 @@ User: ${validatedMessage.message}`;
 
   // Knowledge Graph API routes
 
-  // Get knowledge graph for user (with caching)
+  // Get knowledge graph for user (NO CACHING - user-specific data)
   app.get("/api/knowledge-graph", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      console.log("[CRITICAL DEBUG] Knowledge graph API called for user:", req.user!.id, "username:", req.user?.username);
-      
-      // Set cache headers for 5 minutes
-      res.set('Cache-Control', 'public, max-age=300');
+      // CRITICAL: No caching for user-specific data to prevent cross-user data leakage
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       
       const graph = await storage.getKnowledgeGraph(req.user!.id);
-      console.log("[CRITICAL DEBUG] Graph returned nodes:", graph.nodes.length, "relationships:", graph.relationships.length);
-      
       res.json(graph);
     } catch (error) {
       console.error("Error fetching knowledge graph:", error);
@@ -1163,11 +1161,13 @@ User: ${validatedMessage.message}`;
     }
   });
 
-  // Get personal insights based on knowledge graph (optimized with caching)
+  // Get personal insights based on knowledge graph (NO CACHING - user-specific data)
   app.get("/api/personal-insights", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      // Cache insights for 10 minutes since they're expensive to generate
-      res.set('Cache-Control', 'public, max-age=600');
+      // CRITICAL: No caching for user-specific data to prevent cross-user data leakage
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       
       const [nodes, relationships] = await Promise.all([
         storage.getKnowledgeNodes(req.user!.id),
