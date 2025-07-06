@@ -28,8 +28,11 @@ export default function KnowledgeGraph() {
     try {
       setInsightsLoading(true);
       setInsightsError(null);
+      console.log("Fetching personal insights...");
       const response = await apiRequest("GET", "/api/personal-insights");
-      setPersonalInsights(response);
+      const data = await response.json();
+      console.log("Personal insights data:", data);
+      setPersonalInsights(data);
     } catch (error) {
       setInsightsError(error);
       console.error("Failed to fetch personal insights:", error);
@@ -125,11 +128,6 @@ export default function KnowledgeGraph() {
                     <p className="text-foreground whitespace-pre-wrap leading-relaxed">
                       {insights?.insights || "Loading insights..."}
                     </p>
-                    {process.env.NODE_ENV === 'development' && (
-                      <pre className="text-xs text-gray-500 mt-2">
-                        Debug: {JSON.stringify(insights, null, 2)}
-                      </pre>
-                    )}
                   </div>
                   <div className="flex gap-4 text-sm text-muted-foreground">
                     <span>Nodes: {insights.nodeCount || 0}</span>
