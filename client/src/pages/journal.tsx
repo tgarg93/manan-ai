@@ -1,12 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
-import { MoreHorizontal } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import NavigationHeader from "@/components/navigation-header";
 import VoiceRecorder from "@/components/voice-recorder";
 import AIReflectionChat from "@/components/ai-reflection-chat";
 import DailyPrompt from "@/components/daily-prompt";
@@ -25,45 +18,7 @@ export default function Journal() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Simple Mode Header */}
-      <header className="absolute top-0 left-0 right-0 z-50 bg-transparent">
-        <div className="flex justify-between items-center p-6">
-          <Link href="/journal">
-            <button className="text-2xl font-light text-white hover:text-white/80 transition-colors">
-              मनन
-            </button>
-          </Link>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="w-10 h-10 flex items-center justify-center text-white/80 hover:text-white transition-colors">
-                <MoreHorizontal className="h-6 w-6" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem>
-                <Link href="/journals" className="w-full">
-                  Journals
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Link href="/insights" className="w-full">
-                  Insights
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Link href="/knowledge-graph" className="w-full">
-                  Knowledge Graph
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Link href="/profile" className="w-full">
-                  Profile
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+      <NavigationHeader showBackButton={false} />
 
       {/* Simple ChatGPT-style Interface */}
       <div className="pt-20 pb-4 px-4">
