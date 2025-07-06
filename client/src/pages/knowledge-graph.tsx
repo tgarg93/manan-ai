@@ -13,13 +13,12 @@ import ReactMarkdown from "react-markdown";
 
 export default function KnowledgeGraph() {
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
-    queryKey: ["/api/knowledge-graph", Date.now()], // Force unique query key each time
-    staleTime: 0, // CRITICAL: No caching for user-specific data
+    queryKey: ["/api/knowledge-graph"], // Stable key but no caching
+    staleTime: 0, // Always consider stale - refetch each time
     gcTime: 0, // No cache retention
     retry: 1,
-    refetchOnWindowFocus: true, // Always refetch to ensure fresh data
-    refetchOnMount: true, // Always refetch when component mounts
-    refetchOnReconnect: true, // Refetch on network reconnect
+    refetchOnWindowFocus: false, // Don't refetch unnecessarily
+    refetchOnMount: true, // Refetch when component mounts
   });
 
   const [personalInsights, setPersonalInsights] = useState<any>(null);
