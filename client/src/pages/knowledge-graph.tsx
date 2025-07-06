@@ -28,10 +28,8 @@ export default function KnowledgeGraph() {
     try {
       setInsightsLoading(true);
       setInsightsError(null);
-      console.log("Fetching personal insights...");
       const response = await apiRequest("GET", "/api/personal-insights");
       const data = await response.json();
-      console.log("Personal insights data:", data);
       setPersonalInsights(data);
     } catch (error) {
       setInsightsError(error);
