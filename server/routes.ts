@@ -1178,10 +1178,14 @@ User: ${validatedMessage.message}`;
         });
       }
 
-      // Disable AI-powered insights for demo users
+      // For demo users, return pre-generated insights based on their authentic knowledge graph
       if (isDemoUser(req)) {
+        const user = await storage.getUser(req.user!.id);
+        const preGeneratedInsights = user?.personalInsights || 
+          "Your knowledge graph contains authentic AI-extracted patterns. Complete registration to unlock live AI insights generation.";
+        
         return res.json({
-          insights: "AI-powered personal insights are disabled for demo accounts. The knowledge graph shows your patterns, but AI insights require registration.",
+          insights: preGeneratedInsights,
           nodeCount: nodes.length,
           relationshipCount: relationships.length,
           topNodeTypes: Object.entries(

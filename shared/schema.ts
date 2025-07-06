@@ -13,6 +13,7 @@ export const users = pgTable("users", {
   sex: text("sex"),
   relationship: text("relationship"),
   location: text("location"),
+  personalInsights: text("personal_insights"),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
