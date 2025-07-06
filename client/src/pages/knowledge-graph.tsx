@@ -9,6 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import NavigationHeader from "@/components/navigation-header";
 import KnowledgeGraphViz from "@/components/knowledge-graph-viz";
 import KnowledgeGraphSync from "@/components/knowledge-graph-sync";
+import ReactMarkdown from "react-markdown";
 
 export default function KnowledgeGraph() {
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
@@ -123,9 +124,9 @@ export default function KnowledgeGraph() {
               <CardContent>
                 <div className="space-y-4">
                   <div className="prose prose-invert max-w-none">
-                    <p className="text-foreground whitespace-pre-wrap leading-relaxed">
+                    <ReactMarkdown className="text-foreground leading-relaxed">
                       {insights?.insights || "Loading insights..."}
-                    </p>
+                    </ReactMarkdown>
                   </div>
                   <div className="flex gap-4 text-sm text-muted-foreground">
                     <span>Nodes: {insights.nodeCount || 0}</span>
