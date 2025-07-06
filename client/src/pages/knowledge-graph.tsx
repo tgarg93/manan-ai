@@ -41,12 +41,12 @@ export default function KnowledgeGraph() {
     }
   };
 
-  // Load personal insights when knowledge graph is ready
+  // Load personal insights automatically when knowledge graph is ready
   useEffect(() => {
-    if (!graphLoading) {
+    if (!graphLoading && knowledgeGraph) {
       fetchPersonalInsights();
     }
-  }, [graphLoading]);
+  }, [graphLoading, knowledgeGraph]); // Refresh when graph changes too
 
   const refetchInsights = () => {
     fetchPersonalInsights();
@@ -102,13 +102,30 @@ export default function KnowledgeGraph() {
           {insights && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5 text-yellow-400" />
-                  Personal Insights
-                </CardTitle>
-                <CardDescription>
-                  AI-generated insights based on your knowledge patterns
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Lightbulb className="h-5 w-5 text-yellow-400" />
+                      Personal Insights
+                    </CardTitle>
+                    <CardDescription>
+                      AI-generated insights based on your knowledge patterns
+                    </CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={refetchInsights}
+                    disabled={insightsLoading}
+                    className="shrink-0"
+                  >
+                    {insightsLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      "Refresh"
+                    )}
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
