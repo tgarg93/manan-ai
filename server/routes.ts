@@ -728,10 +728,14 @@ User: ${validatedMessage.message}`;
   // Get knowledge graph for user (with caching)
   app.get("/api/knowledge-graph", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      console.log("[CRITICAL DEBUG] Knowledge graph API called for user:", req.user!.id, "username:", req.user?.username);
+      
       // Set cache headers for 5 minutes
       res.set('Cache-Control', 'public, max-age=300');
       
       const graph = await storage.getKnowledgeGraph(req.user!.id);
+      console.log("[CRITICAL DEBUG] Graph returned nodes:", graph.nodes.length, "relationships:", graph.relationships.length);
+      
       res.json(graph);
     } catch (error) {
       console.error("Error fetching knowledge graph:", error);
