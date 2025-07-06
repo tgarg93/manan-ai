@@ -123,8 +123,8 @@ export default function KnowledgeGraph() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="prose prose-invert max-w-none">
-                    <ReactMarkdown className="text-foreground leading-relaxed">
+                  <div className="prose prose-invert max-w-none text-foreground leading-relaxed">
+                    <ReactMarkdown>
                       {insights?.insights || "Loading insights..."}
                     </ReactMarkdown>
                   </div>
