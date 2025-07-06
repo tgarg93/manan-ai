@@ -19,21 +19,35 @@ export default function KnowledgeGraph() {
     refetchOnWindowFocus: false, // Don't refetch on focus
   });
 
-  const { data: personalInsights, isLoading: insightsLoading, error: insightsError, refetch: refetchInsights } = useQuery({
-    queryKey: ["/api/personal-insights"],
-    staleTime: 0,
-    gcTime: 0,
-    retry: 1,
-    refetchOnWindowFocus: true,
-    enabled: !graphLoading,
-  });
+  const [personalInsights, setPersonalInsights] = useState<any>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState<any>(null);
 
-  // Force refresh personal insights when page loads
-  useEffect(() => {
-    if (!graphLoading && refetchInsights) {
-      refetchInsights();
+  // Manual fetch function for personal insights
+  const fetchPersonalInsights = async () => {
+    try {
+      setInsightsLoading(true);
+      setInsightsError(null);
+      const response = await apiRequest("GET", "/api/personal-insights");
+      setPersonalInsights(response);
+    } catch (error) {
+      setInsightsError(error);
+      console.error("Failed to fetch personal insights:", error);
+    } finally {
+      setInsightsLoading(false);
     }
-  }, [graphLoading, refetchInsights]);
+  };
+
+  // Load personal insights when knowledge graph is ready
+  useEffect(() => {
+    if (!graphLoading) {
+      fetchPersonalInsights();
+    }
+  }, [graphLoading]);
+
+  const refetchInsights = () => {
+    fetchPersonalInsights();
+  };
 
   if (graphLoading || insightsLoading) {
     return (
@@ -85,13 +99,25 @@ export default function KnowledgeGraph() {
           {insights && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5 text-yellow-400" />
-                  Personal Insights
-                </CardTitle>
-                <CardDescription>
-                  AI-generated insights based on your knowledge patterns
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Lightbulb className="h-5 w-5 text-yellow-400" />
+                      Personal Insights
+                    </CardTitle>
+                    <CardDescription>
+                      AI-generated insights based on your knowledge patterns
+                    </CardDescription>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => refetchInsights()}
+                    disabled={insightsLoading}
+                  >
+                    {insightsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Refresh"}
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
