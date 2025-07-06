@@ -123,8 +123,13 @@ export default function KnowledgeGraph() {
                 <div className="space-y-4">
                   <div className="prose prose-invert max-w-none">
                     <p className="text-foreground whitespace-pre-wrap leading-relaxed">
-                      {insights.insights}
+                      {insights?.insights || "Loading insights..."}
                     </p>
+                    {process.env.NODE_ENV === 'development' && (
+                      <pre className="text-xs text-gray-500 mt-2">
+                        Debug: {JSON.stringify(insights, null, 2)}
+                      </pre>
+                    )}
                   </div>
                   <div className="flex gap-4 text-sm text-muted-foreground">
                     <span>Nodes: {insights.nodeCount || 0}</span>
