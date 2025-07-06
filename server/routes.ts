@@ -1197,7 +1197,10 @@ User: ${validatedMessage.message}`;
         });
       }
 
+      // For regular users, generate live insights based on their authentic knowledge graph
+      console.log("[DEBUG] Generating live insights for user:", req.user!.id, "with", nodes.length, "nodes and", relationships.length, "relationships");
       const insights = await knowledgeExtractor.generatePersonalInsights(nodes, relationships);
+      console.log("[DEBUG] Generated insights preview:", insights.substring(0, 100));
       
       res.json({
         insights,
