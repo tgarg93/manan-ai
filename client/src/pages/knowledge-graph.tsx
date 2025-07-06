@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,14 +19,21 @@ export default function KnowledgeGraph() {
     refetchOnWindowFocus: false, // Don't refetch on focus
   });
 
-  const { data: personalInsights, isLoading: insightsLoading, error: insightsError } = useQuery({
+  const { data: personalInsights, isLoading: insightsLoading, error: insightsError, refetch: refetchInsights } = useQuery({
     queryKey: ["/api/personal-insights"],
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
     retry: 1,
-    refetchOnWindowFocus: false,
-    enabled: !graphLoading, // Only fetch insights after graph loads
+    refetchOnWindowFocus: true,
+    enabled: !graphLoading,
   });
+
+  // Force refresh personal insights when page loads
+  useEffect(() => {
+    if (!graphLoading && refetchInsights) {
+      refetchInsights();
+    }
+  }, [graphLoading, refetchInsights]);
 
   if (graphLoading || insightsLoading) {
     return (
