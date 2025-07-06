@@ -133,13 +133,13 @@ Respond in compact JSON:
         toLabel: nodeMap.get(r.toNodeId) || 'Unknown'
       }));
 
-    const prompt = `Analyze these key patterns and provide 3-4 concise insights:
+    const prompt = `You have ${nodes.length} knowledge nodes and ${relationships.length} relationships in your knowledge graph. Analyze these key patterns and provide 3-4 concise insights:
 
 Top Patterns: ${topNodes.map(n => `${n.type}: "${n.label}"`).join(', ')}
 
 Key Relationships: ${strongRels.map(r => `"${r.fromLabel}" ${r.type} "${r.toLabel}"`).join(', ')}
 
-Focus on personality patterns, goal alignment, and growth opportunities. Be personal and actionable.`;
+Focus on personality patterns, goal alignment, and growth opportunities. Be personal and actionable. Use the exact numbers provided (${nodes.length} nodes, ${relationships.length} relationships) if you reference your knowledge graph size.`;
 
     try {
       const response = await ai.models.generateContent({
