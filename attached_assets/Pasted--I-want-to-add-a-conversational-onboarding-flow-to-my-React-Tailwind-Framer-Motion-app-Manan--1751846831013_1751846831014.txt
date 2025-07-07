@@ -1,0 +1,58 @@
+🧠 I want to add a conversational onboarding flow to my React + Tailwind + Framer Motion app Manan (https://mananai.replit.app/). This flow should appear after account creation and progressively collect key personal data to bootstrap a personalized knowledge graph of the user.
+
+🔍 Feature Goal:
+Build a multi-step, animated onboarding flow that:
+
+Feels like a conversation with the app
+
+Explains why each question is being asked (short, warm context)
+
+Collects key identity and self-reflection inputs (e.g. name, focus, values, fears)
+
+Responds warmly after each answer (e.g. “Nice to meet you, Tushar.”)
+
+Stores the data in app state (localStorage for now is fine)
+
+🧩 Flow Structure:
+Steps to include:
+
+Name — “I want to talk to you like a real person.”
+
+Pronouns — “So I can refer to you respectfully.”
+
+Birthday — “This helps me understand where you are in life.”
+
+Relationship Status — “Relationships shape your world.”
+
+What you’re focused on — “Let’s anchor around what matters most.”
+
+Why it matters — “Knowing the ‘why’ helps me support your deeper drive.”
+
+What’s holding you back — “I coach best when I know what’s in your way.”
+
+A value you live by — “Your values guide everything.”
+
+Journaling habit — “Let me match your reflection rhythm.”
+
+How you’re feeling — “A quick vibe check helps me tune in.” (optional)
+
+After each response, show a short, affirming message (e.g. “Thanks — I’ll keep that in mind.”).
+
+⚙️ Behavior:
+Use Framer Motion to animate each step in and out
+
+Use <Input> for short answers and <Textarea> for reflective ones
+
+After final step, show a wrap-up message: “Thanks, {name}. Your personal knowledge graph is now taking shape.”
+
+🗂️ Code Expectations:
+One React component (e.g. OnboardingFlow.tsx)
+
+State stored in a responses object
+
+Use localStorage.setItem('onboardingData', JSON.stringify(responses)) at the end
+
+Responsive, clean design using Tailwind
+
+✅ Go ahead and implement this in my current project structure. If anything is unclear, ask for clarification before assuming!
+

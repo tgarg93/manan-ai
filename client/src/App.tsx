@@ -13,6 +13,7 @@ import KnowledgeGraph from "@/pages/knowledge-graph";
 import Profile from "@/pages/profile";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
+import OnboardingTest from "@/pages/onboarding-test";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -48,6 +49,7 @@ function Router() {
       <Route path="/knowledge-graph" component={KnowledgeGraph} />
       <Route path="/profile" component={Profile} />
       <Route path="/journal/conversation/:id" component={Conversation} />
+      <Route path="/onboarding-test" component={OnboardingTest} />
       <Route component={NotFound} />
     </Switch>
   );

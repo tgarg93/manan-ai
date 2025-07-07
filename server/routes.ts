@@ -1224,6 +1224,37 @@ User: ${validatedMessage.message}`;
     }
   });
 
+  // Onboarding API routes
+  
+  // Save onboarding data
+  app.post("/api/onboarding", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const updates = {
+        name: req.body.name,
+        pronouns: req.body.pronouns,
+        dateOfBirth: req.body.birthday,
+        relationship: req.body.relationship,
+        currentFocus: req.body.currentFocus,
+        focusReason: req.body.focusReason,
+        challenges: req.body.challenges,
+        coreValue: req.body.coreValue,
+        journalingHabit: req.body.journalingHabit,
+        currentMood: req.body.currentMood,
+        onboardingCompleted: true
+      };
+
+      const updatedUser = await storage.updateUser(req.user!.id, updates);
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json({ success: true, message: "Onboarding completed successfully" });
+    } catch (error) {
+      console.error("Error saving onboarding data:", error);
+      res.status(500).json({ error: "Failed to save onboarding data" });
+    }
+  });
+
   // Profile API routes
 
   // Get user profile
