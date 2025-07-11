@@ -9,6 +9,138 @@ import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
+// Helper functions
+function getZodiacSign(birthday: string): string {
+  if (!birthday) return '';
+  
+  const date = new Date(birthday);
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  
+  if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return 'Aries';
+  if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return 'Taurus';
+  if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return 'Gemini';
+  if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return 'Cancer';
+  if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return 'Leo';
+  if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return 'Virgo';
+  if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return 'Libra';
+  if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return 'Scorpio';
+  if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return 'Sagittarius';
+  if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return 'Capricorn';
+  if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return 'Aquarius';
+  if ((month === 2 && day >= 19) || (month === 3 && day <= 20)) return 'Pisces';
+  
+  return '';
+}
+
+function getBirthdayTimingMessage(birthday: string): string {
+  if (!birthday) return '';
+  
+  const today = new Date();
+  const birthDate = new Date(birthday);
+  const thisYear = today.getFullYear();
+  
+  // Set this year's birthday
+  const thisYearBirthday = new Date(thisYear, birthDate.getMonth(), birthDate.getDate());
+  
+  // If birthday already passed this year, check next year's
+  if (thisYearBirthday < today) {
+    thisYearBirthday.setFullYear(thisYear + 1);
+  }
+  
+  const diffTime = thisYearBirthday.getTime() - today.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
+  // Check if birthday was recent (within last 30 days)
+  const lastBirthday = new Date(thisYear, birthDate.getMonth(), birthDate.getDate());
+  if (lastBirthday > today) {
+    lastBirthday.setFullYear(thisYear - 1);
+  }
+  const daysSinceLastBirthday = Math.floor((today.getTime() - lastBirthday.getTime()) / (1000 * 60 * 60 * 24));
+  
+  if (daysSinceLastBirthday <= 7) {
+    return "Happy belated birthday! Hope you had an amazing celebration!";
+  } else if (daysSinceLastBirthday <= 30) {
+    return "Hope you had a wonderful birthday recently!";
+  } else if (diffDays <= 7) {
+    return "Your birthday is coming up soon - how exciting!";
+  } else if (diffDays <= 30) {
+    return "Your birthday is just around the corner!";
+  }
+  
+  return '';
+}
+
+function getZodiacTraits(sign: string): string {
+  const traits = {
+    'Aries': "Your Aries energy brings natural leadership and passion to everything you do!",
+    'Taurus': "That Taurus determination and love for beautiful things really shows in your thoughtful nature!",
+    'Gemini': "Your Gemini curiosity and adaptability make you such an interesting person to know!",
+    'Cancer': "Your Cancer intuition and caring heart bring so much depth to your relationships!",
+    'Leo': "That Leo confidence and warmth naturally draws people to you!",
+    'Virgo': "Your Virgo attention to detail and desire to help others is truly admirable!",
+    'Libra': "Your Libra sense of balance and harmony creates such peaceful energy around you!",
+    'Scorpio': "That Scorpio intensity and emotional depth make your insights incredibly valuable!",
+    'Sagittarius': "Your Sagittarius adventure-seeking spirit and optimism are truly inspiring!",
+    'Capricorn': "Your Capricorn ambition and practical wisdom help you achieve amazing things!",
+    'Aquarius': "That Aquarius innovation and humanitarian spirit make you a true visionary!",
+    'Pisces': "Your Pisces creativity and empathy bring such beautiful perspectives to life!"
+  };
+  
+  return traits[sign] || '';
+}
+
+function generateFocusRecommendations(responses: OnboardingData): string[] {
+  const recommendations = [];
+  const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
+  
+  // Based on relationship status
+  if (responses.relationship === 'Single') {
+    recommendations.push('Personal growth and self-discovery');
+    recommendations.push('Building meaningful friendships');
+  } else if (responses.relationship === 'In a Relationship') {
+    recommendations.push('Strengthening my current relationship');
+    recommendations.push('Balancing personal goals with partnership');
+  } else if (responses.relationship === 'Married') {
+    recommendations.push('Deepening intimacy and connection');
+    recommendations.push('Planning our future together');
+  }
+  
+  // Based on age ranges
+  if (age >= 18 && age <= 25) {
+    recommendations.push('Career development and education');
+    recommendations.push('Financial independence');
+  } else if (age >= 26 && age <= 35) {
+    recommendations.push('Advancing my career');
+    recommendations.push('Health and wellness habits');
+  } else if (age >= 36 && age <= 50) {
+    recommendations.push('Work-life balance');
+    recommendations.push('Family and home priorities');
+  } else if (age > 50) {
+    recommendations.push('Personal fulfillment and legacy');
+    recommendations.push('Health and longevity');
+  }
+  
+  // General options that work for everyone
+  const general = [
+    'Mental health and mindfulness',
+    'Creative pursuits and hobbies',
+    'Physical fitness and wellness',
+    'Learning new skills',
+    'Financial planning and security',
+    'Travel and new experiences'
+  ];
+  
+  // Add general options that aren't already included
+  general.forEach(option => {
+    if (recommendations.length < 3 && !recommendations.includes(option)) {
+      recommendations.push(option);
+    }
+  });
+  
+  return recommendations.slice(0, 3);
+}
+
 interface OnboardingData {
   name: string;
   pronouns: string;
@@ -28,7 +160,8 @@ interface OnboardingStep {
   placeholder: string;
   type: 'input' | 'textarea' | 'select' | 'date';
   options?: string[];
-  responseMessage: (answer: string) => string;
+  responseMessage: (answer: string, responses?: OnboardingData) => string;
+  showRecommendations?: boolean;
 }
 
 const steps: OnboardingStep[] = [
@@ -52,43 +185,117 @@ const steps: OnboardingStep[] = [
     question: "When's your birthday? This helps me understand where you are in life.",
     placeholder: "MM/DD/YYYY",
     type: 'date',
-    responseMessage: () => "Thanks for sharing that with me."
+    responseMessage: (answer) => {
+      const zodiac = getZodiacSign(answer);
+      const timingMessage = getBirthdayTimingMessage(answer);
+      const zodiacTraits = getZodiacTraits(zodiac);
+      
+      let message = `A ${zodiac}! ${zodiacTraits}`;
+      if (timingMessage) {
+        message += ` ${timingMessage}`;
+      }
+      return message;
+    }
   },
   {
     id: 'relationship',
-    question: "What's your relationship status? Relationships shape your world.",
+    question: "Relationships shape your world. Are you in one?",
     placeholder: "Select relationship status",
     type: 'select',
     options: ['Single', 'In a Relationship', 'Married', 'It\'s Complicated', 'Prefer Not to Say'],
-    responseMessage: () => "Relationships are such an important part of life."
+    responseMessage: (answer) => {
+      switch(answer) {
+        case 'Single':
+          return "Being single is a powerful time for self-discovery and growth. You have such freedom to explore who you're becoming!";
+        case 'In a Relationship':
+          return "Relationships are beautiful journeys of growth together. It's wonderful that you're building something meaningful with someone!";
+        case 'Married':
+          return "Marriage is such a deep commitment and partnership. The journey of growing together through all of life's seasons is really special.";
+        case 'It\'s Complicated':
+          return "Life and relationships can be complex - that's completely normal. Sometimes the most growth happens in those uncertain spaces.";
+        case 'Prefer Not to Say':
+          return "I appreciate you sharing what you're comfortable with. Your privacy matters.";
+        default:
+          return "Relationships are such an important part of life.";
+      }
+    }
   },
   {
     id: 'currentFocus',
     question: "What are you most focused on right now? Let's anchor around what matters most.",
     placeholder: "Career growth, health, relationships, learning...",
     type: 'textarea',
-    responseMessage: () => "That sounds really important to you."
+    showRecommendations: true,
+    responseMessage: (answer, responses) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('career') || lowerAnswer.includes('work') || lowerAnswer.includes('job')) {
+        return "Career growth is such an important investment in your future. It's exciting that you're taking charge of your professional development!";
+      } else if (lowerAnswer.includes('health') || lowerAnswer.includes('fitness') || lowerAnswer.includes('wellness')) {
+        return "Your health is your foundation for everything else. It's wonderful that you're prioritizing taking care of yourself!";
+      } else if (lowerAnswer.includes('relationship') || lowerAnswer.includes('family') || lowerAnswer.includes('love')) {
+        return "Relationships are where life's deepest meaning often lives. Investing in the people you care about is so valuable.";
+      } else if (lowerAnswer.includes('learning') || lowerAnswer.includes('education') || lowerAnswer.includes('skill')) {
+        return "A curious mind is such a gift! Continuous learning keeps life exciting and opens up so many possibilities.";
+      } else if (lowerAnswer.includes('personal') || lowerAnswer.includes('growth') || lowerAnswer.includes('self')) {
+        return "Personal growth is the most important work we can do. It's beautiful that you're committed to becoming your best self.";
+      } else {
+        return "That sounds really meaningful to you. Having clarity on what matters most is such a powerful foundation.";
+      }
+    }
   },
   {
     id: 'focusReason',
     question: "Why does this matter so much to you? Knowing the 'why' helps me support your deeper drive.",
     placeholder: "Share what motivates you...",
     type: 'textarea',
-    responseMessage: () => "I can feel how meaningful this is for you."
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('family') || lowerAnswer.includes('loved ones') || lowerAnswer.includes('children')) {
+        return "Family can be such a powerful motivator. The love we have for those close to us often brings out our best efforts and strongest dedication.";
+      } else if (lowerAnswer.includes('future') || lowerAnswer.includes('tomorrow') || lowerAnswer.includes('legacy')) {
+        return "Building for the future shows such wisdom and foresight. It's beautiful that you're thinking beyond today to create something lasting.";
+      } else if (lowerAnswer.includes('happiness') || lowerAnswer.includes('fulfillment') || lowerAnswer.includes('joy')) {
+        return "The pursuit of genuine happiness and fulfillment is one of life's most worthwhile endeavors. Your self-awareness about what brings you joy is inspiring.";
+      } else {
+        return "I can feel how meaningful this is for you. Your deeper motivation will be what keeps you moving forward when things get challenging.";
+      }
+    }
   },
   {
     id: 'challenges',
     question: "What's holding you back or getting in your way? I coach best when I know what's in your way.",
     placeholder: "Fear, time, resources, habits...",
     type: 'textarea',
-    responseMessage: () => "Thanks for being honest about that."
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('time') || lowerAnswer.includes('busy') || lowerAnswer.includes('schedule')) {
+        return "Time is our most precious resource, and it can feel like there's never enough. Small, consistent steps can create meaningful progress even with a busy schedule.";
+      } else if (lowerAnswer.includes('fear') || lowerAnswer.includes('anxiety') || lowerAnswer.includes('scared')) {
+        return "Fear is such a natural human response, especially when we're pursuing something important. Acknowledging it takes courage, and you're already showing that.";
+      } else if (lowerAnswer.includes('motivation') || lowerAnswer.includes('discipline') || lowerAnswer.includes('procrastination')) {
+        return "Motivation comes and goes, but building systems and habits can carry you forward. You're already taking a positive step by being here.";
+      } else {
+        return "Thanks for being honest about that. Recognizing what's in your way is actually the first step toward finding solutions.";
+      }
+    }
   },
   {
     id: 'coreValue',
     question: "What's one value you really live by? Your values guide everything.",
     placeholder: "Authenticity, kindness, growth...",
     type: 'input',
-    responseMessage: () => "That's a beautiful value to live by."
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('authentic') || lowerAnswer.includes('genuine') || lowerAnswer.includes('honest')) {
+        return "Authenticity is such a beautiful value to live by. In a world that often encourages masks, choosing to be genuine takes real courage.";
+      } else if (lowerAnswer.includes('kind') || lowerAnswer.includes('compassion') || lowerAnswer.includes('love')) {
+        return "Kindness and compassion make the world a better place. Your commitment to treating others with care is truly meaningful.";
+      } else if (lowerAnswer.includes('growth') || lowerAnswer.includes('learning') || lowerAnswer.includes('development')) {
+        return "A commitment to growth means you see life as a continuous journey of becoming. That mindset will take you to incredible places.";
+      } else {
+        return "That's a beautiful value to live by. Your values are like your internal compass, guiding you toward choices that feel right.";
+      }
+    }
   },
   {
     id: 'journalingHabit',
@@ -96,14 +303,43 @@ const steps: OnboardingStep[] = [
     placeholder: "Select frequency",
     type: 'select',
     options: ['Daily', 'Few Times a Week', 'Weekly', 'Monthly', 'When I\'m Stressed', 'Rarely', 'Never'],
-    responseMessage: () => "Perfect — I'll tune into that rhythm."
+    responseMessage: (answer) => {
+      switch(answer) {
+        case 'Daily':
+          return "A daily practice shows incredible commitment to self-reflection! That consistency is going to serve you so well as we work together.";
+        case 'Few Times a Week':
+        case 'Weekly':
+          return "Regular reflection is a wonderful rhythm. It gives you time to process experiences while keeping insights fresh.";
+        case 'Monthly':
+          return "Monthly reflection gives you great perspective on longer patterns and trends. Quality over quantity with your reflection time.";
+        case 'When I\'m Stressed':
+          return "Turning to reflection during challenging times shows great emotional awareness. It's a healthy way to process when you need clarity most.";
+        case 'Rarely':
+        case 'Never':
+          return "Starting a reflection practice can feel new, but don't worry - there's no wrong way to begin. We'll find a rhythm that works naturally for you.";
+        default:
+          return "Perfect — I'll tune into that rhythm.";
+      }
+    }
   },
   {
     id: 'currentMood',
     question: "How are you feeling right now? A quick vibe check helps me tune in. (optional)",
     placeholder: "Excited, overwhelmed, hopeful...",
     type: 'input',
-    responseMessage: () => "Thanks for letting me know where you're at."
+    responseMessage: (answer, responses) => {
+      const lowerAnswer = answer.toLowerCase();
+      const name = responses?.name || 'friend';
+      if (lowerAnswer.includes('excited') || lowerAnswer.includes('energized') || lowerAnswer.includes('motivated')) {
+        return `I can feel your energy, ${name}! That excitement is going to fuel some incredible growth and discoveries ahead.`;
+      } else if (lowerAnswer.includes('nervous') || lowerAnswer.includes('anxious') || lowerAnswer.includes('overwhelmed')) {
+        return `It's completely natural to feel that way about starting something new, ${name}. Those feelings often mean you're about to do something meaningful and brave.`;
+      } else if (lowerAnswer.includes('hopeful') || lowerAnswer.includes('optimistic') || lowerAnswer.includes('positive')) {
+        return `Hope is such a beautiful energy to carry forward, ${name}. That optimism will be a guiding light as you explore and grow.`;
+      } else {
+        return `Thanks for letting me know where you're at, ${name}. Whatever you're experiencing right now is valid, and I'm honored to be part of your journey.`;
+      }
+    }
   }
 ];
 
@@ -136,6 +372,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [isResponseTyping, setIsResponseTyping] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
   const [introComplete, setIntroComplete] = useState(false);
+  const [recommendations, setRecommendations] = useState<string[]>([]);
   const { toast } = useToast();
 
   const progress = ((currentStep + 1) / steps.length) * 100;
@@ -163,6 +400,14 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     setIsTypingComplete(false);
     setCurrentAnswer('');
     
+    // Generate recommendations if needed
+    if (step.showRecommendations) {
+      const recs = generateFocusRecommendations(responses);
+      setRecommendations(recs);
+    } else {
+      setRecommendations([]);
+    }
+    
     const text = step.question;
     let index = 0;
     
@@ -177,7 +422,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }, 33); // Adjust typing speed here (slowed down by 10%)
     
     return () => clearInterval(typeInterval);
-  }, [currentStep, introComplete]);
+  }, [currentStep, introComplete, responses]);
 
   const handleNext = async () => {
     if (!currentAnswer.trim() && currentStep !== steps.length - 1) return;
@@ -194,7 +439,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     setIsResponseTyping(true);
     setResponseText('');
     
-    const responseMessage = step.responseMessage(currentAnswer);
+    const responseMessage = step.responseMessage(currentAnswer, newResponses);
     let index = 0;
     
     const responseInterval = setInterval(() => {
@@ -452,6 +697,29 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                       className="space-y-6"
                     >
                       {renderInput()}
+
+                      {/* Recommendation pills */}
+                      {step.showRecommendations && recommendations.length > 0 && !currentAnswer && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.3 }}
+                          className="space-y-3"
+                        >
+                          <p className="text-sm text-muted-foreground text-center">Or try one of these:</p>
+                          <div className="flex flex-wrap gap-2 justify-center">
+                            {recommendations.map((rec, index) => (
+                              <button
+                                key={index}
+                                onClick={() => setCurrentAnswer(rec)}
+                                className="px-4 py-2 bg-card border border-border rounded-full text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                              >
+                                {rec}
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
 
                       {/* Next button */}
                       <div className="flex justify-center pt-6">
