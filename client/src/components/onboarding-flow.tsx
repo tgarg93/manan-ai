@@ -151,33 +151,41 @@ function generateReasonRecommendations(responses: OnboardingData): string[] {
   
   if (focus.includes('career') || focus.includes('work')) {
     recommendations.push('Financial security for my family');
-    recommendations.push('Personal fulfillment and growth');
+    recommendations.push('Professional recognition and respect');
     recommendations.push('Making a meaningful impact');
-  } else if (focus.includes('health') || focus.includes('fitness')) {
+    recommendations.push('Personal fulfillment through achievement');
+    recommendations.push('Building a better future');
+  } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
     recommendations.push('Being present for loved ones');
     recommendations.push('Feeling confident in my body');
     recommendations.push('Setting a good example');
-  } else if (focus.includes('relationship') || focus.includes('family')) {
+    recommendations.push('Living a long, vibrant life');
+    recommendations.push('Having energy for what matters');
+  } else if (focus.includes('relationship') || focus.includes('family') || focus.includes('love')) {
     recommendations.push('Creating lasting memories');
     recommendations.push('Building deeper connections');
     recommendations.push('Being the partner/parent I want to be');
+    recommendations.push('Sharing life with someone special');
+    recommendations.push('Growing together through challenges');
+  } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
+    recommendations.push('Becoming the best version of myself');
+    recommendations.push('Staying curious and engaged');
+    recommendations.push('Opening new opportunities');
+    recommendations.push('Personal satisfaction from progress');
+    recommendations.push('Keeping my mind sharp');
+  } else if (focus.includes('creative') || focus.includes('art') || focus.includes('expression')) {
+    recommendations.push('Expressing my authentic self');
+    recommendations.push('Bringing beauty into the world');
+    recommendations.push('Processing emotions creatively');
+    recommendations.push('Connecting with others through art');
+    recommendations.push('Leaving something meaningful behind');
   } else {
     recommendations.push('Living authentically');
-    recommendations.push('Creating a better future');
-    recommendations.push('Personal happiness');
+    recommendations.push('Creating positive change');
+    recommendations.push('Personal happiness and peace');
+    recommendations.push('Making a difference');
+    recommendations.push('Proving I can overcome challenges');
   }
-  
-  // Add more universal options
-  const universal = [
-    'Proving to myself I can do it',
-    'Leaving a positive legacy'
-  ];
-  
-  universal.forEach(option => {
-    if (recommendations.length < 5 && !recommendations.includes(option)) {
-      recommendations.push(option);
-    }
-  });
   
   return recommendations.slice(0, 5);
 }
@@ -189,38 +197,59 @@ function generateChallengesRecommendations(responses: OnboardingData): string[] 
   
   const recommendations = [];
   
-  // Context-based suggestions
+  // Focus-specific challenges (most relevant first)
   if (focus.includes('career') || focus.includes('work')) {
-    recommendations.push('Work-life balance');
+    recommendations.push('Work-life balance struggles');
     recommendations.push('Imposter syndrome');
-  } else if (focus.includes('health') || focus.includes('fitness')) {
+    recommendations.push('Office politics and competition');
+    recommendations.push('Skill gaps or learning curve');
+    recommendations.push('Job market uncertainty');
+  } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
     recommendations.push('Finding time to exercise');
     recommendations.push('Staying motivated consistently');
-  } else if (focus.includes('relationship')) {
+    recommendations.push('Unhealthy habits to break');
+    recommendations.push('Physical limitations or injuries');
+    recommendations.push('Social pressure around food/body');
+  } else if (focus.includes('relationship') || focus.includes('family') || focus.includes('love')) {
     recommendations.push('Communication difficulties');
     recommendations.push('Making time for connection');
-  }
-  
-  // Age-based challenges
-  if (age >= 18 && age <= 25) {
-    recommendations.push('Financial constraints');
-    recommendations.push('Figuring out my path');
-  } else if (age >= 26 && age <= 35) {
-    recommendations.push('Too many competing priorities');
-    recommendations.push('Career pressure');
-  } else if (age > 35) {
-    recommendations.push('Energy levels');
-    recommendations.push('Family obligations');
-  }
-  
-  // Universal challenges
-  const universal = ['Procrastination', 'Self-doubt', 'Time management', 'Lack of motivation', 'Fear of failure'];
-  
-  universal.forEach(option => {
-    if (recommendations.length < 5 && !recommendations.includes(option)) {
-      recommendations.push(option);
+    recommendations.push('Balancing independence and togetherness');
+    recommendations.push('Past relationship baggage');
+    recommendations.push('Different life goals or values');
+  } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
+    recommendations.push('Information overwhelm');
+    recommendations.push('Lack of structured learning time');
+    recommendations.push('Self-discipline challenges');
+    recommendations.push('Applying knowledge practically');
+    recommendations.push('Choosing what to focus on');
+  } else {
+    // Age-based challenges when focus is unclear
+    if (age >= 18 && age <= 25) {
+      recommendations.push('Financial constraints');
+      recommendations.push('Figuring out my direction');
+      recommendations.push('Social pressures and expectations');
+      recommendations.push('Building confidence');
+      recommendations.push('Fear of making wrong choices');
+    } else if (age >= 26 && age <= 35) {
+      recommendations.push('Too many competing priorities');
+      recommendations.push('Career vs personal life balance');
+      recommendations.push('Financial responsibilities growing');
+      recommendations.push('Comparison with peers');
+      recommendations.push('Time management struggles');
+    } else if (age > 35) {
+      recommendations.push('Energy levels declining');
+      recommendations.push('Family and work obligations');
+      recommendations.push('Feeling stuck in routines');
+      recommendations.push('Health concerns emerging');
+      recommendations.push('Questioning life choices');
+    } else {
+      recommendations.push('Procrastination');
+      recommendations.push('Self-doubt');
+      recommendations.push('Time management');
+      recommendations.push('Lack of motivation');
+      recommendations.push('Fear of failure');
     }
-  });
+  }
   
   return recommendations.slice(0, 5);
 }
@@ -230,29 +259,51 @@ function generateValuesRecommendations(responses: OnboardingData): string[] {
   const relationship = responses.relationship?.toLowerCase() || '';
   const recommendations = [];
   
-  // Context-based values
-  if (focus.includes('family') || relationship.includes('married')) {
-    recommendations.push('Family');
+  // Context-based values (prioritize based on their responses)
+  if (focus.includes('family') || relationship.includes('married') || relationship.includes('relationship')) {
     recommendations.push('Love');
-  } else if (focus.includes('career') || focus.includes('work')) {
+    recommendations.push('Family');
+    recommendations.push('Loyalty');
+    recommendations.push('Connection');
+    recommendations.push('Commitment');
+  } else if (focus.includes('career') || focus.includes('work') || focus.includes('professional')) {
     recommendations.push('Excellence');
-    recommendations.push('Impact');
-  } else if (focus.includes('health') || focus.includes('personal')) {
+    recommendations.push('Achievement');
+    recommendations.push('Integrity');
+    recommendations.push('Innovation');
+    recommendations.push('Leadership');
+  } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
     recommendations.push('Self-care');
+    recommendations.push('Discipline');
+    recommendations.push('Vitality');
+    recommendations.push('Balance');
+    recommendations.push('Mindfulness');
+  } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
     recommendations.push('Growth');
+    recommendations.push('Curiosity');
+    recommendations.push('Wisdom');
+    recommendations.push('Learning');
+    recommendations.push('Progress');
+  } else if (focus.includes('creative') || focus.includes('art') || focus.includes('expression')) {
+    recommendations.push('Creativity');
+    recommendations.push('Beauty');
+    recommendations.push('Expression');
+    recommendations.push('Inspiration');
+    recommendations.push('Authenticity');
+  } else if (relationship.includes('single')) {
+    recommendations.push('Independence');
+    recommendations.push('Self-discovery');
+    recommendations.push('Freedom');
+    recommendations.push('Adventure');
+    recommendations.push('Authenticity');
+  } else {
+    // Default universal values
+    recommendations.push('Authenticity');
+    recommendations.push('Kindness');
+    recommendations.push('Growth');
+    recommendations.push('Peace');
+    recommendations.push('Justice');
   }
-  
-  // Universal core values
-  const universal = [
-    'Authenticity', 'Kindness', 'Freedom', 'Creativity', 'Adventure',
-    'Peace', 'Justice', 'Integrity', 'Connection', 'Learning'
-  ];
-  
-  universal.forEach(option => {
-    if (recommendations.length < 5 && !recommendations.includes(option)) {
-      recommendations.push(option);
-    }
-  });
   
   return recommendations.slice(0, 5);
 }
@@ -260,37 +311,57 @@ function generateValuesRecommendations(responses: OnboardingData): string[] {
 function generateMoodRecommendations(responses: OnboardingData): string[] {
   const challenges = responses.challenges?.toLowerCase() || '';
   const focus = responses.currentFocus?.toLowerCase() || '';
+  const focusReason = responses.focusReason?.toLowerCase() || '';
   const recommendations = [];
   
-  // Based on their challenges
-  if (challenges.includes('stress') || challenges.includes('overwhelm')) {
+  // Based on their challenges (most specific first)
+  if (challenges.includes('stress') || challenges.includes('overwhelm') || challenges.includes('pressure')) {
     recommendations.push('Overwhelmed but hopeful');
-    recommendations.push('Stressed but determined');
-  } else if (challenges.includes('motivation') || challenges.includes('procrastination')) {
+    recommendations.push('Stressed but committed');
+    recommendations.push('Tired but determined');
+    recommendations.push('Anxious but ready');
+    recommendations.push('Busy but purposeful');
+  } else if (challenges.includes('motivation') || challenges.includes('procrastination') || challenges.includes('discipline')) {
     recommendations.push('Motivated to change');
     recommendations.push('Ready for action');
-  } else if (challenges.includes('fear') || challenges.includes('doubt')) {
+    recommendations.push('Energized to start');
+    recommendations.push('Determined to improve');
+    recommendations.push('Focused on progress');
+  } else if (challenges.includes('fear') || challenges.includes('doubt') || challenges.includes('confidence')) {
     recommendations.push('Nervous but excited');
     recommendations.push('Cautiously optimistic');
-  }
-  
-  // Based on their focus
-  if (focus.includes('growth') || focus.includes('learning')) {
-    recommendations.push('Curious and eager');
-    recommendations.push('Reflective');
-  }
-  
-  // Universal moods
-  const universal = [
-    'Hopeful', 'Excited', 'Calm', 'Energized', 'Thoughtful',
-    'Grateful', 'Inspired', 'Focused', 'Peaceful'
-  ];
-  
-  universal.forEach(option => {
-    if (recommendations.length < 5 && !recommendations.includes(option)) {
-      recommendations.push(option);
+    recommendations.push('Uncertain but curious');
+    recommendations.push('Vulnerable but brave');
+    recommendations.push('Hesitant but hopeful');
+  } else if (challenges.includes('time') || challenges.includes('balance') || challenges.includes('priorities')) {
+    recommendations.push('Busy but focused');
+    recommendations.push('Stretched but intentional');
+    recommendations.push('Pulled in many directions');
+    recommendations.push('Juggling but committed');
+    recommendations.push('Time-pressed but optimistic');
+  } else {
+    // Based on their focus and motivation
+    if (focusReason.includes('family') || focusReason.includes('love')) {
+      recommendations.push('Grateful and motivated');
+      recommendations.push('Loving and determined');
+      recommendations.push('Protective and focused');
+      recommendations.push('Caring and committed');
+      recommendations.push('Devoted and hopeful');
+    } else if (focusReason.includes('future') || focusReason.includes('legacy')) {
+      recommendations.push('Visionary and excited');
+      recommendations.push('Forward-thinking');
+      recommendations.push('Ambitious and hopeful');
+      recommendations.push('Future-focused');
+      recommendations.push('Legacy-minded');
+    } else {
+      // Universal positive moods
+      recommendations.push('Hopeful and ready');
+      recommendations.push('Excited for change');
+      recommendations.push('Peaceful but energized');
+      recommendations.push('Grateful and motivated');
+      recommendations.push('Inspired to grow');
     }
-  });
+  }
   
   return recommendations.slice(0, 5);
 }
@@ -582,7 +653,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     
     const typeInterval = setInterval(() => {
       if (index < text.length) {
-        setDisplayedText(text.substring(0, index + 1));
+        setDisplayedText(prev => text.substring(0, index + 1));
         index++;
       } else {
         setIsTypingComplete(true);
