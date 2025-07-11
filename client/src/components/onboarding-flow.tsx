@@ -41,10 +41,10 @@ const steps: OnboardingStep[] = [
   },
   {
     id: 'pronouns',
-    question: "What are your pronouns, so I can refer to you respectfully?",
-    placeholder: "Select your pronouns",
+    question: "What's your sex, so I can understand you better?",
+    placeholder: "Select your sex",
     type: 'select',
-    options: ['they/them', 'she/her', 'he/him', 'other'],
+    options: ['Male', 'Female', 'Non-binary', 'Prefer not to say'],
     responseMessage: () => "Got it — I'll keep that in mind."
   },
   {
@@ -59,7 +59,7 @@ const steps: OnboardingStep[] = [
     question: "What's your relationship status? Relationships shape your world.",
     placeholder: "Select relationship status",
     type: 'select',
-    options: ['Single', 'In a relationship', 'Married', 'It\'s complicated', 'Prefer not to say'],
+    options: ['Single', 'In a Relationship', 'Married', 'It\'s Complicated', 'Prefer Not to Say'],
     responseMessage: () => "Relationships are such an important part of life."
   },
   {
@@ -95,7 +95,7 @@ const steps: OnboardingStep[] = [
     question: "How often do you usually reflect or journal? Let me match your reflection rhythm.",
     placeholder: "Select frequency",
     type: 'select',
-    options: ['Daily', 'Few times a week', 'Weekly', 'Monthly', 'When I\'m stressed', 'Rarely', 'Never'],
+    options: ['Daily', 'Few Times a Week', 'Weekly', 'Monthly', 'When I\'m Stressed', 'Rarely', 'Never'],
     responseMessage: () => "Perfect — I'll tune into that rhythm."
   },
   {
@@ -132,6 +132,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [isSaving, setIsSaving] = useState(false);
   const [displayedText, setDisplayedText] = useState('');
   const [isTypingComplete, setIsTypingComplete] = useState(false);
+  const [responseText, setResponseText] = useState('');
+  const [isResponseTyping, setIsResponseTyping] = useState(false);
   const { toast } = useToast();
 
   const progress = ((currentStep + 1) / steps.length) * 100;
@@ -171,43 +173,58 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     };
     setResponses(newResponses);
 
-    // Show response message
+    // Show response message with typing animation
     setShowResponse(true);
-
-    // Wait for animation, then proceed
-    setTimeout(async () => {
-      setShowResponse(false);
-      
-      if (currentStep === steps.length - 1) {
-        // Final step - complete onboarding
-        localStorage.setItem('onboardingData', JSON.stringify(newResponses));
-        
-        if (saveToServer) {
-          setIsSaving(true);
-          try {
-            await apiRequest("POST", "/api/onboarding", newResponses);
-            toast({
-              title: "Onboarding completed!",
-              description: "Your personal profile has been saved.",
-            });
-          } catch (error) {
-            console.error("Failed to save onboarding data:", error);
-            toast({
-              title: "Saved locally",
-              description: "Onboarding data saved locally. Server sync will retry later.",
-              variant: "destructive",
-            });
-          } finally {
-            setIsSaving(false);
-          }
-        }
-        
-        onComplete(newResponses);
+    setIsResponseTyping(true);
+    setResponseText('');
+    
+    const responseMessage = step.responseMessage(currentAnswer);
+    let index = 0;
+    
+    const responseInterval = setInterval(() => {
+      if (index < responseMessage.length) {
+        setResponseText(responseMessage.substring(0, index + 1));
+        index++;
       } else {
-        // Move to next step
-        setCurrentStep(currentStep + 1);
+        setIsResponseTyping(false);
+        clearInterval(responseInterval);
+        
+        // Wait a bit longer after response completes, then proceed
+        setTimeout(async () => {
+          setShowResponse(false);
+          
+          if (currentStep === steps.length - 1) {
+            // Final step - complete onboarding
+            localStorage.setItem('onboardingData', JSON.stringify(newResponses));
+            
+            if (saveToServer) {
+              setIsSaving(true);
+              try {
+                await apiRequest("POST", "/api/onboarding", newResponses);
+                toast({
+                  title: "Onboarding completed!",
+                  description: "Your personal profile has been saved.",
+                });
+              } catch (error) {
+                console.error("Failed to save onboarding data:", error);
+                toast({
+                  title: "Saved locally",
+                  description: "Onboarding data saved locally. Server sync will retry later.",
+                  variant: "destructive",
+                });
+              } finally {
+                setIsSaving(false);
+              }
+            }
+            
+            onComplete(newResponses);
+          } else {
+            // Move to next step
+            setCurrentStep(currentStep + 1);
+          }
+        }, 1500);
       }
-    }, 2000);
+    }, 40);
   };
 
   const handleBack = () => {
@@ -225,7 +242,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       case 'select':
         return (
           <Select value={currentAnswer} onValueChange={setCurrentAnswer}>
-            <SelectTrigger className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/60">
+            <SelectTrigger className="w-full bg-background border-border text-foreground">
               <SelectValue placeholder={step.placeholder} />
             </SelectTrigger>
             <SelectContent>
@@ -244,7 +261,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             type="date"
             value={currentAnswer}
             onChange={(e) => setCurrentAnswer(e.target.value)}
-            className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/60"
+            className="w-full bg-background border-border text-foreground"
             autoFocus
           />
         );
@@ -255,7 +272,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             value={currentAnswer}
             onChange={(e) => setCurrentAnswer(e.target.value)}
             placeholder={step.placeholder}
-            className="w-full min-h-[100px] resize-none bg-white/10 border-white/20 text-white placeholder:text-white/60"
+            className="w-full min-h-[100px] resize-none bg-background border-border text-foreground placeholder:text-muted-foreground"
             autoFocus
           />
         );
@@ -266,7 +283,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             value={currentAnswer}
             onChange={(e) => setCurrentAnswer(e.target.value)}
             placeholder={step.placeholder}
-            className="w-full bg-white/10 border-white/20 text-white placeholder:text-white/60"
+            className="w-full bg-background border-border text-foreground placeholder:text-muted-foreground"
             autoFocus
             onKeyDown={(e) => {
               if (e.key === 'Enter' && currentAnswer.trim()) {
@@ -286,25 +303,25 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
   if (currentStep >= steps.length) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           className="text-center max-w-lg"
         >
           <div className="mb-8">
-            <Sparkles className="h-16 w-16 text-yellow-400 mx-auto mb-6" />
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <Sparkles className="h-16 w-16 text-purple-500 mx-auto mb-6" />
+            <h1 className="text-4xl font-bold text-foreground mb-4">
               Thanks, {responses.name}!
             </h1>
-            <p className="text-xl text-white/80 mb-8">
+            <p className="text-xl text-muted-foreground mb-8">
               Your personal knowledge graph is now taking shape. Let's begin your mindful journey.
             </p>
           </div>
           <Button 
             onClick={() => onComplete(responses)} 
             size="lg"
-            className="px-8 py-4 text-lg bg-white text-purple-900 hover:bg-white/90"
+            className="px-8 py-4 text-lg"
             disabled={isSaving}
           >
             {isSaving ? (
@@ -322,25 +339,28 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex flex-col">
-      {/* Header with progress and skip */}
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header with back button and progress */}
       <div className="flex items-center justify-between p-6">
-        <div className="text-3xl font-light text-white">मनन</div>
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={handleSkip}
-          className="text-white/60 hover:text-white hover:bg-white/10"
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleBack}
+          disabled={currentStep === 0}
+          className="text-muted-foreground hover:text-foreground"
         >
-          Skip
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back
         </Button>
+        <div className="text-3xl font-light text-foreground">मनन</div>
+        <div className="w-16" /> {/* Spacer for balance */}
       </div>
 
       {/* Progress bar */}
       <div className="px-6 mb-8">
         <Progress 
           value={progress} 
-          className="h-1 bg-white/20" 
+          className="h-1" 
         />
       </div>
 
@@ -359,7 +379,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               >
                 {/* Question with typing animation */}
                 <div className="text-center mb-12">
-                  <h1 className="text-3xl md:text-4xl font-light text-white leading-relaxed min-h-[120px] flex items-center justify-center">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed min-h-[120px] flex items-center justify-center text-center">
                     {displayedText}
                     {!isTypingComplete && (
                       <motion.span
@@ -382,21 +402,12 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                 >
                   {renderInput()}
 
-                  {/* Navigation buttons */}
-                  <div className="flex justify-center gap-4 pt-6">
-                    <Button
-                      variant="outline"
-                      onClick={handleBack}
-                      disabled={currentStep === 0}
-                      className="px-6 bg-white/10 border-white/30 text-white hover:bg-white/20"
-                    >
-                      <ArrowLeft className="h-4 w-4 mr-2" />
-                      Back
-                    </Button>
+                  {/* Next button */}
+                  <div className="flex justify-center pt-6">
                     <Button
                       onClick={handleNext}
                       disabled={!currentAnswer.trim() && currentStep !== steps.length - 1}
-                      className="px-6 bg-white text-purple-900 hover:bg-white/90"
+                      className="px-8"
                     >
                       {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
                       <ArrowRight className="h-4 w-4 ml-2" />
@@ -407,16 +418,26 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             ) : (
               <motion.div
                 key={`response-${currentStep}`}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
                 className="text-center py-16"
               >
-                <Heart className="h-12 w-12 text-pink-400 mx-auto mb-6" />
-                <p className="text-2xl text-white font-light">
-                  {step.responseMessage(currentAnswer)}
-                </p>
+                <div className="text-center mb-12">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed min-h-[120px] flex items-center justify-center text-center">
+                    {responseText}
+                    {isResponseTyping && (
+                      <motion.span
+                        animate={{ opacity: [0, 1, 0] }}
+                        transition={{ duration: 1, repeat: Infinity }}
+                        className="ml-1"
+                      >
+                        |
+                      </motion.span>
+                    )}
+                  </h1>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
