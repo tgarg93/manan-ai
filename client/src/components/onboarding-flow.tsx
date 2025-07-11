@@ -158,7 +158,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         setIsTypingComplete(true);
         clearInterval(typeInterval);
       }
-    }, 30); // Adjust typing speed here
+    }, 33); // Adjust typing speed here (slowed down by 10%)
     
     return () => clearInterval(typeInterval);
   }, [currentStep]);
@@ -379,7 +379,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               >
                 {/* Question with typing animation */}
                 <div className="text-center mb-12">
-                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed min-h-[120px] flex items-center justify-center text-center">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed h-[120px] flex items-center justify-center text-center">
                     {displayedText}
                     {!isTypingComplete && (
                       <motion.span
@@ -395,8 +395,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
                 {/* Input field */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: isTypingComplete ? 1 : 0, y: isTypingComplete ? 0 : 20 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: isTypingComplete ? 1 : 0 }}
                   transition={{ duration: 0.3, delay: 0.2 }}
                   className="space-y-6"
                 >
@@ -425,7 +425,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                 className="text-center py-16"
               >
                 <div className="text-center mb-12">
-                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed min-h-[120px] flex items-center justify-center text-center">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed h-[120px] flex items-center justify-center text-center">
                     {responseText}
                     {isResponseTyping && (
                       <motion.span
