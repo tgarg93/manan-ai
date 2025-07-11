@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import KnowledgeGraphBuilder from "@/components/knowledge-graph-builder";
 
 // Helper functions
 function getZodiacSign(birthday: string): string {
@@ -591,141 +592,141 @@ function generateMoodRecommendations(responses: OnboardingData): string[] {
   const hasPartner = relationship.includes('married') || relationship.includes('relationship');
   const isSingle = relationship.includes('single');
   
-  // Enhanced mood suggestions based on full user context
+  // Enhanced mood suggestions with emojis based on full user context
   if (challenges.includes('stress') || challenges.includes('overwhelm') || challenges.includes('pressure')) {
     if (hasPartner) {
-      recommendations.push('Overwhelmed but supported');
-      recommendations.push('Stressed but not alone');
+      recommendations.push('😰 Overwhelmed but supported');
+      recommendations.push('😓 Stressed but not alone');
     } else {
-      recommendations.push('Overwhelmed but resilient');
-      recommendations.push('Stressed but self-reliant');
+      recommendations.push('😤 Overwhelmed but resilient');
+      recommendations.push('😣 Stressed but self-reliant');
     }
     
     if (focusReason.includes('family') || focusReason.includes('love')) {
-      recommendations.push('Tired but motivated by love');
+      recommendations.push('😴 Tired but motivated by love');
     } else {
-      recommendations.push('Tired but purposeful');
+      recommendations.push('😤 Tired but purposeful');
     }
-    recommendations.push('Anxious but taking action');
-    recommendations.push('Busy but making progress');
+    recommendations.push('😰 Anxious but taking action');
+    recommendations.push('🏃‍♀️ Busy but making progress');
     
   } else if (challenges.includes('motivation') || challenges.includes('procrastination') || challenges.includes('discipline')) {
     if (age >= 18 && age <= 30) {
-      recommendations.push('Ready to prove myself');
-      recommendations.push('Eager to build momentum');
+      recommendations.push('💪 Ready to prove myself');
+      recommendations.push('🚀 Eager to build momentum');
     } else {
-      recommendations.push('Determined to break patterns');
-      recommendations.push('Committed to lasting change');
+      recommendations.push('🔥 Determined to break patterns');
+      recommendations.push('⚡ Committed to lasting change');
     }
     
     if (coreValue.includes('growth') || coreValue.includes('learning')) {
-      recommendations.push('Excited for personal evolution');
+      recommendations.push('🌱 Excited for personal evolution');
     } else {
-      recommendations.push('Energized to take action');
+      recommendations.push('⚡ Energized to take action');
     }
-    recommendations.push('Focused on progress over perfection');
-    recommendations.push('Motivated by future possibilities');
+    recommendations.push('🎯 Focused on progress over perfection');
+    recommendations.push('✨ Motivated by future possibilities');
     
   } else if (challenges.includes('fear') || challenges.includes('doubt') || challenges.includes('confidence')) {
     if (hasPartner) {
-      recommendations.push('Nervous but supported');
-      recommendations.push('Uncertain but loved');
+      recommendations.push('😅 Nervous but supported');
+      recommendations.push('🤔 Uncertain but loved');
     } else {
-      recommendations.push('Nervous but brave');
-      recommendations.push('Uncertain but courageously moving forward');
+      recommendations.push('😬 Nervous but brave');
+      recommendations.push('🤷‍♀️ Uncertain but courageously moving forward');
     }
     
     if (focusReason.includes('prove') || focusReason.includes('show')) {
-      recommendations.push('Doubtful but determined to succeed');
+      recommendations.push('😟 Doubtful but determined to succeed');
     } else {
-      recommendations.push('Hesitant but hopeful');
+      recommendations.push('🤞 Hesitant but hopeful');
     }
-    recommendations.push('Vulnerable but growing stronger');
-    recommendations.push('Scared but taking steps anyway');
+    recommendations.push('💝 Vulnerable but growing stronger');
+    recommendations.push('😨 Scared but taking steps anyway');
     
   } else if (challenges.includes('time') || challenges.includes('balance') || challenges.includes('priorities')) {
     if (hasPartner) {
-      recommendations.push('Busy but grateful for partnership');
-      recommendations.push('Juggling but working as a team');
+      recommendations.push('🏃‍♀️ Busy but grateful for partnership');
+      recommendations.push('🤹‍♀️ Juggling but working as a team');
     } else {
-      recommendations.push('Busy but independent');
-      recommendations.push('Stretched but capable');
+      recommendations.push('🏃‍♀️ Busy but independent');
+      recommendations.push('🤸‍♀️ Stretched but capable');
     }
     
     if (age >= 30) {
-      recommendations.push('Time-pressed but experienced');
+      recommendations.push('⏰ Time-pressed but experienced');
     } else {
-      recommendations.push('Rushed but energetic');
+      recommendations.push('🏃‍♂️ Rushed but energetic');
     }
-    recommendations.push('Pulled in directions but staying centered');
-    recommendations.push('Overwhelmed but prioritizing well');
+    recommendations.push('🎭 Pulled in directions but staying centered');
+    recommendations.push('😵‍💫 Overwhelmed but prioritizing well');
     
   } else {
     // Mood based on focus, values, and life context
     if (focusReason.includes('family') || focusReason.includes('love')) {
       if (hasPartner) {
-        recommendations.push('Grateful for our partnership');
-        recommendations.push('Loving and deeply connected');
-        recommendations.push('Protective and nurturing');
+        recommendations.push('🙏 Grateful for our partnership');
+        recommendations.push('❤️ Loving and deeply connected');
+        recommendations.push('🛡️ Protective and nurturing');
       } else {
-        recommendations.push('Hopeful about finding love');
-        recommendations.push('Open to deep connection');
-        recommendations.push('Caring and ready to share life');
+        recommendations.push('💕 Hopeful about finding love');
+        recommendations.push('🤗 Open to deep connection');
+        recommendations.push('💖 Caring and ready to share life');
       }
-      recommendations.push('Devoted and purposeful');
-      recommendations.push('Warm and emotionally fulfilled');
+      recommendations.push('🙏 Devoted and purposeful');
+      recommendations.push('☀️ Warm and emotionally fulfilled');
       
     } else if (focusReason.includes('future') || focusReason.includes('legacy') || focusReason.includes('impact')) {
       if (age >= 18 && age <= 30) {
-        recommendations.push('Ambitious and full of potential');
-        recommendations.push('Visionary about my future');
+        recommendations.push('🚀 Ambitious and full of potential');
+        recommendations.push('🔮 Visionary about my future');
       } else if (age >= 31 && age <= 50) {
-        recommendations.push('Focused on meaningful impact');
-        recommendations.push('Driven by purpose and legacy');
+        recommendations.push('🎯 Focused on meaningful impact');
+        recommendations.push('🏆 Driven by purpose and legacy');
       } else {
-        recommendations.push('Wise and legacy-minded');
-        recommendations.push('Reflective about contributions');
+        recommendations.push('🧠 Wise and legacy-minded');
+        recommendations.push('🤔 Reflective about contributions');
       }
-      recommendations.push('Forward-thinking and inspired');
-      recommendations.push('Excited about possibilities ahead');
-      recommendations.push('Determined to make a difference');
+      recommendations.push('💡 Forward-thinking and inspired');
+      recommendations.push('✨ Excited about possibilities ahead');
+      recommendations.push('🌟 Determined to make a difference');
       
     } else if (focus.includes('health') || focus.includes('fitness')) {
-      recommendations.push('Energized and vitally alive');
-      recommendations.push('Strong and confident in my body');
+      recommendations.push('⚡ Energized and vitally alive');
+      recommendations.push('💪 Strong and confident in my body');
       if (age >= 35) {
-        recommendations.push('Grateful for my health');
-        recommendations.push('Mindful about aging gracefully');
+        recommendations.push('🙏 Grateful for my health');
+        recommendations.push('🧘‍♀️ Mindful about aging gracefully');
       } else {
-        recommendations.push('Powerful and physically capable');
-        recommendations.push('Excited about physical challenges');
+        recommendations.push('🔥 Powerful and physically capable');
+        recommendations.push('🏃‍♀️ Excited about physical challenges');
       }
-      recommendations.push('Balanced and centered');
+      recommendations.push('⚖️ Balanced and centered');
       
     } else {
       // Default positive moods based on relationship and age
       if (hasPartner) {
-        recommendations.push('Grateful and supported');
-        recommendations.push('Loved and confident');
-        recommendations.push('Peaceful in my relationship');
+        recommendations.push('🙏 Grateful and supported');
+        recommendations.push('❤️ Loved and confident');
+        recommendations.push('😌 Peaceful in my relationship');
       } else if (isSingle) {
-        recommendations.push('Independent and self-assured');
-        recommendations.push('Free and exploring possibilities');
-        recommendations.push('Content with my own company');
+        recommendations.push('💪 Independent and self-assured');
+        recommendations.push('🆓 Free and exploring possibilities');
+        recommendations.push('😌 Content with my own company');
       } else {
-        recommendations.push('Hopeful about the future');
-        recommendations.push('Optimistic and open');
-        recommendations.push('Peaceful and centered');
+        recommendations.push('🌈 Hopeful about the future');
+        recommendations.push('😊 Optimistic and open');
+        recommendations.push('🧘‍♀️ Peaceful and centered');
       }
       
       if (age >= 18 && age <= 30) {
-        recommendations.push('Excited about life ahead');
+        recommendations.push('🎉 Excited about life ahead');
       } else if (age >= 31 && age <= 50) {
-        recommendations.push('Confident in my capabilities');
+        recommendations.push('💪 Confident in my capabilities');
       } else {
-        recommendations.push('Wise and at peace');
+        recommendations.push('🧘‍♀️ Wise and at peace');
       }
-      recommendations.push('Grateful for this moment');
+      recommendations.push('🙏 Grateful for this moment');
     }
   }
   
@@ -748,11 +749,13 @@ interface OnboardingData {
 interface OnboardingStep {
   id: keyof OnboardingData;
   question: string;
+  subtitle?: string;
   placeholder: string;
   type: 'input' | 'textarea' | 'select' | 'date';
   options?: string[];
   responseMessage: (answer: string, responses?: OnboardingData) => string;
   showRecommendations?: boolean;
+  canSkip?: boolean;
 }
 
 const steps: OnboardingStep[] = [
@@ -817,6 +820,7 @@ const steps: OnboardingStep[] = [
     placeholder: "Career growth, health, relationships, learning...",
     type: 'textarea',
     showRecommendations: true,
+    canSkip: true,
     responseMessage: (answer, responses) => {
       const lowerAnswer = answer.toLowerCase();
       if (lowerAnswer.includes('career') || lowerAnswer.includes('work') || lowerAnswer.includes('job')) {
@@ -874,7 +878,8 @@ const steps: OnboardingStep[] = [
   },
   {
     id: 'coreValue',
-    question: "What values guide your decisions? (You can share multiple)",
+    question: "What values guide your decisions?",
+    subtitle: "Select multiple",
     placeholder: "Authenticity, kindness, growth...",
     type: 'textarea',
     showRecommendations: true,
@@ -918,7 +923,7 @@ const steps: OnboardingStep[] = [
   },
   {
     id: 'currentMood',
-    question: "How are you feeling right now? A quick vibe check helps me tune in. (optional)",
+    question: "How are you feeling right now? A quick vibe check helps me tune in.",
     placeholder: "Excited, overwhelmed, hopeful...",
     type: 'input',
     showRecommendations: true,
@@ -968,6 +973,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [showIntro, setShowIntro] = useState(true);
   const [introComplete, setIntroComplete] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
+  const [showKnowledgeBuilder, setShowKnowledgeBuilder] = useState(false);
   const { toast } = useToast();
 
   const progress = ((currentStep + 1) / steps.length) * 100;
@@ -1084,7 +1090,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               }
             }
             
-            onComplete(newResponses);
+            // Show knowledge graph builder instead of immediate completion
+            setShowKnowledgeBuilder(true);
           } else {
             // Move to next step
             setCurrentStep(currentStep + 1);
@@ -1168,6 +1175,16 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }
   };
 
+  // Show knowledge graph builder if triggered
+  if (showKnowledgeBuilder) {
+    return (
+      <KnowledgeGraphBuilder 
+        userData={responses}
+        onComplete={() => onComplete(responses)}
+      />
+    );
+  }
+
   if (currentStep >= steps.length) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -1246,49 +1263,61 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             <div className="h-[350px] flex flex-col">
               {/* Question/Response area - always in same position */}
               <div className="text-center mb-8">
-                <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed h-[120px] flex items-center justify-center text-center">
-                  <AnimatePresence mode="wait">
-                    {!showResponse ? (
-                      <motion.span
-                        key={`question-${currentStep}`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                      >
-                        {displayedText}
-                        {!isTypingComplete && (
-                          <motion.span
-                            animate={{ opacity: [0, 1, 0] }}
-                            transition={{ duration: 1, repeat: Infinity }}
-                            className="ml-1"
-                          >
-                            |
-                          </motion.span>
-                        )}
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key={`response-${currentStep}`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                      >
-                        {responseText}
-                        {isResponseTyping && (
-                          <motion.span
-                            animate={{ opacity: [0, 1, 0] }}
-                            transition={{ duration: 1, repeat: Infinity }}
-                            className="ml-1"
-                          >
-                            |
-                          </motion.span>
-                        )}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </h1>
+                <div className="h-[140px] flex flex-col items-center justify-center text-center">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed">
+                    <AnimatePresence mode="wait">
+                      {!showResponse ? (
+                        <motion.span
+                          key={`question-${currentStep}`}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          {displayedText}
+                          {!isTypingComplete && (
+                            <motion.span
+                              animate={{ opacity: [0, 1, 0] }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                              className="ml-1"
+                            >
+                              |
+                            </motion.span>
+                          )}
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key={`response-${currentStep}`}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          {responseText}
+                          {isResponseTyping && (
+                            <motion.span
+                              animate={{ opacity: [0, 1, 0] }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                              className="ml-1"
+                            >
+                              |
+                            </motion.span>
+                          )}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </h1>
+                  {!showResponse && step.subtitle && isTypingComplete && (
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                      className="text-sm text-muted-foreground mt-2"
+                    >
+                      {step.subtitle}
+                    </motion.p>
+                  )}
+                </div>
               </div>
 
               {/* Input area - only shows during question phase */}
@@ -1337,8 +1366,17 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                         )}
                       </div>
 
-                      {/* Next button */}
-                      <div className="flex justify-center pt-6">
+                      {/* Next and Skip buttons */}
+                      <div className="flex justify-center gap-4 pt-6">
+                        {step.canSkip && (
+                          <Button
+                            variant="ghost"
+                            onClick={handleSkip}
+                            className="px-6"
+                          >
+                            Skip to journaling
+                          </Button>
+                        )}
                         <Button
                           onClick={handleNext}
                           disabled={!currentAnswer.trim() && currentStep !== steps.length - 1}
