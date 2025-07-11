@@ -367,80 +367,84 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-2xl">
-          <AnimatePresence mode="wait">
-            {!showResponse ? (
-              <motion.div
-                key={`question-${currentStep}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.4 }}
-                className="space-y-8"
-              >
-                {/* Question with typing animation */}
-                <div className="text-center mb-12">
-                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed h-[120px] flex items-center justify-center text-center">
-                    {displayedText}
-                    {!isTypingComplete && (
-                      <motion.span
-                        animate={{ opacity: [0, 1, 0] }}
-                        transition={{ duration: 1, repeat: Infinity }}
-                        className="ml-1"
-                      >
-                        |
-                      </motion.span>
-                    )}
-                  </h1>
-                </div>
-
-                {/* Input field */}
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: isTypingComplete ? 1 : 0 }}
-                  transition={{ duration: 0.3, delay: 0.2 }}
-                  className="space-y-6"
-                >
-                  {renderInput()}
-
-                  {/* Next button */}
-                  <div className="flex justify-center pt-6">
-                    <Button
-                      onClick={handleNext}
-                      disabled={!currentAnswer.trim() && currentStep !== steps.length - 1}
-                      className="px-8"
+          {/* Fixed height container to prevent shifting */}
+          <div className="h-[400px] flex flex-col">
+            {/* Question/Response area - always in same position */}
+            <div className="text-center mb-12">
+              <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed h-[120px] flex items-center justify-center text-center">
+                <AnimatePresence mode="wait">
+                  {!showResponse ? (
+                    <motion.span
+                      key={`question-${currentStep}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.3 }}
                     >
-                      {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </Button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key={`response-${currentStep}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="text-center py-16"
-              >
-                <div className="text-center mb-12">
-                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed h-[120px] flex items-center justify-center text-center">
-                    {responseText}
-                    {isResponseTyping && (
-                      <motion.span
-                        animate={{ opacity: [0, 1, 0] }}
-                        transition={{ duration: 1, repeat: Infinity }}
-                        className="ml-1"
+                      {displayedText}
+                      {!isTypingComplete && (
+                        <motion.span
+                          animate={{ opacity: [0, 1, 0] }}
+                          transition={{ duration: 1, repeat: Infinity }}
+                          className="ml-1"
+                        >
+                          |
+                        </motion.span>
+                      )}
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key={`response-${currentStep}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      {responseText}
+                      {isResponseTyping && (
+                        <motion.span
+                          animate={{ opacity: [0, 1, 0] }}
+                          transition={{ duration: 1, repeat: Infinity }}
+                          className="ml-1"
+                        >
+                          |
+                        </motion.span>
+                      )}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </h1>
+            </div>
+
+            {/* Input area - only shows during question phase */}
+            <div className="flex-1 flex flex-col justify-center">
+              <AnimatePresence>
+                {!showResponse && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: isTypingComplete ? 1 : 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.3, delay: 0.2 }}
+                    className="space-y-6"
+                  >
+                    {renderInput()}
+
+                    {/* Next button */}
+                    <div className="flex justify-center pt-6">
+                      <Button
+                        onClick={handleNext}
+                        disabled={!currentAnswer.trim() && currentStep !== steps.length - 1}
+                        className="px-8"
                       >
-                        |
-                      </motion.span>
-                    )}
-                  </h1>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                        {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
       </div>
     </div>
