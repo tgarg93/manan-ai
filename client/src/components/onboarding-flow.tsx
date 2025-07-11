@@ -182,6 +182,119 @@ function generateReasonRecommendations(responses: OnboardingData): string[] {
   return recommendations.slice(0, 5);
 }
 
+function generateChallengesRecommendations(responses: OnboardingData): string[] {
+  const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
+  const relationship = responses.relationship?.toLowerCase() || '';
+  const focus = responses.currentFocus?.toLowerCase() || '';
+  
+  const recommendations = [];
+  
+  // Context-based suggestions
+  if (focus.includes('career') || focus.includes('work')) {
+    recommendations.push('Work-life balance');
+    recommendations.push('Imposter syndrome');
+  } else if (focus.includes('health') || focus.includes('fitness')) {
+    recommendations.push('Finding time to exercise');
+    recommendations.push('Staying motivated consistently');
+  } else if (focus.includes('relationship')) {
+    recommendations.push('Communication difficulties');
+    recommendations.push('Making time for connection');
+  }
+  
+  // Age-based challenges
+  if (age >= 18 && age <= 25) {
+    recommendations.push('Financial constraints');
+    recommendations.push('Figuring out my path');
+  } else if (age >= 26 && age <= 35) {
+    recommendations.push('Too many competing priorities');
+    recommendations.push('Career pressure');
+  } else if (age > 35) {
+    recommendations.push('Energy levels');
+    recommendations.push('Family obligations');
+  }
+  
+  // Universal challenges
+  const universal = ['Procrastination', 'Self-doubt', 'Time management', 'Lack of motivation', 'Fear of failure'];
+  
+  universal.forEach(option => {
+    if (recommendations.length < 5 && !recommendations.includes(option)) {
+      recommendations.push(option);
+    }
+  });
+  
+  return recommendations.slice(0, 5);
+}
+
+function generateValuesRecommendations(responses: OnboardingData): string[] {
+  const focus = responses.currentFocus?.toLowerCase() || '';
+  const relationship = responses.relationship?.toLowerCase() || '';
+  const recommendations = [];
+  
+  // Context-based values
+  if (focus.includes('family') || relationship.includes('married')) {
+    recommendations.push('Family');
+    recommendations.push('Love');
+  } else if (focus.includes('career') || focus.includes('work')) {
+    recommendations.push('Excellence');
+    recommendations.push('Impact');
+  } else if (focus.includes('health') || focus.includes('personal')) {
+    recommendations.push('Self-care');
+    recommendations.push('Growth');
+  }
+  
+  // Universal core values
+  const universal = [
+    'Authenticity', 'Kindness', 'Freedom', 'Creativity', 'Adventure',
+    'Peace', 'Justice', 'Integrity', 'Connection', 'Learning'
+  ];
+  
+  universal.forEach(option => {
+    if (recommendations.length < 5 && !recommendations.includes(option)) {
+      recommendations.push(option);
+    }
+  });
+  
+  return recommendations.slice(0, 5);
+}
+
+function generateMoodRecommendations(responses: OnboardingData): string[] {
+  const challenges = responses.challenges?.toLowerCase() || '';
+  const focus = responses.currentFocus?.toLowerCase() || '';
+  const recommendations = [];
+  
+  // Based on their challenges
+  if (challenges.includes('stress') || challenges.includes('overwhelm')) {
+    recommendations.push('Overwhelmed but hopeful');
+    recommendations.push('Stressed but determined');
+  } else if (challenges.includes('motivation') || challenges.includes('procrastination')) {
+    recommendations.push('Motivated to change');
+    recommendations.push('Ready for action');
+  } else if (challenges.includes('fear') || challenges.includes('doubt')) {
+    recommendations.push('Nervous but excited');
+    recommendations.push('Cautiously optimistic');
+  }
+  
+  // Based on their focus
+  if (focus.includes('growth') || focus.includes('learning')) {
+    recommendations.push('Curious and eager');
+    recommendations.push('Reflective');
+  }
+  
+  // Universal moods
+  const universal = [
+    'Hopeful', 'Excited', 'Calm', 'Energized', 'Thoughtful',
+    'Grateful', 'Inspired', 'Focused', 'Peaceful'
+  ];
+  
+  universal.forEach(option => {
+    if (recommendations.length < 5 && !recommendations.includes(option)) {
+      recommendations.push(option);
+    }
+  });
+  
+  return recommendations.slice(0, 5);
+}
+
 interface OnboardingData {
   name: string;
   pronouns: string;
@@ -308,6 +421,7 @@ const steps: OnboardingStep[] = [
     question: "What's holding you back or getting in your way? I coach best when I know what's in your way.",
     placeholder: "Fear, time, resources, habits...",
     type: 'textarea',
+    showRecommendations: true,
     responseMessage: (answer) => {
       const lowerAnswer = answer.toLowerCase();
       if (lowerAnswer.includes('time') || lowerAnswer.includes('busy') || lowerAnswer.includes('schedule')) {
@@ -323,9 +437,10 @@ const steps: OnboardingStep[] = [
   },
   {
     id: 'coreValue',
-    question: "What's one value you really live by? Your values guide everything.",
+    question: "What values guide your decisions? (You can share multiple)",
     placeholder: "Authenticity, kindness, growth...",
-    type: 'input',
+    type: 'textarea',
+    showRecommendations: true,
     responseMessage: (answer) => {
       const lowerAnswer = answer.toLowerCase();
       if (lowerAnswer.includes('authentic') || lowerAnswer.includes('genuine') || lowerAnswer.includes('honest')) {
@@ -335,7 +450,7 @@ const steps: OnboardingStep[] = [
       } else if (lowerAnswer.includes('growth') || lowerAnswer.includes('learning') || lowerAnswer.includes('development')) {
         return "Growth mindset means seeing life as continuous becoming. Powerful.";
       } else {
-        return "Beautiful value. Your compass guides you toward right choices.";
+        return "Beautiful values. Your compass guides you toward right choices.";
       }
     }
   },
@@ -369,6 +484,7 @@ const steps: OnboardingStep[] = [
     question: "How are you feeling right now? A quick vibe check helps me tune in. (optional)",
     placeholder: "Excited, overwhelmed, hopeful...",
     type: 'input',
+    showRecommendations: true,
     responseMessage: (answer, responses) => {
       const lowerAnswer = answer.toLowerCase();
       const name = responses?.name || 'friend';
@@ -428,7 +544,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         setTimeout(() => {
           setIntroComplete(true);
         }, 800); // Wait for logo transition to complete
-      }, 2000); // Show intro logo for 2 seconds
+      }, 1000); // Show intro logo for 1 second
       
       return () => clearTimeout(introTimer);
     }
@@ -449,6 +565,12 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         recs = generateFocusRecommendations(responses);
       } else if (step.id === 'focusReason') {
         recs = generateReasonRecommendations(responses);
+      } else if (step.id === 'challenges') {
+        recs = generateChallengesRecommendations(responses);
+      } else if (step.id === 'coreValue') {
+        recs = generateValuesRecommendations(responses);
+      } else if (step.id === 'currentMood') {
+        recs = generateMoodRecommendations(responses);
       }
       setRecommendations(recs);
     } else {
@@ -747,7 +869,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                         {renderInput()}
                         
                         {/* Recommendation pills inline */}
-                        {step.showRecommendations && recommendations.length > 0 && !currentAnswer && (
+                        {step.showRecommendations && recommendations.length > 0 && (
                           <motion.div
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -759,7 +881,15 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                               {recommendations.map((rec, index) => (
                                 <button
                                   key={index}
-                                  onClick={() => setCurrentAnswer(rec)}
+                                  onClick={() => {
+                                    // Add to existing answer with comma separation if needed
+                                    const newValue = currentAnswer 
+                                      ? currentAnswer.endsWith(', ') || currentAnswer.endsWith(',') 
+                                        ? currentAnswer + rec
+                                        : currentAnswer + ', ' + rec
+                                      : rec;
+                                    setCurrentAnswer(newValue);
+                                  }}
                                   className="px-3 py-1 bg-muted border border-border rounded-full text-xs text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                                 >
                                   {rec}
