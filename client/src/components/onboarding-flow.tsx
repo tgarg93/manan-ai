@@ -187,44 +187,116 @@ function generateFocusRecommendations(responses: OnboardingData): string[] {
 
 function generateReasonRecommendations(responses: OnboardingData): string[] {
   const focus = responses.currentFocus?.toLowerCase() || '';
+  const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
+  const relationship = responses.relationship?.toLowerCase() || '';
   const recommendations = [];
   
-  if (focus.includes('career') || focus.includes('work')) {
-    recommendations.push('Financial security for my family');
-    recommendations.push('Professional recognition and respect');
-    recommendations.push('Making a meaningful impact');
-    recommendations.push('Personal fulfillment through achievement');
-    recommendations.push('Building a better future');
+  // Relationship context influences motivation
+  const hasPartner = relationship.includes('married') || relationship.includes('relationship');
+  const isSingle = relationship.includes('single');
+  
+  if (focus.includes('career') || focus.includes('work') || focus.includes('professional')) {
+    if (hasPartner) {
+      recommendations.push('Financial security for our future');
+      recommendations.push('Being a provider and partner');
+      recommendations.push('Setting an example of dedication');
+    } else if (age >= 18 && age <= 30) {
+      recommendations.push('Building financial independence');
+      recommendations.push('Proving my capabilities');
+      recommendations.push('Creating opportunities for myself');
+    } else {
+      recommendations.push('Professional fulfillment and growth');
+      recommendations.push('Making a meaningful impact');
+      recommendations.push('Financial security and freedom');
+    }
+    recommendations.push('Personal satisfaction from achievement');
+    recommendations.push('Opening doors for the future');
+    
   } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
-    recommendations.push('Being present for loved ones');
-    recommendations.push('Feeling confident in my body');
-    recommendations.push('Setting a good example');
-    recommendations.push('Living a long, vibrant life');
-    recommendations.push('Having energy for what matters');
+    if (hasPartner) {
+      recommendations.push('Being present and healthy for us');
+      recommendations.push('Growing old together gracefully');
+    } else {
+      recommendations.push('Feeling confident and strong');
+      recommendations.push('Having energy for adventures');
+    }
+    if (age >= 35) {
+      recommendations.push('Aging with vitality and grace');
+      recommendations.push('Preventing health issues early');
+    } else {
+      recommendations.push('Building lifelong healthy habits');
+      recommendations.push('Looking and feeling my best');
+    }
+    recommendations.push('Setting a positive example');
+    
   } else if (focus.includes('relationship') || focus.includes('family') || focus.includes('love')) {
-    recommendations.push('Creating lasting memories');
-    recommendations.push('Building deeper connections');
-    recommendations.push('Being the partner/parent I want to be');
-    recommendations.push('Sharing life with someone special');
-    recommendations.push('Growing together through challenges');
+    if (hasPartner) {
+      recommendations.push('Deepening our bond and intimacy');
+      recommendations.push('Creating a beautiful life together');
+      recommendations.push('Growing through challenges as a team');
+      if (age >= 25 && age <= 40) {
+        recommendations.push('Building a family and legacy');
+      } else {
+        recommendations.push('Enjoying every moment together');
+      }
+    } else {
+      recommendations.push('Finding my life partner');
+      recommendations.push('Building meaningful connections');
+      recommendations.push('Learning to love and be loved');
+      recommendations.push('Creating the relationship I desire');
+    }
+    recommendations.push('Experiencing deep human connection');
+    
   } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Discovering who I really am');
+      recommendations.push('Building skills for my future');
+      recommendations.push('Staying curious and open-minded');
+    } else if (age >= 31 && age <= 50) {
+      recommendations.push('Staying relevant and adaptable');
+      recommendations.push('Personal satisfaction from mastery');
+      recommendations.push('Opening new career possibilities');
+    } else {
+      recommendations.push('Keeping my mind sharp and engaged');
+      recommendations.push('Sharing wisdom with others');
+      recommendations.push('Staying young at heart');
+    }
     recommendations.push('Becoming the best version of myself');
-    recommendations.push('Staying curious and engaged');
-    recommendations.push('Opening new opportunities');
-    recommendations.push('Personal satisfaction from progress');
-    recommendations.push('Keeping my mind sharp');
+    recommendations.push('The joy of continuous discovery');
+    
   } else if (focus.includes('creative') || focus.includes('art') || focus.includes('expression')) {
     recommendations.push('Expressing my authentic self');
+    recommendations.push('Processing emotions through creativity');
     recommendations.push('Bringing beauty into the world');
-    recommendations.push('Processing emotions creatively');
-    recommendations.push('Connecting with others through art');
+    if (hasPartner) {
+      recommendations.push('Sharing my creative gifts with loved ones');
+    } else {
+      recommendations.push('Connecting with like-minded people');
+    }
     recommendations.push('Leaving something meaningful behind');
+    
   } else {
-    recommendations.push('Living authentically');
-    recommendations.push('Creating positive change');
-    recommendations.push('Personal happiness and peace');
-    recommendations.push('Making a difference');
-    recommendations.push('Proving I can overcome challenges');
+    // Default motivations based on life stage and relationship
+    if (age >= 18 && age <= 25) {
+      recommendations.push('Figuring out who I want to become');
+      recommendations.push('Creating independence and freedom');
+      recommendations.push('Building confidence in myself');
+    } else if (age >= 26 && age <= 40) {
+      if (hasPartner) {
+        recommendations.push('Building a meaningful life together');
+        recommendations.push('Creating security and stability');
+      } else {
+        recommendations.push('Achieving personal fulfillment');
+        recommendations.push('Creating the life I envision');
+      }
+      recommendations.push('Making my mark on the world');
+    } else {
+      recommendations.push('Living authentically and purposefully');
+      recommendations.push('Making a positive difference');
+      recommendations.push('Finding peace and contentment');
+    }
+    recommendations.push('Personal happiness and well-being');
+    recommendations.push('Proving to myself I can do this');
   }
   
   return recommendations.slice(0, 5);
@@ -234,60 +306,143 @@ function generateChallengesRecommendations(responses: OnboardingData): string[] 
   const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
   const relationship = responses.relationship?.toLowerCase() || '';
   const focus = responses.currentFocus?.toLowerCase() || '';
+  const focusReason = responses.focusReason?.toLowerCase() || '';
   
   const recommendations = [];
+  const hasPartner = relationship.includes('married') || relationship.includes('relationship');
+  const isSingle = relationship.includes('single');
   
-  // Focus-specific challenges (most relevant first)
-  if (focus.includes('career') || focus.includes('work')) {
-    recommendations.push('Work-life balance struggles');
-    recommendations.push('Imposter syndrome');
-    recommendations.push('Office politics and competition');
-    recommendations.push('Skill gaps or learning curve');
-    recommendations.push('Job market uncertainty');
-  } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
-    recommendations.push('Finding time to exercise');
-    recommendations.push('Staying motivated consistently');
-    recommendations.push('Unhealthy habits to break');
-    recommendations.push('Physical limitations or injuries');
-    recommendations.push('Social pressure around food/body');
-  } else if (focus.includes('relationship') || focus.includes('family') || focus.includes('love')) {
-    recommendations.push('Communication difficulties');
-    recommendations.push('Making time for connection');
-    recommendations.push('Balancing independence and togetherness');
-    recommendations.push('Past relationship baggage');
-    recommendations.push('Different life goals or values');
-  } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
-    recommendations.push('Information overwhelm');
-    recommendations.push('Lack of structured learning time');
-    recommendations.push('Self-discipline challenges');
-    recommendations.push('Applying knowledge practically');
-    recommendations.push('Choosing what to focus on');
-  } else {
-    // Age-based challenges when focus is unclear
-    if (age >= 18 && age <= 25) {
-      recommendations.push('Financial constraints');
-      recommendations.push('Figuring out my direction');
-      recommendations.push('Social pressures and expectations');
-      recommendations.push('Building confidence');
-      recommendations.push('Fear of making wrong choices');
-    } else if (age >= 26 && age <= 35) {
-      recommendations.push('Too many competing priorities');
-      recommendations.push('Career vs personal life balance');
-      recommendations.push('Financial responsibilities growing');
-      recommendations.push('Comparison with peers');
-      recommendations.push('Time management struggles');
-    } else if (age > 35) {
-      recommendations.push('Energy levels declining');
-      recommendations.push('Family and work obligations');
-      recommendations.push('Feeling stuck in routines');
-      recommendations.push('Health concerns emerging');
-      recommendations.push('Questioning life choices');
+  // Focus-specific challenges enhanced with full context
+  if (focus.includes('career') || focus.includes('work') || focus.includes('professional')) {
+    if (hasPartner) {
+      recommendations.push('Balancing career ambition with relationship');
+      recommendations.push('Coordinating schedules and priorities');
     } else {
-      recommendations.push('Procrastination');
-      recommendations.push('Self-doubt');
-      recommendations.push('Time management');
-      recommendations.push('Lack of motivation');
-      recommendations.push('Fear of failure');
+      recommendations.push('Building professional network and connections');
+      recommendations.push('Standing out in competitive environments');
+    }
+    
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Navigating early career uncertainty');
+      recommendations.push('Building confidence and credibility');
+    } else if (age >= 31 && age <= 45) {
+      recommendations.push('Managing increased responsibilities');
+      recommendations.push('Avoiding burnout and overwhelm');
+    } else {
+      recommendations.push('Staying relevant in changing industries');
+      recommendations.push('Managing workplace age dynamics');
+    }
+    recommendations.push('Imposter syndrome and self-doubt');
+    
+  } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
+    if (hasPartner) {
+      recommendations.push('Aligning health goals with partner');
+      recommendations.push('Finding couple-friendly activities');
+    } else {
+      recommendations.push('Staying motivated without accountability partner');
+      recommendations.push('Building healthy social connections');
+    }
+    
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Breaking unhealthy habits from youth');
+      recommendations.push('Social pressures around body image');
+    } else if (age >= 31 && age <= 45) {
+      recommendations.push('Managing slower metabolism and recovery');
+      recommendations.push('Balancing family time with self-care');
+    } else {
+      recommendations.push('Dealing with age-related limitations');
+      recommendations.push('Preventing and managing health issues');
+    }
+    recommendations.push('Consistency and long-term motivation');
+    
+  } else if (focus.includes('relationship') || focus.includes('family') || focus.includes('love')) {
+    if (hasPartner) {
+      recommendations.push('Maintaining intimacy and spark');
+      recommendations.push('Navigating different growth rates');
+      recommendations.push('Balancing individual and couple goals');
+    } else {
+      recommendations.push('Finding genuine connections');
+      recommendations.push('Overcoming past relationship patterns');
+      recommendations.push('Building confidence in dating');
+    }
+    
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Learning healthy relationship skills');
+    } else if (age >= 31 && age <= 45) {
+      recommendations.push('Managing family and career pressures');
+    } else {
+      recommendations.push('Adapting to changing life phases');
+    }
+    recommendations.push('Communication and vulnerability');
+    
+  } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
+    recommendations.push('Information overwhelm and choice paralysis');
+    if (hasPartner) {
+      recommendations.push('Finding time while maintaining relationships');
+    } else {
+      recommendations.push('Self-discipline without external structure');
+    }
+    
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Choosing the right direction to focus on');
+      recommendations.push('Financial constraints limiting options');
+    } else if (age >= 31 && age <= 45) {
+      recommendations.push('Learning while managing other responsibilities');
+      recommendations.push('Keeping up with rapid technological change');
+    } else {
+      recommendations.push('Overcoming fixed mindset patterns');
+      recommendations.push('Adapting to new learning methods');
+    }
+    recommendations.push('Applying knowledge into practical results');
+    
+  } else {
+    // Comprehensive life-stage challenges with relationship context
+    if (age >= 18 && age <= 25) {
+      recommendations.push('Financial constraints and independence');
+      if (isSingle) {
+        recommendations.push('Building confidence and social skills');
+        recommendations.push('Fear of missing out on experiences');
+      } else {
+        recommendations.push('Balancing relationship with personal growth');
+        recommendations.push('Managing expectations from family');
+      }
+      recommendations.push('Decision paralysis about the future');
+      recommendations.push('Comparison with peers on social media');
+      
+    } else if (age >= 26 && age <= 35) {
+      recommendations.push('Too many competing life priorities');
+      if (hasPartner) {
+        recommendations.push('Coordinating major life decisions together');
+        recommendations.push('Managing relationship and career growth');
+      } else {
+        recommendations.push('Pressure to find a life partner');
+        recommendations.push('Building meaningful social connections');
+      }
+      recommendations.push('Rising financial responsibilities');
+      recommendations.push('Feeling behind compared to others');
+      
+    } else if (age >= 36 && age <= 50) {
+      recommendations.push('Energy levels not keeping up with demands');
+      if (hasPartner) {
+        recommendations.push('Maintaining relationship spark and growth');
+        recommendations.push('Balancing family needs with personal goals');
+      } else {
+        recommendations.push('Finding love at this life stage');
+        recommendations.push('Building new friendships and community');
+      }
+      recommendations.push('Questioning past choices and decisions');
+      recommendations.push('Health concerns becoming more prominent');
+      
+    } else {
+      recommendations.push('Adapting to changing energy and abilities');
+      recommendations.push('Finding purpose and meaning in this phase');
+      if (hasPartner) {
+        recommendations.push('Navigating changing relationship dynamics');
+      } else {
+        recommendations.push('Building companionship and support');
+      }
+      recommendations.push('Managing health and mobility changes');
+      recommendations.push('Financial planning for the future');
     }
   }
   
@@ -297,52 +452,128 @@ function generateChallengesRecommendations(responses: OnboardingData): string[] 
 function generateValuesRecommendations(responses: OnboardingData): string[] {
   const focus = responses.currentFocus?.toLowerCase() || '';
   const relationship = responses.relationship?.toLowerCase() || '';
-  const recommendations = [];
+  const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
+  const focusReason = responses.focusReason?.toLowerCase() || '';
+  const challenges = responses.challenges?.toLowerCase() || '';
   
-  // Context-based values (prioritize based on their responses)
+  const recommendations = [];
+  const hasPartner = relationship.includes('married') || relationship.includes('relationship');
+  const isSingle = relationship.includes('single');
+  
+  // Values based on focus + relationship + life stage combination
   if (focus.includes('family') || relationship.includes('married') || relationship.includes('relationship')) {
-    recommendations.push('Love');
-    recommendations.push('Family');
-    recommendations.push('Loyalty');
-    recommendations.push('Connection');
-    recommendations.push('Commitment');
+    recommendations.push('Love and connection');
+    if (age >= 25 && age <= 40) {
+      recommendations.push('Commitment and partnership');
+      recommendations.push('Security and stability');
+    } else {
+      recommendations.push('Devotion and loyalty');
+      recommendations.push('Shared growth and adventure');
+    }
+    if (focusReason.includes('family') || focusReason.includes('children')) {
+      recommendations.push('Legacy and future generations');
+    } else {
+      recommendations.push('Intimacy and trust');
+    }
+    recommendations.push('Harmony and peace');
+    
   } else if (focus.includes('career') || focus.includes('work') || focus.includes('professional')) {
-    recommendations.push('Excellence');
-    recommendations.push('Achievement');
-    recommendations.push('Integrity');
-    recommendations.push('Innovation');
-    recommendations.push('Leadership');
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Ambition and drive');
+      recommendations.push('Learning and growth');
+      recommendations.push('Innovation and creativity');
+    } else if (age >= 31 && age <= 50) {
+      recommendations.push('Excellence and mastery');
+      recommendations.push('Leadership and influence');
+      recommendations.push('Impact and contribution');
+    } else {
+      recommendations.push('Wisdom and mentorship');
+      recommendations.push('Legacy and meaning');
+      recommendations.push('Balance and fulfillment');
+    }
+    
+    if (focusReason.includes('family') || focusReason.includes('security')) {
+      recommendations.push('Responsibility and provision');
+    } else {
+      recommendations.push('Achievement and recognition');
+    }
+    recommendations.push('Integrity and ethics');
+    
   } else if (focus.includes('health') || focus.includes('fitness') || focus.includes('wellness')) {
-    recommendations.push('Self-care');
-    recommendations.push('Discipline');
-    recommendations.push('Vitality');
-    recommendations.push('Balance');
-    recommendations.push('Mindfulness');
+    recommendations.push('Self-care and vitality');
+    recommendations.push('Discipline and commitment');
+    if (hasPartner) {
+      recommendations.push('Longevity and presence');
+      recommendations.push('Setting a positive example');
+    } else {
+      recommendations.push('Confidence and strength');
+      recommendations.push('Independence and capability');
+    }
+    
+    if (age >= 35) {
+      recommendations.push('Prevention and wisdom');
+    } else {
+      recommendations.push('Energy and adventure');
+    }
+    
   } else if (focus.includes('learning') || focus.includes('growth') || focus.includes('development')) {
-    recommendations.push('Growth');
-    recommendations.push('Curiosity');
-    recommendations.push('Wisdom');
-    recommendations.push('Learning');
-    recommendations.push('Progress');
+    recommendations.push('Curiosity and openness');
+    recommendations.push('Growth and evolution');
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Discovery and exploration');
+      recommendations.push('Potential and possibility');
+    } else if (age >= 31 && age <= 50) {
+      recommendations.push('Mastery and expertise');
+      recommendations.push('Adaptation and resilience');
+    } else {
+      recommendations.push('Wisdom and understanding');
+      recommendations.push('Teaching and sharing');
+    }
+    recommendations.push('Progress and improvement');
+    
   } else if (focus.includes('creative') || focus.includes('art') || focus.includes('expression')) {
-    recommendations.push('Creativity');
-    recommendations.push('Beauty');
-    recommendations.push('Expression');
-    recommendations.push('Inspiration');
-    recommendations.push('Authenticity');
-  } else if (relationship.includes('single')) {
-    recommendations.push('Independence');
-    recommendations.push('Self-discovery');
-    recommendations.push('Freedom');
-    recommendations.push('Adventure');
-    recommendations.push('Authenticity');
+    recommendations.push('Creativity and imagination');
+    recommendations.push('Beauty and inspiration');
+    recommendations.push('Authenticity and truth');
+    if (hasPartner) {
+      recommendations.push('Sharing and connection through art');
+    } else {
+      recommendations.push('Self-expression and identity');
+    }
+    recommendations.push('Passion and purpose');
+    
+  } else if (isSingle) {
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Freedom and independence');
+      recommendations.push('Self-discovery and exploration');
+      recommendations.push('Adventure and experience');
+    } else {
+      recommendations.push('Authenticity and self-acceptance');
+      recommendations.push('Peace and contentment');
+      recommendations.push('Connection and community');
+    }
+    recommendations.push('Growth and empowerment');
+    recommendations.push('Joy and fulfillment');
+    
   } else {
-    // Default universal values
-    recommendations.push('Authenticity');
-    recommendations.push('Kindness');
-    recommendations.push('Growth');
-    recommendations.push('Peace');
-    recommendations.push('Justice');
+    // Default values based on life stage and motivation patterns
+    if (focusReason.includes('future') || focusReason.includes('legacy')) {
+      recommendations.push('Purpose and meaning');
+      recommendations.push('Impact and contribution');
+    } else if (focusReason.includes('happiness') || focusReason.includes('fulfillment')) {
+      recommendations.push('Joy and contentment');
+      recommendations.push('Peace and serenity');
+    } else if (challenges.includes('fear') || challenges.includes('doubt')) {
+      recommendations.push('Courage and bravery');
+      recommendations.push('Confidence and self-belief');
+    } else {
+      recommendations.push('Authenticity and truth');
+      recommendations.push('Kindness and compassion');
+    }
+    
+    recommendations.push('Growth and learning');
+    recommendations.push('Balance and harmony');
+    recommendations.push('Gratitude and appreciation');
   }
   
   return recommendations.slice(0, 5);
@@ -352,54 +583,149 @@ function generateMoodRecommendations(responses: OnboardingData): string[] {
   const challenges = responses.challenges?.toLowerCase() || '';
   const focus = responses.currentFocus?.toLowerCase() || '';
   const focusReason = responses.focusReason?.toLowerCase() || '';
-  const recommendations = [];
+  const relationship = responses.relationship?.toLowerCase() || '';
+  const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
+  const coreValue = responses.coreValue?.toLowerCase() || '';
   
-  // Based on their challenges (most specific first)
+  const recommendations = [];
+  const hasPartner = relationship.includes('married') || relationship.includes('relationship');
+  const isSingle = relationship.includes('single');
+  
+  // Enhanced mood suggestions based on full user context
   if (challenges.includes('stress') || challenges.includes('overwhelm') || challenges.includes('pressure')) {
-    recommendations.push('Overwhelmed but hopeful');
-    recommendations.push('Stressed but committed');
-    recommendations.push('Tired but determined');
-    recommendations.push('Anxious but ready');
-    recommendations.push('Busy but purposeful');
-  } else if (challenges.includes('motivation') || challenges.includes('procrastination') || challenges.includes('discipline')) {
-    recommendations.push('Motivated to change');
-    recommendations.push('Ready for action');
-    recommendations.push('Energized to start');
-    recommendations.push('Determined to improve');
-    recommendations.push('Focused on progress');
-  } else if (challenges.includes('fear') || challenges.includes('doubt') || challenges.includes('confidence')) {
-    recommendations.push('Nervous but excited');
-    recommendations.push('Cautiously optimistic');
-    recommendations.push('Uncertain but curious');
-    recommendations.push('Vulnerable but brave');
-    recommendations.push('Hesitant but hopeful');
-  } else if (challenges.includes('time') || challenges.includes('balance') || challenges.includes('priorities')) {
-    recommendations.push('Busy but focused');
-    recommendations.push('Stretched but intentional');
-    recommendations.push('Pulled in many directions');
-    recommendations.push('Juggling but committed');
-    recommendations.push('Time-pressed but optimistic');
-  } else {
-    // Based on their focus and motivation
-    if (focusReason.includes('family') || focusReason.includes('love')) {
-      recommendations.push('Grateful and motivated');
-      recommendations.push('Loving and determined');
-      recommendations.push('Protective and focused');
-      recommendations.push('Caring and committed');
-      recommendations.push('Devoted and hopeful');
-    } else if (focusReason.includes('future') || focusReason.includes('legacy')) {
-      recommendations.push('Visionary and excited');
-      recommendations.push('Forward-thinking');
-      recommendations.push('Ambitious and hopeful');
-      recommendations.push('Future-focused');
-      recommendations.push('Legacy-minded');
+    if (hasPartner) {
+      recommendations.push('Overwhelmed but supported');
+      recommendations.push('Stressed but not alone');
     } else {
-      // Universal positive moods
-      recommendations.push('Hopeful and ready');
-      recommendations.push('Excited for change');
-      recommendations.push('Peaceful but energized');
-      recommendations.push('Grateful and motivated');
-      recommendations.push('Inspired to grow');
+      recommendations.push('Overwhelmed but resilient');
+      recommendations.push('Stressed but self-reliant');
+    }
+    
+    if (focusReason.includes('family') || focusReason.includes('love')) {
+      recommendations.push('Tired but motivated by love');
+    } else {
+      recommendations.push('Tired but purposeful');
+    }
+    recommendations.push('Anxious but taking action');
+    recommendations.push('Busy but making progress');
+    
+  } else if (challenges.includes('motivation') || challenges.includes('procrastination') || challenges.includes('discipline')) {
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Ready to prove myself');
+      recommendations.push('Eager to build momentum');
+    } else {
+      recommendations.push('Determined to break patterns');
+      recommendations.push('Committed to lasting change');
+    }
+    
+    if (coreValue.includes('growth') || coreValue.includes('learning')) {
+      recommendations.push('Excited for personal evolution');
+    } else {
+      recommendations.push('Energized to take action');
+    }
+    recommendations.push('Focused on progress over perfection');
+    recommendations.push('Motivated by future possibilities');
+    
+  } else if (challenges.includes('fear') || challenges.includes('doubt') || challenges.includes('confidence')) {
+    if (hasPartner) {
+      recommendations.push('Nervous but supported');
+      recommendations.push('Uncertain but loved');
+    } else {
+      recommendations.push('Nervous but brave');
+      recommendations.push('Uncertain but courageously moving forward');
+    }
+    
+    if (focusReason.includes('prove') || focusReason.includes('show')) {
+      recommendations.push('Doubtful but determined to succeed');
+    } else {
+      recommendations.push('Hesitant but hopeful');
+    }
+    recommendations.push('Vulnerable but growing stronger');
+    recommendations.push('Scared but taking steps anyway');
+    
+  } else if (challenges.includes('time') || challenges.includes('balance') || challenges.includes('priorities')) {
+    if (hasPartner) {
+      recommendations.push('Busy but grateful for partnership');
+      recommendations.push('Juggling but working as a team');
+    } else {
+      recommendations.push('Busy but independent');
+      recommendations.push('Stretched but capable');
+    }
+    
+    if (age >= 30) {
+      recommendations.push('Time-pressed but experienced');
+    } else {
+      recommendations.push('Rushed but energetic');
+    }
+    recommendations.push('Pulled in directions but staying centered');
+    recommendations.push('Overwhelmed but prioritizing well');
+    
+  } else {
+    // Mood based on focus, values, and life context
+    if (focusReason.includes('family') || focusReason.includes('love')) {
+      if (hasPartner) {
+        recommendations.push('Grateful for our partnership');
+        recommendations.push('Loving and deeply connected');
+        recommendations.push('Protective and nurturing');
+      } else {
+        recommendations.push('Hopeful about finding love');
+        recommendations.push('Open to deep connection');
+        recommendations.push('Caring and ready to share life');
+      }
+      recommendations.push('Devoted and purposeful');
+      recommendations.push('Warm and emotionally fulfilled');
+      
+    } else if (focusReason.includes('future') || focusReason.includes('legacy') || focusReason.includes('impact')) {
+      if (age >= 18 && age <= 30) {
+        recommendations.push('Ambitious and full of potential');
+        recommendations.push('Visionary about my future');
+      } else if (age >= 31 && age <= 50) {
+        recommendations.push('Focused on meaningful impact');
+        recommendations.push('Driven by purpose and legacy');
+      } else {
+        recommendations.push('Wise and legacy-minded');
+        recommendations.push('Reflective about contributions');
+      }
+      recommendations.push('Forward-thinking and inspired');
+      recommendations.push('Excited about possibilities ahead');
+      recommendations.push('Determined to make a difference');
+      
+    } else if (focus.includes('health') || focus.includes('fitness')) {
+      recommendations.push('Energized and vitally alive');
+      recommendations.push('Strong and confident in my body');
+      if (age >= 35) {
+        recommendations.push('Grateful for my health');
+        recommendations.push('Mindful about aging gracefully');
+      } else {
+        recommendations.push('Powerful and physically capable');
+        recommendations.push('Excited about physical challenges');
+      }
+      recommendations.push('Balanced and centered');
+      
+    } else {
+      // Default positive moods based on relationship and age
+      if (hasPartner) {
+        recommendations.push('Grateful and supported');
+        recommendations.push('Loved and confident');
+        recommendations.push('Peaceful in my relationship');
+      } else if (isSingle) {
+        recommendations.push('Independent and self-assured');
+        recommendations.push('Free and exploring possibilities');
+        recommendations.push('Content with my own company');
+      } else {
+        recommendations.push('Hopeful about the future');
+        recommendations.push('Optimistic and open');
+        recommendations.push('Peaceful and centered');
+      }
+      
+      if (age >= 18 && age <= 30) {
+        recommendations.push('Excited about life ahead');
+      } else if (age >= 31 && age <= 50) {
+        recommendations.push('Confident in my capabilities');
+      } else {
+        recommendations.push('Wise and at peace');
+      }
+      recommendations.push('Grateful for this moment');
     }
   }
   
