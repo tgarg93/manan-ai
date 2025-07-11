@@ -93,51 +93,91 @@ function getZodiacTraits(sign: string): string {
 function generateFocusRecommendations(responses: OnboardingData): string[] {
   const recommendations = [];
   const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
+  const relationship = responses.relationship?.toLowerCase() || '';
+  const name = responses.name || '';
+  const pronouns = responses.pronouns?.toLowerCase() || '';
   
-  // Based on relationship status
-  if (responses.relationship === 'Single') {
-    recommendations.push('Personal growth');
-    recommendations.push('Building connections');
-  } else if (responses.relationship === 'In a Relationship') {
-    recommendations.push('Relationship growth');
-    recommendations.push('Personal goals');
-  } else if (responses.relationship === 'Married') {
-    recommendations.push('Deepening intimacy');
-    recommendations.push('Future planning');
+  // Priority recommendations based on relationship + age combination
+  if (relationship.includes('married')) {
+    if (age >= 25 && age <= 40) {
+      recommendations.push('Starting or growing our family');
+      recommendations.push('Building wealth together');
+    } else if (age > 40) {
+      recommendations.push('Deepening our partnership');
+      recommendations.push('Planning for retirement');
+    } else {
+      recommendations.push('Building a strong foundation');
+      recommendations.push('Shared adventures and experiences');
+    }
+  } else if (relationship.includes('relationship')) {
+    if (age >= 25 && age <= 35) {
+      recommendations.push('Relationship growth and commitment');
+      recommendations.push('Balancing independence and partnership');
+    } else {
+      recommendations.push('Deepening emotional connection');
+      recommendations.push('Navigating future decisions together');
+    }
+  } else if (relationship.includes('single')) {
+    if (age >= 18 && age <= 30) {
+      recommendations.push('Personal growth and self-discovery');
+      recommendations.push('Building meaningful friendships');
+    } else if (age >= 31 && age <= 45) {
+      recommendations.push('Career advancement and leadership');
+      recommendations.push('Health and wellness optimization');
+    } else {
+      recommendations.push('Personal fulfillment and purpose');
+      recommendations.push('Mentoring and giving back');
+    }
   }
   
-  // Based on age ranges
+  // Age-specific priorities (fill remaining slots)
   if (age >= 18 && age <= 25) {
-    recommendations.push('Career development');
-    recommendations.push('Financial independence');
+    if (!recommendations.some(r => r.includes('career') || r.includes('financial'))) {
+      recommendations.push('Career exploration and development');
+    }
+    if (!recommendations.some(r => r.includes('financial') || r.includes('money'))) {
+      recommendations.push('Financial literacy and independence');
+    }
   } else if (age >= 26 && age <= 35) {
-    recommendations.push('Career advancement');
-    recommendations.push('Health habits');
+    if (!recommendations.some(r => r.includes('career') || r.includes('professional'))) {
+      recommendations.push('Professional growth and expertise');
+    }
+    if (!recommendations.some(r => r.includes('health') || r.includes('fitness'))) {
+      recommendations.push('Establishing healthy habits');
+    }
   } else if (age >= 36 && age <= 50) {
-    recommendations.push('Work-life balance');
-    recommendations.push('Family priorities');
+    if (!recommendations.some(r => r.includes('balance') || r.includes('family'))) {
+      recommendations.push('Work-life balance mastery');
+    }
+    if (!recommendations.some(r => r.includes('legacy') || r.includes('impact'))) {
+      recommendations.push('Creating lasting impact');
+    }
   } else if (age > 50) {
-    recommendations.push('Personal fulfillment');
-    recommendations.push('Health & longevity');
+    if (!recommendations.some(r => r.includes('health') || r.includes('longevity'))) {
+      recommendations.push('Health and longevity');
+    }
+    if (!recommendations.some(r => r.includes('wisdom') || r.includes('mentoring'))) {
+      recommendations.push('Sharing wisdom and mentoring');
+    }
   }
   
-  // Ensure we have 5 distinct options
-  const allOptions = [
-    'Mental wellness',
-    'Creative expression',
-    'Physical fitness',
-    'Learning new skills',
-    'Financial security',
-    'Travel experiences',
-    'Side projects',
-    'Community involvement',
-    'Spiritual growth',
-    'Home organization'
+  // Universal options to fill remaining slots
+  const universalOptions = [
+    'Mental wellness and mindfulness',
+    'Creative expression and artistry',
+    'Physical fitness and vitality',
+    'Learning new skills and knowledge',
+    'Travel and cultural experiences',
+    'Community involvement and service',
+    'Spiritual growth and meaning',
+    'Home and environment optimization'
   ];
   
   // Add unique options until we have 5
-  allOptions.forEach(option => {
-    if (recommendations.length < 5 && !recommendations.includes(option)) {
+  universalOptions.forEach(option => {
+    if (recommendations.length < 5 && !recommendations.some(existing => 
+      existing.toLowerCase().includes(option.split(' ')[0].toLowerCase())
+    )) {
       recommendations.push(option);
     }
   });
