@@ -314,7 +314,9 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     
     setDisplayedText('');
     setIsTypingComplete(false);
+    // Clear current answer to prevent showing filled data from previous answers
     setCurrentAnswer('');
+    setShowResponse(false);
     
     // Generate recommendations if needed
     if (step.showRecommendations) {

@@ -33,11 +33,11 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
           setTimeout(() => {
             // Redirect to knowledge graph page instead of calling onComplete
             setLocation('/knowledge-graph');
-          }, 2000);
+          }, 3000);
           return prev;
         }
       });
-    }, 2000);
+    }, 3000);
 
     // Simulate building nodes progressively
     const nodeTimer = setInterval(() => {
