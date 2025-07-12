@@ -224,72 +224,6 @@ export default function Profile() {
           </CardHeader>
 
           <CardContent className="space-y-6">
-            {/* Account Management Section */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">Account Settings</h3>
-              <div className="grid gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium text-foreground">Email Address</Label>
-                  <p className="text-foreground px-3 py-2 bg-muted rounded-md border border-border">
-                    {profile?.email || "No email set"}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium text-foreground">Password</Label>
-                  <p className="text-muted-foreground px-3 py-2 bg-muted rounded-md border border-border">
-                    ••••••••••••
-                  </p>
-                </div>
-                {/* Development tools - only show for testing account */}
-                {profile?.email === 'test@mananai.com' && (
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-foreground">Development Tools</Label>
-                    <Button
-                      variant="outline"
-                      onClick={resetOnboarding}
-                      className="w-full justify-start"
-                    >
-                      Reset Onboarding Flow
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      Clear onboarding data and restart the welcome experience
-                    </p>
-                  </div>
-                )}
-
-                {/* Danger Zone */}
-                <div className="space-y-2 pt-4 border-t border-destructive/20">
-                  <Label className="text-sm font-medium text-destructive">Danger Zone</Label>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive" className="w-full justify-start">
-                        Delete Account
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Account</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Are you sure you want to delete your account? This action cannot be undone. 
-                          All your journal entries, knowledge graph data, and personal information will be permanently deleted.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => deleteAccountMutation.mutate()}
-                          disabled={deleteAccountMutation.isPending}
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                        >
-                          {deleteAccountMutation.isPending ? "Deleting..." : "Delete Account"}
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
-            </div>
-
             {/* Personal Information Section */}
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">Personal Information</h3>
@@ -398,6 +332,72 @@ export default function Profile() {
                 )}
               </div>
             </div>
+            </div>
+
+            {/* Account Settings Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">Account Settings</h3>
+              <div className="grid gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-sm font-medium text-foreground">Email Address</Label>
+                  <p className="text-foreground px-3 py-2 bg-muted rounded-md border border-border">
+                    {profile?.email || "No email set"}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium text-foreground">Password</Label>
+                  <p className="text-muted-foreground px-3 py-2 bg-muted rounded-md border border-border">
+                    ••••••••••••
+                  </p>
+                </div>
+                
+                {/* Development tools - only show for testing account */}
+                {profile?.email === 'test@mananai.com' && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-foreground">Development Tools</Label>
+                    <Button
+                      variant="outline"
+                      onClick={resetOnboarding}
+                      className="w-full justify-start"
+                    >
+                      Reset Onboarding Flow
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      Clear onboarding data and restart the welcome experience
+                    </p>
+                  </div>
+                )}
+
+                {/* Delete Account */}
+                <div className="space-y-2">
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive">
+                        Delete Account
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Account</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete your account? This action cannot be undone. 
+                          All your journal entries, knowledge graph data, and personal information will be permanently deleted.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => deleteAccountMutation.mutate()}
+                          disabled={deleteAccountMutation.isPending}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                          {deleteAccountMutation.isPending ? "Deleting..." : "Delete Account"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
