@@ -408,6 +408,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUser(id: number): Promise<void> {
+    // Delete user sessions first
+    await db.delete(userSessions).where(eq(userSessions.userId, id));
+    
     // Delete user and all related data (cascading delete should handle this)
     await db.delete(users).where(eq(users.id, id));
   }

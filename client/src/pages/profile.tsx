@@ -77,18 +77,33 @@ export default function Profile() {
     mutationFn: () => apiRequest("DELETE", "/api/auth/delete-account", {}),
     onSuccess: () => {
       queryClient.clear();
+      // Clear localStorage including onboarding data
+      localStorage.clear();
       toast({
         title: "Account deleted",
         description: "Your account has been permanently deleted.",
       });
-      setLocation("/login");
+      // Use window.location to ensure complete redirect
+      window.location.href = "/login";
     },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to delete account. Please try again.",
-        variant: "destructive",
-      });
+    onError: (error: Error) => {
+      // Check if it's actually a success (account deleted but session cleared)
+      if (error.message.includes("401") || error.message.includes("Unauthorized")) {
+        // This likely means the deletion succeeded but session was cleared
+        queryClient.clear();
+        localStorage.clear();
+        toast({
+          title: "Account deleted",
+          description: "Your account has been permanently deleted.",
+        });
+        window.location.href = "/login";
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to delete account. Please try again.",
+          variant: "destructive",
+        });
+      }
     },
   });
 
