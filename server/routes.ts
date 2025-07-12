@@ -1305,6 +1305,24 @@ User: ${validatedMessage.message}`;
     }
   });
 
+  // Delete user account
+  app.delete("/api/auth/delete-account", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      
+      // Delete all user data (cascading delete should handle related data)
+      await storage.deleteUser(userId);
+      
+      // Clear session cookie
+      res.clearCookie("sessionToken");
+      
+      res.json({ message: "Account deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting account:", error);
+      res.status(500).json({ error: "Failed to delete account" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
