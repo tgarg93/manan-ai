@@ -31,8 +31,13 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
         } else {
           clearInterval(stageTimer);
           setTimeout(() => {
-            // Redirect to knowledge graph page instead of calling onComplete
-            setLocation('/knowledge-graph');
+            // Try to redirect to knowledge graph, but fallback to journal if there are issues
+            try {
+              setLocation('/knowledge-graph');
+            } catch (error) {
+              console.warn('Failed to navigate to knowledge graph, redirecting to journal:', error);
+              setLocation('/journal');
+            }
           }, 3000);
           return prev;
         }

@@ -52,13 +52,35 @@ export default function KnowledgeGraph() {
     fetchPersonalInsights();
   };
 
-  if (graphLoading || insightsLoading) {
+  if (graphLoading && !graphError) {
     return (
       <div className="min-h-screen bg-background">
         <NavigationHeader />
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="flex items-center justify-center h-64">
+          <div className="flex flex-col items-center justify-center h-64 space-y-4">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <p className="text-muted-foreground">Loading your knowledge graph...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (graphError) {
+    return (
+      <div className="min-h-screen bg-background">
+        <NavigationHeader />
+        <div className="max-w-4xl mx-auto px-6 py-8">
+          <Alert className="mb-6">
+            <AlertDescription>
+              Unable to load your knowledge graph. This might be because you haven't created any journal entries yet, or there was a connection issue.
+            </AlertDescription>
+          </Alert>
+          <div className="text-center">
+            <p className="text-muted-foreground mb-4">Start by creating your first journal entry to build your knowledge graph.</p>
+            <Button onClick={() => window.location.href = '/journal'}>
+              Create First Entry
+            </Button>
           </div>
         </div>
       </div>
