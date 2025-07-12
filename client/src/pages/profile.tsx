@@ -72,6 +72,17 @@ export default function Profile() {
     },
   });
 
+  const resetOnboarding = () => {
+    localStorage.removeItem('onboardingData');
+    toast({
+      title: "Onboarding reset",
+      description: "Page will refresh to restart onboarding flow.",
+    });
+    setTimeout(() => {
+      window.location.reload();
+    }, 1000);
+  };
+
   const handleEdit = () => {
     setFormData(profile || {});
     setIsEditing(true);
@@ -207,6 +218,19 @@ export default function Profile() {
                   <Label className="text-sm font-medium text-foreground">Password</Label>
                   <p className="text-muted-foreground px-3 py-2 bg-muted rounded-md border border-border">
                     ••••••••••••
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium text-foreground">Development Tools</Label>
+                  <Button
+                    variant="outline"
+                    onClick={resetOnboarding}
+                    className="w-full justify-start"
+                  >
+                    Reset Onboarding Flow
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Clear onboarding data and restart the welcome experience
                   </p>
                 </div>
               </div>
