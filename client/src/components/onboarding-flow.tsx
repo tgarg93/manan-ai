@@ -581,16 +581,14 @@ function generateValuesRecommendations(responses: OnboardingData): string[] {
 }
 
 function generateMoodRecommendations(responses: OnboardingData): string[] {
-  const challenges = responses.challenges?.toLowerCase() || '';
-  const focus = responses.currentFocus?.toLowerCase() || '';
-  const focusReason = responses.focusReason?.toLowerCase() || '';
-  const relationship = responses.relationship?.toLowerCase() || '';
-  const age = responses.birthday ? new Date().getFullYear() - new Date(responses.birthday).getFullYear() : 0;
-  const coreValue = responses.coreValue?.toLowerCase() || '';
-  
-  const recommendations = [];
-  const hasPartner = relationship.includes('married') || relationship.includes('relationship');
-  const isSingle = relationship.includes('single');
+  // Simple mood suggestions
+  return [
+    '😄 Excited',
+    '😰 Anxious', 
+    '😌 Calm',
+    '💪 Motivated',
+    '😔 Overwhelmed'
+  ];
   
   // Enhanced mood suggestions with emojis based on full user context
   if (challenges.includes('stress') || challenges.includes('overwhelm') || challenges.includes('pressure')) {

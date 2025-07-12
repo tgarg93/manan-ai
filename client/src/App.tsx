@@ -14,11 +14,27 @@ import Profile from "@/pages/profile";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import OnboardingTest from "@/pages/onboarding-test";
+import OnboardingFlow from "@/components/onboarding-flow-simple";
+import { useState, useEffect } from "react";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
 
-  if (isLoading) {
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      // Check if user has completed onboarding
+      const onboardingData = localStorage.getItem('onboardingData');
+      const hasData = onboardingData && JSON.parse(onboardingData).name;
+      setHasCompletedOnboarding(!!hasData);
+      setCheckingOnboarding(false);
+    } else if (!isLoading) {
+      setCheckingOnboarding(false);
+    }
+  }, [isAuthenticated, user, isLoading]);
+
+  if (isLoading || checkingOnboarding) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -37,6 +53,23 @@ function Router() {
         <Route path="/" component={Login} />
         <Route component={Login} />
       </Switch>
+    );
+  }
+
+  // Show onboarding flow if user hasn't completed it
+  if (!hasCompletedOnboarding) {
+    return (
+      <OnboardingFlow
+        onComplete={(data) => {
+          localStorage.setItem('onboardingData', JSON.stringify(data));
+          setHasCompletedOnboarding(true);
+        }}
+        onSkip={() => {
+          // Skip to main app if user chooses to skip
+          setHasCompletedOnboarding(true);
+        }}
+        saveToServer={true}
+      />
     );
   }
 

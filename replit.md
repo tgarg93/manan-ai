@@ -110,6 +110,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 11, 2025 - Integrated Conversational Onboarding Flow
+- **Major Integration**: Added conversational onboarding flow to main app with automatic user detection
+- **Simplified UX**: Updated mood suggestions to simple options like "😄 Excited", "😰 Anxious", "😌 Calm", etc.
+- **Knowledge Graph Redirect**: After onboarding completion, users are automatically redirected to knowledge graph page
+- **Complete UI Enhancements**: Added "Select multiple" subtitle, skip button functionality, and emoji mood suggestions
+- **Neural Animation**: Created immersive brain/neural pathway animation during knowledge graph building
+- **App Integration**: Onboarding automatically shows for new users on first login, seamlessly integrating with existing auth flow
+- **Smart Detection**: App checks localStorage for onboarding completion and shows flow only when needed
+
 ### July 6, 2025 - Critical Security Fix: User Data Caching
 - **CRITICAL FIX**: Eliminated all caching for user-specific API endpoints to prevent cross-user data contamination
 - **Server-Side**: Disabled HTTP caching headers on knowledge graph and personal insights endpoints

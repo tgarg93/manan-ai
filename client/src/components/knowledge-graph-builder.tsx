@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Brain, Zap, Sparkles, Loader2 } from "lucide-react";
+import { useLocation } from "wouter";
 
 interface KnowledgeGraphBuilderProps {
   userData: any;
@@ -11,6 +12,7 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
   const [stage, setStage] = useState(0);
   const [nodes, setNodes] = useState<Array<{ id: number; label: string; x: number; y: number; opacity: number }>>([]);
   const [connections, setConnections] = useState<Array<{ from: number; to: number; opacity: number }>>([]);
+  const [, setLocation] = useLocation();
 
   const stages = [
     "Analyzing your responses...",
@@ -28,7 +30,10 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
           return prev + 1;
         } else {
           clearInterval(stageTimer);
-          setTimeout(() => onComplete(), 2000);
+          setTimeout(() => {
+            // Redirect to knowledge graph page instead of calling onComplete
+            setLocation('/knowledge-graph');
+          }, 2000);
           return prev;
         }
       });

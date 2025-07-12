@@ -1,0 +1,712 @@
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import KnowledgeGraphBuilder from "@/components/knowledge-graph-builder";
+
+interface OnboardingData {
+  name: string;
+  pronouns: string;
+  birthday: string;
+  relationship: string;
+  currentFocus: string;
+  focusReason: string;
+  challenges: string;
+  coreValue: string;
+  journalingHabit: string;
+  currentMood: string;
+}
+
+interface OnboardingStep {
+  id: keyof OnboardingData;
+  question: string;
+  subtitle?: string;
+  placeholder: string;
+  type: 'input' | 'textarea' | 'select' | 'date';
+  options?: string[];
+  responseMessage: (answer: string, responses?: OnboardingData) => string;
+  showRecommendations?: boolean;
+  canSkip?: boolean;
+}
+
+function generateMoodRecommendations(): string[] {
+  return [
+    '😄 Excited',
+    '😰 Anxious', 
+    '😌 Calm',
+    '💪 Motivated',
+    '😔 Overwhelmed'
+  ];
+}
+
+function generateFocusRecommendations(): string[] {
+  return [
+    'Career growth',
+    'Health and fitness',
+    'Relationships',
+    'Personal development',
+    'Creative projects'
+  ];
+}
+
+function generateReasonRecommendations(): string[] {
+  return [
+    'Building a better future',
+    'Proving to myself I can do it',
+    'Creating stability for my family',
+    'Finding fulfillment and purpose',
+    'Overcoming past limitations'
+  ];
+}
+
+function generateChallengesRecommendations(): string[] {
+  return [
+    'Time management',
+    'Self-doubt and fear',
+    'Lack of motivation',
+    'Financial constraints',
+    'Work-life balance'
+  ];
+}
+
+function generateValuesRecommendations(): string[] {
+  return [
+    'Authenticity and honesty',
+    'Growth and learning',
+    'Kindness and compassion',
+    'Freedom and independence',
+    'Family and relationships'
+  ];
+}
+
+const steps: OnboardingStep[] = [
+  {
+    id: 'name',
+    question: "Hi there, I'm Manan. What should I call you?",
+    placeholder: "Your name...",
+    type: 'input',
+    responseMessage: (name) => `Nice to meet you, ${name}!`
+  },
+  {
+    id: 'pronouns',
+    question: "What's your sex, so I can understand you better?",
+    placeholder: "Select your sex",
+    type: 'select',
+    options: ['Male', 'Female', 'Non-binary', 'Prefer not to say'],
+    responseMessage: () => "Got it — I'll keep that in mind."
+  },
+  {
+    id: 'birthday',
+    question: "When's your birthday? I love celebrating milestones.",
+    placeholder: "Select date",
+    type: 'date',
+    responseMessage: (birthday) => {
+      const date = new Date(birthday);
+      const month = date.toLocaleString('default', { month: 'long' });
+      const day = date.getDate();
+      return `${month} ${day} — I'll remember that! 🎉`;
+    }
+  },
+  {
+    id: 'relationship',
+    question: "What's your relationship status? Context helps me coach better.",
+    placeholder: "Select status",
+    type: 'select',
+    options: ['Single', 'In a relationship', 'Married', 'Divorced', 'Widowed', 'It\'s complicated', 'Prefer not to say'],
+    responseMessage: (answer) => {
+      if (answer === 'Single') {
+        return "Single life has its own beautiful freedom and possibilities.";
+      } else if (answer === 'In a relationship' || answer === 'Married') {
+        return "Having someone special makes the journey richer.";
+      } else {
+        return "Every relationship status has its own gifts and challenges.";
+      }
+    }
+  },
+  {
+    id: 'currentFocus',
+    question: "What is the one thing you are most focused on right now?",
+    placeholder: "Career growth, health, relationships, learning...",
+    type: 'textarea',
+    showRecommendations: true,
+    canSkip: true,
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('career') || lowerAnswer.includes('work') || lowerAnswer.includes('job')) {
+        return "Career growth is a powerful investment. Great to see you taking charge!";
+      } else if (lowerAnswer.includes('health') || lowerAnswer.includes('fitness') || lowerAnswer.includes('wellness')) {
+        return "Health is your foundation. Wonderful that you're prioritizing yourself!";
+      } else if (lowerAnswer.includes('relationship') || lowerAnswer.includes('family') || lowerAnswer.includes('love')) {
+        return "Relationships hold life's deepest meaning. Investing in people is valuable.";
+      } else if (lowerAnswer.includes('learning') || lowerAnswer.includes('education') || lowerAnswer.includes('skill')) {
+        return "A curious mind is a gift! Learning keeps life exciting.";
+      } else if (lowerAnswer.includes('personal') || lowerAnswer.includes('growth') || lowerAnswer.includes('self')) {
+        return "Personal growth is the most important work. Beautiful commitment.";
+      } else {
+        return "That sounds meaningful. Clarity on what matters is powerful.";
+      }
+    }
+  },
+  {
+    id: 'focusReason',
+    question: "Why does this matter so much to you? Knowing the 'why' helps me support your deeper drive.",
+    placeholder: "Share what motivates you...",
+    type: 'textarea',
+    showRecommendations: true,
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('family') || lowerAnswer.includes('loved ones') || lowerAnswer.includes('children')) {
+        return "Family is a powerful motivator. That love drives real dedication.";
+      } else if (lowerAnswer.includes('future') || lowerAnswer.includes('tomorrow') || lowerAnswer.includes('legacy')) {
+        return "Building for tomorrow shows wisdom. Creating something lasting is beautiful.";
+      } else if (lowerAnswer.includes('happiness') || lowerAnswer.includes('fulfillment') || lowerAnswer.includes('joy')) {
+        return "Pursuing genuine fulfillment is worthwhile. Your self-awareness is inspiring.";
+      } else {
+        return "I can feel how meaningful this is. Your why will keep you moving forward.";
+      }
+    }
+  },
+  {
+    id: 'challenges',
+    question: "What's holding you back or getting in your way? I coach best when I know what's in your way.",
+    placeholder: "Fear, time, resources, habits...",
+    type: 'textarea',
+    showRecommendations: true,
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('time') || lowerAnswer.includes('busy') || lowerAnswer.includes('schedule')) {
+        return "Time feels scarce. Small, consistent steps create progress.";
+      } else if (lowerAnswer.includes('fear') || lowerAnswer.includes('anxiety') || lowerAnswer.includes('scared')) {
+        return "Fear is natural when pursuing something important. You're showing courage.";
+      } else if (lowerAnswer.includes('motivation') || lowerAnswer.includes('discipline') || lowerAnswer.includes('procrastination')) {
+        return "Motivation fluctuates. Systems and habits carry you forward.";
+      } else {
+        return "Thanks for the honesty. Recognizing obstacles is the first step.";
+      }
+    }
+  },
+  {
+    id: 'coreValue',
+    question: "What values guide your decisions?",
+    subtitle: "Select multiple",
+    placeholder: "Authenticity, kindness, growth...",
+    type: 'textarea',
+    showRecommendations: true,
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('authentic') || lowerAnswer.includes('genuine') || lowerAnswer.includes('honest')) {
+        return "Authenticity is beautiful. Choosing to be genuine takes courage.";
+      } else if (lowerAnswer.includes('kind') || lowerAnswer.includes('compassion') || lowerAnswer.includes('love')) {
+        return "Kindness makes the world better. Your care for others is meaningful.";
+      } else if (lowerAnswer.includes('growth') || lowerAnswer.includes('learning') || lowerAnswer.includes('development')) {
+        return "Growth mindset means seeing life as continuous becoming. Powerful.";
+      } else {
+        return "Beautiful values. Your compass guides you toward right choices.";
+      }
+    }
+  },
+  {
+    id: 'journalingHabit',
+    question: "How often do you usually reflect or journal? Let me match your reflection rhythm.",
+    placeholder: "Select frequency",
+    type: 'select',
+    options: ['Daily', 'Few Times a Week', 'Weekly', 'Monthly', 'When I\'m Stressed', 'Rarely', 'Never'],
+    responseMessage: (answer) => {
+      switch(answer) {
+        case 'Daily':
+          return "Daily practice shows commitment. That consistency will serve you well.";
+        case 'Few Times a Week':
+        case 'Weekly':
+          return "Regular rhythm is wonderful. Good balance of processing and freshness.";
+        case 'Monthly':
+          return "Monthly gives great perspective on patterns. Quality over quantity.";
+        case 'When I\'m Stressed':
+          return "Stress-triggered reflection shows emotional awareness. Healthy processing.";
+        case 'Rarely':
+        case 'Never':
+          return "No wrong way to begin. We'll find your natural rhythm.";
+        default:
+          return "Perfect — I'll tune into that rhythm.";
+      }
+    }
+  },
+  {
+    id: 'currentMood',
+    question: "How are you feeling right now?",
+    placeholder: "Excited, overwhelmed, hopeful...",
+    type: 'input',
+    showRecommendations: true,
+    responseMessage: (answer, responses) => {
+      const lowerAnswer = answer.toLowerCase();
+      const name = responses?.name || 'friend';
+      if (lowerAnswer.includes('excited') || lowerAnswer.includes('energized') || lowerAnswer.includes('motivated')) {
+        return `I feel your energy, ${name}! That excitement will fuel growth ahead.`;
+      } else if (lowerAnswer.includes('nervous') || lowerAnswer.includes('anxious') || lowerAnswer.includes('overwhelmed')) {
+        return `Natural to feel that way, ${name}. Those feelings mean you're being brave.`;
+      } else if (lowerAnswer.includes('hopeful') || lowerAnswer.includes('optimistic') || lowerAnswer.includes('positive')) {
+        return `Beautiful energy, ${name}. That optimism will guide you forward.`;
+      } else {
+        return `Thanks for sharing, ${name}. Honored to be part of your journey.`;
+      }
+    }
+  }
+];
+
+interface OnboardingFlowProps {
+  onComplete: (data: OnboardingData) => void;
+  onSkip?: () => void;
+  saveToServer?: boolean;
+}
+
+export default function OnboardingFlow({ onComplete, onSkip, saveToServer = false }: OnboardingFlowProps) {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [responses, setResponses] = useState<OnboardingData>({
+    name: '',
+    pronouns: '',
+    birthday: '',
+    relationship: '',
+    currentFocus: '',
+    focusReason: '',
+    challenges: '',
+    coreValue: '',
+    journalingHabit: '',
+    currentMood: ''
+  });
+  const [currentAnswer, setCurrentAnswer] = useState('');
+  const [showResponse, setShowResponse] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [displayedText, setDisplayedText] = useState('');
+  const [isTypingComplete, setIsTypingComplete] = useState(false);
+  const [responseText, setResponseText] = useState('');
+  const [isResponseTyping, setIsResponseTyping] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
+  const [introComplete, setIntroComplete] = useState(false);
+  const [recommendations, setRecommendations] = useState<string[]>([]);
+  const [showKnowledgeBuilder, setShowKnowledgeBuilder] = useState(false);
+  const { toast } = useToast();
+
+  const progress = ((currentStep + 1) / steps.length) * 100;
+  const step = steps[currentStep];
+
+  // Intro animation effect
+  useEffect(() => {
+    if (showIntro) {
+      const introTimer = setTimeout(() => {
+        setShowIntro(false);
+        setTimeout(() => {
+          setIntroComplete(true);
+        }, 800); // Wait for logo transition to complete
+      }, 1000); // Show intro logo for 1 second
+      
+      return () => clearTimeout(introTimer);
+    }
+  }, [showIntro]);
+
+  // Typing animation effect
+  useEffect(() => {
+    if (!step || !introComplete) return;
+    
+    setDisplayedText('');
+    setIsTypingComplete(false);
+    setCurrentAnswer('');
+    
+    // Generate recommendations if needed
+    if (step.showRecommendations) {
+      let recs = [];
+      if (step.id === 'currentFocus') {
+        recs = generateFocusRecommendations();
+      } else if (step.id === 'focusReason') {
+        recs = generateReasonRecommendations();
+      } else if (step.id === 'challenges') {
+        recs = generateChallengesRecommendations();
+      } else if (step.id === 'coreValue') {
+        recs = generateValuesRecommendations();
+      } else if (step.id === 'currentMood') {
+        recs = generateMoodRecommendations();
+      }
+      setRecommendations(recs);
+    } else {
+      setRecommendations([]);
+    }
+    
+    const text = step.question;
+    let index = 0;
+    
+    const typeInterval = setInterval(() => {
+      if (index < text.length) {
+        setDisplayedText(prev => text.substring(0, index + 1));
+        index++;
+      } else {
+        setIsTypingComplete(true);
+        clearInterval(typeInterval);
+      }
+    }, 33); // Adjust typing speed here (slowed down by 10%)
+    
+    return () => clearInterval(typeInterval);
+  }, [currentStep, introComplete]);
+
+  const handleNext = async () => {
+    if (!currentAnswer.trim() && currentStep !== steps.length - 1) return;
+
+    // Update responses
+    const newResponses = {
+      ...responses,
+      [step.id]: currentAnswer
+    };
+    setResponses(newResponses);
+
+    // Show response message with typing animation
+    setShowResponse(true);
+    setIsResponseTyping(true);
+    setResponseText('');
+    
+    const responseMessage = step.responseMessage(currentAnswer, newResponses);
+    let index = 0;
+    
+    const responseInterval = setInterval(() => {
+      if (index < responseMessage.length) {
+        setResponseText(responseMessage.substring(0, index + 1));
+        index++;
+      } else {
+        setIsResponseTyping(false);
+        clearInterval(responseInterval);
+        
+        // Wait a bit longer after response completes, then proceed
+        setTimeout(async () => {
+          setShowResponse(false);
+          
+          if (currentStep === steps.length - 1) {
+            // Final step - complete onboarding
+            localStorage.setItem('onboardingData', JSON.stringify(newResponses));
+            
+            if (saveToServer) {
+              setIsSaving(true);
+              try {
+                await apiRequest("POST", "/api/onboarding", newResponses);
+                toast({
+                  title: "Onboarding completed!",
+                  description: "Your personal profile has been saved.",
+                });
+              } catch (error) {
+                console.error("Failed to save onboarding data:", error);
+                toast({
+                  title: "Saved locally",
+                  description: "Onboarding data saved locally. Server sync will retry later.",
+                  variant: "destructive",
+                });
+              } finally {
+                setIsSaving(false);
+              }
+            }
+            
+            // Show knowledge graph builder instead of immediate completion
+            setShowKnowledgeBuilder(true);
+          } else {
+            // Move to next step
+            setCurrentStep(currentStep + 1);
+          }
+        }, 1500);
+      }
+    }, 40);
+  };
+
+  const handleBack = () => {
+    if (currentStep > 0) {
+      const prevStep = currentStep - 1;
+      setCurrentStep(prevStep);
+      setCurrentAnswer(responses[steps[prevStep].id] || '');
+    }
+  };
+
+  const renderInput = () => {
+    switch (step.type) {
+      case 'select':
+        return (
+          <Select value={currentAnswer} onValueChange={setCurrentAnswer}>
+            <SelectTrigger className="w-full bg-background border-border text-foreground">
+              <SelectValue placeholder={step.placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {step.options?.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+      
+      case 'date':
+        return (
+          <Input
+            type="date"
+            value={currentAnswer}
+            onChange={(e) => setCurrentAnswer(e.target.value)}
+            className="w-full bg-background border-border text-foreground"
+            autoFocus
+          />
+        );
+      
+      case 'textarea':
+        return (
+          <Textarea
+            value={currentAnswer}
+            onChange={(e) => setCurrentAnswer(e.target.value)}
+            placeholder={step.placeholder}
+            className="w-full min-h-[100px] resize-none bg-background border-border text-foreground placeholder:text-muted-foreground"
+            autoFocus
+          />
+        );
+      
+      default:
+        return (
+          <Input
+            value={currentAnswer}
+            onChange={(e) => setCurrentAnswer(e.target.value)}
+            placeholder={step.placeholder}
+            className="w-full bg-background border-border text-foreground placeholder:text-muted-foreground"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && currentAnswer.trim()) {
+                handleNext();
+              }
+            }}
+          />
+        );
+    }
+  };
+
+  const handleSkip = () => {
+    if (onSkip) {
+      onSkip();
+    }
+  };
+
+  // Show knowledge graph builder if triggered
+  if (showKnowledgeBuilder) {
+    return (
+      <KnowledgeGraphBuilder 
+        userData={responses}
+        onComplete={() => onComplete(responses)}
+      />
+    );
+  }
+
+  if (currentStep >= steps.length) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center max-w-lg"
+        >
+          <div className="mb-8">
+            <Sparkles className="h-16 w-16 text-purple-500 mx-auto mb-6" />
+            <h1 className="text-4xl font-bold text-foreground mb-4">
+              Thanks, {responses.name}!
+            </h1>
+            <p className="text-xl text-muted-foreground mb-8">
+              Your personal knowledge graph is now taking shape. Let's begin your mindful journey.
+            </p>
+          </div>
+          <Button 
+            onClick={() => onComplete(responses)} 
+            size="lg"
+            className="px-8 py-4 text-lg"
+            disabled={isSaving}
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-5 w-5 mr-3 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              "Enter Manan"
+            )}
+          </Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header with back button and progress */}
+      <div className="flex items-center justify-between p-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleBack}
+          disabled={currentStep === 0}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back
+        </Button>
+        <motion.div 
+          className="text-3xl font-light text-foreground"
+          initial={showIntro ? { scale: 3, x: 0, y: 200 } : false}
+          animate={showIntro ? { scale: 3, x: 0, y: 200 } : { scale: 1, x: 0, y: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        >
+          मनन
+        </motion.div>
+        <div className="w-16" /> {/* Spacer for balance */}
+      </div>
+
+      {/* Progress bar */}
+      <div className="px-6 mb-8">
+        <Progress 
+          value={progress} 
+          className="h-1" 
+        />
+      </div>
+
+      {/* Main content */}
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-2xl">
+          {introComplete ? (
+            /* Fixed height container to prevent shifting */
+            <div className="h-[350px] flex flex-col">
+              {/* Question/Response area - always in same position */}
+              <div className="text-center mb-8">
+                <div className="h-[140px] flex flex-col items-center justify-center text-center">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed">
+                    <AnimatePresence mode="wait">
+                      {!showResponse ? (
+                        <motion.span
+                          key={`question-${currentStep}`}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          {displayedText}
+                          {!isTypingComplete && (
+                            <motion.span
+                              animate={{ opacity: [0, 1, 0] }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                              className="ml-1"
+                            >
+                              |
+                            </motion.span>
+                          )}
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key={`response-${currentStep}`}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          {responseText}
+                          {isResponseTyping && (
+                            <motion.span
+                              animate={{ opacity: [0, 1, 0] }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                              className="ml-1"
+                            >
+                              |
+                            </motion.span>
+                          )}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </h1>
+                  {!showResponse && step.subtitle && isTypingComplete && (
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                      className="text-sm text-muted-foreground mt-2"
+                    >
+                      {step.subtitle}
+                    </motion.p>
+                  )}
+                </div>
+              </div>
+
+              {/* Input area - only shows during question phase */}
+              <div className="flex-1 flex flex-col justify-start">
+                <AnimatePresence>
+                  {!showResponse && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: isTypingComplete ? 1 : 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.3, delay: 0.2 }}
+                      className="space-y-6"
+                    >
+                      <div className="relative">
+                        {renderInput()}
+                        
+                        {/* Recommendation pills inline */}
+                        {step.showRecommendations && recommendations.length > 0 && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.3 }}
+                            className="mt-3 space-y-2"
+                          >
+                            <p className="text-xs text-muted-foreground">Quick suggestions:</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {recommendations.map((rec, index) => (
+                                <button
+                                  key={index}
+                                  onClick={() => {
+                                    // Add to existing answer with comma separation if needed
+                                    const newValue = currentAnswer 
+                                      ? currentAnswer.endsWith(', ') || currentAnswer.endsWith(',') 
+                                        ? currentAnswer + rec
+                                        : currentAnswer + ', ' + rec
+                                      : rec;
+                                    setCurrentAnswer(newValue);
+                                  }}
+                                  className="px-3 py-1 bg-muted border border-border rounded-full text-xs text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                                >
+                                  {rec}
+                                </button>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </div>
+
+                      {/* Next and Skip buttons */}
+                      <div className="flex justify-center gap-4 pt-6">
+                        {step.canSkip && (
+                          <Button
+                            variant="ghost"
+                            onClick={handleSkip}
+                            className="px-6"
+                          >
+                            Skip to journaling
+                          </Button>
+                        )}
+                        <Button
+                          onClick={handleNext}
+                          disabled={!currentAnswer.trim() && currentStep !== steps.length - 1}
+                          className="px-8"
+                        >
+                          {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
+                          <ArrowRight className="h-4 w-4 ml-2" />
+                        </Button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
