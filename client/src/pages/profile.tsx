@@ -221,7 +221,7 @@ export default function Profile() {
                   </p>
                 </div>
                 {/* Development tools - only show for specific accounts */}
-                {(profile?.email === 'tushargarg93@gmail.com' || import.meta.env.DEV) && (
+                {(profile?.email === 'tushargarg93@gmail.com' || profile?.email === 'test@mananai.com' || import.meta.env.DEV) && (
                   <div className="space-y-2">
                     <Label className="text-sm font-medium text-foreground">Development Tools</Label>
                     <Button
