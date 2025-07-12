@@ -75,7 +75,6 @@ export default function Register() {
         {/* Header */}
         <div className="text-center">
           <div className="text-4xl font-light text-foreground tracking-wide mb-8">मनन</div>
-          <h1 className="text-2xl font-medium text-foreground mb-2">Create Account</h1>
         </div>
 
         {/* Form */}
