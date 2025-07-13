@@ -27,13 +27,12 @@ function Router() {
       // Check if user has completed onboarding
       const onboardingData = localStorage.getItem('onboardingData');
       const hasData = onboardingData && JSON.parse(onboardingData).name;
-      const showComplete = localStorage.getItem('showOnboardingComplete');
       
       setHasCompletedOnboarding(!!hasData);
       setCheckingOnboarding(false);
-      
-      // Mark that onboarding completion should be shown
     } else if (!isLoading) {
+      // User is not authenticated, don't show onboarding
+      setHasCompletedOnboarding(true); // Skip onboarding check for unauthenticated users
       setCheckingOnboarding(false);
     }
   }, [isAuthenticated, user, isLoading]);
@@ -60,8 +59,8 @@ function Router() {
     );
   }
 
-  // Show onboarding flow if user hasn't completed it
-  if (!hasCompletedOnboarding) {
+  // Show onboarding flow if authenticated user hasn't completed it
+  if (isAuthenticated && !hasCompletedOnboarding) {
     return (
       <OnboardingFlow
         onComplete={(data) => {
