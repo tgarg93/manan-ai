@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import DataAnalysisAnimation from "./data-analysis-animation";
 
 interface OnboardingData {
   name: string;
@@ -292,6 +293,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [introComplete, setIntroComplete] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
   const [showAutoComplete, setShowAutoComplete] = useState(false);
+  const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
   const { toast } = useToast();
 
   // Check if this is test environment
@@ -340,8 +342,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       }
     }
 
-    // Complete onboarding and redirect directly
-    onComplete(testResponses);
+    // Show analysis animation for auto-complete too
+    setShowAnalysisAnimation(true);
   };
 
   // Intro animation effect
@@ -457,9 +459,9 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               }
             }
             
-            // Complete onboarding and let parent handle navigation
+            // Show analysis animation before completion
             setTimeout(() => {
-              onComplete(newResponses);
+              setShowAnalysisAnimation(true);
             }, 500);
           } else {
             // Move to next step - clear response first to prevent flashing
@@ -542,6 +544,15 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       onSkip();
     }
   };
+
+  // Show analysis animation if triggered
+  if (showAnalysisAnimation) {
+    return (
+      <DataAnalysisAnimation 
+        onComplete={() => onComplete(responses)}
+      />
+    );
+  }
 
 
 
