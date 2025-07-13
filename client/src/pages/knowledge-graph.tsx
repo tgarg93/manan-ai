@@ -12,6 +12,17 @@ import KnowledgeGraphSync from "@/components/knowledge-graph-sync";
 import ReactMarkdown from "react-markdown";
 
 export default function KnowledgeGraph() {
+  const [searchParams] = useState(() => new URLSearchParams(window.location.search));
+  const isOnboardingComplete = searchParams.get('onboarding') === 'complete';
+  
+  // Clear URL parameter after showing onboarding completion
+  useEffect(() => {
+    if (isOnboardingComplete) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('onboarding');
+      window.history.replaceState({}, '', url.pathname);
+    }
+  }, [isOnboardingComplete]);
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
     queryKey: ["/api/knowledge-graph"], // Stable key but no caching
     staleTime: 0, // Always consider stale - refetch each time
@@ -66,7 +77,55 @@ export default function KnowledgeGraph() {
     );
   }
 
-  if (graphError) {
+  if (graphError || (knowledgeGraph && (!knowledgeGraph.nodes || knowledgeGraph.nodes.length === 0))) {
+    // Show onboarding completion message if coming from onboarding
+    if (isOnboardingComplete) {
+      return (
+        <div className="min-h-screen bg-background">
+          <NavigationHeader />
+          <div className="max-w-4xl mx-auto px-6 py-8">
+            <div className="text-center space-y-8">
+              <div className="space-y-4">
+                <Brain className="h-16 w-16 text-purple-500 mx-auto" />
+                <h1 className="text-3xl font-bold text-foreground">Welcome to Your Knowledge Graph!</h1>
+                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+                  You've completed onboarding and I've learned about your goals, values, and aspirations. 
+                  Now it's time to start journaling so I can build your personal knowledge graph.
+                </p>
+              </div>
+              
+              <div className="bg-muted/50 border border-border rounded-lg p-6 max-w-2xl mx-auto">
+                <h2 className="text-lg font-semibold text-foreground mb-4">What happens next?</h2>
+                <div className="space-y-3 text-left">
+                  <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">1</div>
+                    <p className="text-muted-foreground">Write your first journal entry about your thoughts, feelings, or experiences</p>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">2</div>
+                    <p className="text-muted-foreground">I'll analyze your writing and extract meaningful insights about your patterns</p>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">3</div>
+                    <p className="text-muted-foreground">Your knowledge graph will grow, showing connections between your thoughts, goals, and values</p>
+                  </div>
+                </div>
+              </div>
+
+              <Button 
+                onClick={() => window.location.href = '/journal'} 
+                size="lg"
+                className="px-8 py-4 text-lg"
+              >
+                Write Your First Entry
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Regular error state for existing users
     return (
       <div className="min-h-screen bg-background">
         <NavigationHeader />

@@ -31,8 +31,8 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
         } else {
           clearInterval(stageTimer);
           setTimeout(() => {
-            // Redirect to journal instead of knowledge graph to avoid loading issues
-            setLocation('/journal');
+            // Redirect to knowledge graph to show onboarding completion
+            setLocation('/knowledge-graph?onboarding=complete');
           }, 3000);
           return prev;
         }
