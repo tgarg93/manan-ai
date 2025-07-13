@@ -11,6 +11,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import ResetOnboardingButton from "./reset-onboarding-button";
 
 interface NavigationHeaderProps {
   backHref?: string;
@@ -76,6 +77,7 @@ export default function NavigationHeader({
                 New
               </Button>
             )}
+            <ResetOnboardingButton />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">

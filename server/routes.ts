@@ -1405,6 +1405,69 @@ I'm excited to work with you, Manan, as my AI coach and to see how my thoughts a
     }
   });
 
+  // Reset onboarding data (for test accounts)
+  app.post("/api/auth/reset-onboarding", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const userEmail = req.user!.email;
+      
+      // Only allow reset for test accounts
+      if (!userEmail || !userEmail.includes('test@') && !userEmail.includes('@test')) {
+        return res.status(403).json({ error: "Onboarding reset only allowed for test accounts" });
+      }
+      
+      // Get all journal entries
+      const allEntries = await storage.getJournalEntries(userId, 1000);
+      
+      let deletedCount = 0;
+      let cleanedKnowledgeCount = 0;
+      
+      // Delete all journal entries and associated knowledge data
+      for (const entry of allEntries) {
+        try {
+          // Clean up associated knowledge graph data first
+          await storage.cleanupKnowledgeForDeletedEntry(entry.id);
+          cleanedKnowledgeCount++;
+          
+          // Delete the journal entry
+          await storage.deleteJournalEntry(entry.id);
+          deletedCount++;
+        } catch (error) {
+          console.error(`Failed to delete entry ${entry.id}:`, error);
+        }
+      }
+      
+      // Also clean up any remaining knowledge nodes/relationships for this user
+      try {
+        const allNodes = await storage.getKnowledgeNodes(userId);
+        for (const node of allNodes) {
+          await storage.deleteKnowledgeNode(node.id);
+        }
+        
+        const allRelationships = await storage.getKnowledgeRelationships(userId);
+        for (const rel of allRelationships) {
+          await storage.deleteKnowledgeRelationship(rel.id);
+        }
+        
+        // Clear all knowledge extractions
+        await storage.clearKnowledgeExtractions(userId);
+      } catch (error) {
+        console.error("Error cleaning up remaining knowledge data:", error);
+      }
+      
+      console.log(`Reset onboarding for user ${userId}: deleted ${deletedCount} entries, cleaned ${cleanedKnowledgeCount} knowledge associations`);
+      
+      res.json({ 
+        message: "Onboarding data reset successfully",
+        deletedEntries: deletedCount,
+        cleanedKnowledgeAssociations: cleanedKnowledgeCount
+      });
+    } catch (error) {
+      console.error("Error resetting onboarding data:", error);
+      res.status(500).json({ error: "Failed to reset onboarding data" });
+    }
+  });
+
   // Delete user account
   app.delete("/api/auth/delete-account", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {

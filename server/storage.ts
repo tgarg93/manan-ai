@@ -73,6 +73,9 @@ export interface IStorage {
   
   createKnowledgeRelationship(relationship: InsertKnowledgeRelationship): Promise<KnowledgeRelationship>;
   getKnowledgeRelationships(userId: number, nodeId?: number): Promise<KnowledgeRelationship[]>;
+  deleteKnowledgeNode(id: number): Promise<void>;
+  deleteKnowledgeRelationship(id: number): Promise<void>;
+  clearKnowledgeExtractions(userId: number): Promise<void>;
   updateKnowledgeRelationship(id: number, updates: Partial<KnowledgeRelationship>): Promise<KnowledgeRelationship | undefined>;
   
   createKnowledgeExtraction(extraction: InsertKnowledgeExtraction): Promise<KnowledgeExtraction>;
@@ -854,6 +857,37 @@ export class DatabaseStorage implements IStorage {
       console.error(`Error cleaning up knowledge for entry ${entryId}:`, error);
       throw error;
     }
+  }
+
+  async deleteKnowledgeNode(id: number): Promise<void> {
+    await this.ensureInitialized();
+    
+    // Delete relationships involving this node first
+    await db.delete(knowledgeRelationships)
+      .where(
+        or(
+          eq(knowledgeRelationships.fromNodeId, id),
+          eq(knowledgeRelationships.toNodeId, id)
+        )
+      );
+    
+    // Delete the node
+    await db.delete(knowledgeNodes)
+      .where(eq(knowledgeNodes.id, id));
+  }
+
+  async deleteKnowledgeRelationship(id: number): Promise<void> {
+    await this.ensureInitialized();
+    
+    await db.delete(knowledgeRelationships)
+      .where(eq(knowledgeRelationships.id, id));
+  }
+
+  async clearKnowledgeExtractions(userId: number): Promise<void> {
+    await this.ensureInitialized();
+    
+    await db.delete(knowledgeExtractions)
+      .where(eq(knowledgeExtractions.userId, userId));
   }
 }
 
