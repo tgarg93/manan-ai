@@ -12,24 +12,26 @@ import KnowledgeGraphSync from "@/components/knowledge-graph-sync";
 import ReactMarkdown from "react-markdown";
 
 export default function KnowledgeGraph() {
-  const [searchParams] = useState(() => new URLSearchParams(window.location.search));
-  const isOnboardingComplete = searchParams.get('onboarding') === 'complete';
   const [showCompletionMessage, setShowCompletionMessage] = useState(false);
   
-  // Clear URL parameter and show completion message
+  // Check if this is onboarding completion
   useEffect(() => {
-    if (isOnboardingComplete) {
+    const showComplete = localStorage.getItem('showOnboardingComplete');
+    if (showComplete === 'true') {
       setShowCompletionMessage(true);
-      const url = new URL(window.location.href);
-      url.searchParams.delete('onboarding');
-      window.history.replaceState({}, '', url.pathname);
+      localStorage.removeItem('showOnboardingComplete');
       
-      // Hide completion message after 5 seconds
+      // Update URL to show onboarding completion
+      window.history.replaceState({}, '', '/knowledge-graph?onboarding=complete');
+      
+      // Hide completion message after 8 seconds
       setTimeout(() => {
         setShowCompletionMessage(false);
-      }, 5000);
+        // Clean up URL
+        window.history.replaceState({}, '', '/knowledge-graph');
+      }, 8000);
     }
-  }, [isOnboardingComplete]);
+  }, []);
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
     queryKey: ["/api/knowledge-graph"], // Stable key but no caching
     staleTime: 0, // Always consider stale - refetch each time
@@ -123,7 +125,6 @@ export default function KnowledgeGraph() {
                 <Button 
                   onClick={() => {
                     setShowCompletionMessage(false);
-                    window.location.reload();
                   }} 
                   size="lg"
                   className="px-8 py-4 text-lg"

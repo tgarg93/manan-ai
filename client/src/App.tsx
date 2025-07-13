@@ -32,13 +32,7 @@ function Router() {
       setHasCompletedOnboarding(!!hasData);
       setCheckingOnboarding(false);
       
-      // If just completed onboarding, redirect to knowledge graph
-      if (showComplete === 'true') {
-        localStorage.removeItem('showOnboardingComplete');
-        setTimeout(() => {
-          window.location.replace('/knowledge-graph?onboarding=complete');
-        }, 100);
-      }
+      // Mark that onboarding completion should be shown
     } else if (!isLoading) {
       setCheckingOnboarding(false);
     }
@@ -83,6 +77,13 @@ function Router() {
         saveToServer={true}
       />
     );
+  }
+
+  // Check if user just completed onboarding and should go to knowledge graph
+  const showComplete = localStorage.getItem('showOnboardingComplete');
+  if (showComplete === 'true') {
+    localStorage.removeItem('showOnboardingComplete');
+    return <KnowledgeGraph />;
   }
 
   return (
