@@ -15,11 +15,11 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
   const [, setLocation] = useLocation();
 
   const stages = [
+    "Creating your first journal entry...",
     "Analyzing your responses...",
-    "Identifying core patterns...", 
+    "Extracting key insights...", 
     "Mapping relationships...",
     "Building neural pathways...",
-    "Integrating insights...",
     "Finalizing your knowledge graph..."
   ];
 

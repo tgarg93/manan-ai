@@ -89,8 +89,8 @@ export default function KnowledgeGraph() {
                 <Brain className="h-16 w-16 text-purple-500 mx-auto" />
                 <h1 className="text-3xl font-bold text-foreground">Welcome to Your Knowledge Graph!</h1>
                 <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  You've completed onboarding and I've learned about your goals, values, and aspirations. 
-                  Now it's time to start journaling so I can build your personal knowledge graph.
+                  I've created your first journal entry from your onboarding responses and extracted initial insights about your goals, values, and aspirations. 
+                  Your personal knowledge graph is already starting to take shape!
                 </p>
               </div>
               
@@ -98,27 +98,37 @@ export default function KnowledgeGraph() {
                 <h2 className="text-lg font-semibold text-foreground mb-4">What happens next?</h2>
                 <div className="space-y-3 text-left">
                   <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">1</div>
-                    <p className="text-muted-foreground">Write your first journal entry about your thoughts, feelings, or experiences</p>
+                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">✓</div>
+                    <p className="text-muted-foreground">I've created your first journal entry based on your onboarding responses</p>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">2</div>
-                    <p className="text-muted-foreground">I'll analyze your writing and extract meaningful insights about your patterns</p>
+                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">✓</div>
+                    <p className="text-muted-foreground">Your initial insights have been analyzed and your knowledge graph is seeded</p>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">3</div>
-                    <p className="text-muted-foreground">Your knowledge graph will grow, showing connections between your thoughts, goals, and values</p>
+                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">→</div>
+                    <p className="text-muted-foreground">Continue journaling to expand your graph and discover deeper patterns</p>
                   </div>
                 </div>
               </div>
 
-              <Button 
-                onClick={() => window.location.href = '/journal'} 
-                size="lg"
-                className="px-8 py-4 text-lg"
-              >
-                Write Your First Entry
-              </Button>
+              <div className="flex gap-4 justify-center">
+                <Button 
+                  onClick={() => window.location.href = '/knowledge-graph'} 
+                  size="lg"
+                  className="px-8 py-4 text-lg"
+                  variant="outline"
+                >
+                  View Your Knowledge Graph
+                </Button>
+                <Button 
+                  onClick={() => window.location.href = '/journal'} 
+                  size="lg"
+                  className="px-8 py-4 text-lg"
+                >
+                  Continue Journaling
+                </Button>
+              </div>
             </div>
           </div>
         </div>

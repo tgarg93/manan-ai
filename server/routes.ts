@@ -1229,6 +1229,8 @@ User: ${validatedMessage.message}`;
   // Save onboarding data
   app.post("/api/onboarding", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
+      const userId = req.user!.id;
+      
       const updates = {
         name: req.body.name,
         pronouns: req.body.pronouns,
@@ -1243,12 +1245,110 @@ User: ${validatedMessage.message}`;
         onboardingCompleted: true
       };
 
-      const updatedUser = await storage.updateUser(req.user!.id, updates);
+      const updatedUser = await storage.updateUser(userId, updates);
       if (!updatedUser) {
         return res.status(404).json({ error: "User not found" });
       }
 
-      res.json({ success: true, message: "Onboarding completed successfully" });
+      // Create a meaningful first journal entry from onboarding responses
+      const journalContent = `Hi Manan, I just completed my onboarding and wanted to share what's on my mind right now.
+
+The thing I'm most focused on is ${req.body.currentFocus}. This matters so much to me because ${req.body.focusReason}. 
+
+Some of the challenges I'm facing include ${req.body.challenges}. But I'm guided by values like ${req.body.coreValue}, which help me stay grounded.
+
+My current relationship status is ${req.body.relationship}, and I'm feeling ${req.body.currentMood} right now. When it comes to journaling, ${req.body.journalingHabit}.
+
+I'm excited to work with you, Manan, as my AI coach and to see how my thoughts and patterns evolve over time. I'm ready to start this journey of self-reflection and growth.`;
+
+      // Create the journal entry
+      const firstEntry = await storage.createJournalEntry({
+        userId: userId,
+        content: journalContent,
+        title: "My Journey Begins - Onboarding Reflections",
+        timestamp: new Date()
+      });
+
+      // Only extract knowledge for non-demo users to avoid AI costs
+      let knowledgeExtracted = false;
+      if (!isDemoUser(req)) {
+        try {
+          // Extract knowledge from the onboarding entry
+          const existingNodes = await storage.getKnowledgeNodes(userId);
+          const extracted = await knowledgeExtractor.extractFromJournalEntry(firstEntry, existingNodes);
+
+          // Save nodes
+          const savedNodes = [];
+          for (const nodeData of extracted.nodes) {
+            const node = await storage.findOrCreateKnowledgeNode(
+              userId,
+              nodeData.type,
+              nodeData.label
+            );
+
+            // Update node with extracted information
+            await storage.updateKnowledgeNode(node.id, {
+              description: nodeData.description || node.description,
+              confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence),
+              sourceEntryId: firstEntry.id,
+            });
+
+            savedNodes.push(node);
+            
+            // Track extraction
+            await storage.createKnowledgeExtraction({
+              userId: userId,
+              entryId: firstEntry.id,
+              nodeId: node.id,
+              extractedText: nodeData.extractedText,
+              extractionType: "node_creation",
+              confidence: nodeData.confidence
+            });
+          }
+
+          // Save relationships
+          for (const relData of extracted.relationships) {
+            const fromNode = savedNodes.find(n => n.label === relData.fromNodeLabel);
+            const toNode = savedNodes.find(n => n.label === relData.toNodeLabel);
+
+            if (fromNode && toNode) {
+              const relationship = await storage.createKnowledgeRelationship({
+                userId: userId,
+                fromNodeId: fromNode.id,
+                toNodeId: toNode.id,
+                type: relData.type,
+                strength: relData.strength,
+                confidence: relData.confidence,
+                evidence: relData.evidence
+              });
+
+              // Track extraction
+              await storage.createKnowledgeExtraction({
+                userId: userId,
+                entryId: firstEntry.id,
+                relationshipId: relationship.id,
+                extractedText: relData.evidence,
+                extractionType: "relationship_creation",
+                confidence: relData.confidence
+              });
+            }
+          }
+
+          knowledgeExtracted = true;
+          console.log(`Created onboarding journal entry and extracted ${extracted.nodes.length} nodes, ${extracted.relationships.length} relationships for user ${userId}`);
+        } catch (error) {
+          console.error("Failed to extract knowledge from onboarding entry:", error);
+          // Don't fail the whole onboarding if knowledge extraction fails
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Onboarding completed successfully", 
+        journalEntryCreated: true,
+        knowledgeExtracted: knowledgeExtracted,
+        entryId: firstEntry.id
+      });
     } catch (error) {
       console.error("Error saving onboarding data:", error);
       res.status(500).json({ error: "Failed to save onboarding data" });
