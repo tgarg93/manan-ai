@@ -63,6 +63,10 @@ function Router() {
         onComplete={(data) => {
           localStorage.setItem('onboardingData', JSON.stringify(data));
           setHasCompletedOnboarding(true);
+          // Navigate to knowledge graph to show onboarding completion
+          setTimeout(() => {
+            window.location.href = '/knowledge-graph?onboarding=complete';
+          }, 100);
         }}
         onSkip={() => {
           // Skip to main app if user chooses to skip

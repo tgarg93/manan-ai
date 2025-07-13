@@ -8,7 +8,6 @@ import { Progress } from "@/components/ui/progress";
 import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import KnowledgeGraphBuilder from "@/components/knowledge-graph-builder";
 
 interface OnboardingData {
   name: string;
@@ -292,7 +291,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [showIntro, setShowIntro] = useState(true);
   const [introComplete, setIntroComplete] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
-  const [showKnowledgeBuilder, setShowKnowledgeBuilder] = useState(false);
   const [showAutoComplete, setShowAutoComplete] = useState(false);
   const { toast } = useToast();
 
@@ -342,8 +340,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       }
     }
 
-    // Jump straight to knowledge graph builder
-    setShowKnowledgeBuilder(true);
+    // Complete onboarding and redirect directly
+    onComplete(testResponses);
   };
 
   // Intro animation effect
@@ -459,8 +457,10 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               }
             }
             
-            // Show knowledge graph builder instead of immediate completion
-            setShowKnowledgeBuilder(true);
+            // Complete onboarding and let parent handle navigation
+            setTimeout(() => {
+              onComplete(newResponses);
+            }, 500);
           } else {
             // Move to next step - clear response first to prevent flashing
             setShowResponse(false);
@@ -543,15 +543,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }
   };
 
-  // Show knowledge graph builder if triggered
-  if (showKnowledgeBuilder) {
-    return (
-      <KnowledgeGraphBuilder 
-        userData={responses}
-        onComplete={() => onComplete(responses)}
-      />
-    );
-  }
+
 
   if (currentStep >= steps.length) {
     return (
