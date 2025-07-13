@@ -27,8 +27,18 @@ function Router() {
       // Check if user has completed onboarding
       const onboardingData = localStorage.getItem('onboardingData');
       const hasData = onboardingData && JSON.parse(onboardingData).name;
+      const showComplete = localStorage.getItem('showOnboardingComplete');
+      
       setHasCompletedOnboarding(!!hasData);
       setCheckingOnboarding(false);
+      
+      // If just completed onboarding, redirect to knowledge graph
+      if (showComplete === 'true') {
+        localStorage.removeItem('showOnboardingComplete');
+        setTimeout(() => {
+          window.location.replace('/knowledge-graph?onboarding=complete');
+        }, 100);
+      }
     } else if (!isLoading) {
       setCheckingOnboarding(false);
     }
@@ -62,11 +72,9 @@ function Router() {
       <OnboardingFlow
         onComplete={(data) => {
           localStorage.setItem('onboardingData', JSON.stringify(data));
+          localStorage.setItem('onboardingCompleted', 'true');
+          localStorage.setItem('showOnboardingComplete', 'true');
           setHasCompletedOnboarding(true);
-          // Navigate to knowledge graph to show onboarding completion
-          setTimeout(() => {
-            window.location.href = '/knowledge-graph?onboarding=complete';
-          }, 100);
         }}
         onSkip={() => {
           // Skip to main app if user chooses to skip

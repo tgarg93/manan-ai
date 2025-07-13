@@ -14,13 +14,20 @@ import ReactMarkdown from "react-markdown";
 export default function KnowledgeGraph() {
   const [searchParams] = useState(() => new URLSearchParams(window.location.search));
   const isOnboardingComplete = searchParams.get('onboarding') === 'complete';
+  const [showCompletionMessage, setShowCompletionMessage] = useState(false);
   
-  // Clear URL parameter after showing onboarding completion
+  // Clear URL parameter and show completion message
   useEffect(() => {
     if (isOnboardingComplete) {
+      setShowCompletionMessage(true);
       const url = new URL(window.location.href);
       url.searchParams.delete('onboarding');
       window.history.replaceState({}, '', url.pathname);
+      
+      // Hide completion message after 5 seconds
+      setTimeout(() => {
+        setShowCompletionMessage(false);
+      }, 5000);
     }
   }, [isOnboardingComplete]);
   const { data: knowledgeGraph, isLoading: graphLoading, error: graphError } = useQuery({
@@ -114,7 +121,10 @@ export default function KnowledgeGraph() {
 
               <div className="flex gap-4 justify-center">
                 <Button 
-                  onClick={() => window.location.href = '/knowledge-graph'} 
+                  onClick={() => {
+                    setShowCompletionMessage(false);
+                    window.location.reload();
+                  }} 
                   size="lg"
                   className="px-8 py-4 text-lg"
                   variant="outline"
@@ -168,6 +178,19 @@ export default function KnowledgeGraph() {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="space-y-8">
+          {/* Onboarding completion message */}
+          {showCompletionMessage && (
+            <div className="bg-gradient-to-r from-purple-500/10 via-blue-500/10 to-green-500/10 border border-purple-500/20 rounded-lg p-6 text-center">
+              <div className="flex items-center justify-center gap-3 mb-4">
+                <Brain className="h-8 w-8 text-purple-400" />
+                <h2 className="text-2xl font-bold text-foreground">Welcome to Your Knowledge Graph!</h2>
+              </div>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                I've analyzed your onboarding responses and created your first journal entry. Your personal knowledge graph is now seeded with initial insights about your goals, values, and aspirations!
+              </p>
+            </div>
+          )}
+
           {/* Page Header */}
           <div className="text-center space-y-4">
             <div className="flex items-center justify-center gap-3">
