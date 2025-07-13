@@ -32,6 +32,7 @@ interface OnboardingStep {
   options?: string[];
   responseMessage: (answer: string, responses?: OnboardingData) => string;
   showRecommendations?: boolean;
+  singleSelection?: boolean; // Only allow one recommendation selection
   canSkip?: boolean;
 }
 
@@ -107,10 +108,12 @@ const steps: OnboardingStep[] = [
     placeholder: "Select date",
     type: 'date',
     responseMessage: (birthday) => {
-      const date = new Date(birthday);
-      const month = date.toLocaleString('default', { month: 'long' });
-      const day = date.getDate();
-      return `${month} ${day} — I'll remember that! 🎉`;
+      // Handle timezone issues by creating date from components
+      const [year, month, day] = birthday.split('-').map(Number);
+      const date = new Date(year, month - 1, day); // month is 0-indexed
+      const monthName = date.toLocaleString('default', { month: 'long' });
+      const dayNumber = date.getDate();
+      return `${monthName} ${dayNumber} — I'll remember that! 🎉`;
     }
   },
   {
@@ -135,6 +138,7 @@ const steps: OnboardingStep[] = [
     placeholder: "Career growth, health, relationships, learning...",
     type: 'textarea',
     showRecommendations: true,
+    singleSelection: true, // Only allow one selection for this question
     canSkip: true,
     responseMessage: (answer) => {
       const lowerAnswer = answer.toLowerCase();
@@ -381,8 +385,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         
         // Wait a bit longer after response completes, then proceed
         setTimeout(async () => {
-          setShowResponse(false);
-          
           if (currentStep === steps.length - 1) {
             // Final step - complete onboarding
             localStorage.setItem('onboardingData', JSON.stringify(newResponses));
@@ -394,6 +396,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                 toast({
                   title: "Onboarding completed!",
                   description: "Your personal profile has been saved.",
+                  duration: 1000,
                 });
               } catch (error) {
                 console.error("Failed to save onboarding data:", error);
@@ -401,6 +404,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                   title: "Saved locally",
                   description: "Onboarding data saved locally. Server sync will retry later.",
                   variant: "destructive",
+                  duration: 1000,
                 });
               } finally {
                 setIsSaving(false);
@@ -410,7 +414,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             // Show knowledge graph builder instead of immediate completion
             setShowKnowledgeBuilder(true);
           } else {
-            // Move to next step
+            // Move to next step - clear response first to prevent flashing
+            setShowResponse(false);
             setCurrentStep(currentStep + 1);
           }
         }, 1500);
@@ -663,13 +668,18 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                                 <button
                                   key={index}
                                   onClick={() => {
-                                    // Add to existing answer with comma separation if needed
-                                    const newValue = currentAnswer 
-                                      ? currentAnswer.endsWith(', ') || currentAnswer.endsWith(',') 
-                                        ? currentAnswer + rec
-                                        : currentAnswer + ', ' + rec
-                                      : rec;
-                                    setCurrentAnswer(newValue);
+                                    if (step.singleSelection) {
+                                      // For single selection questions, replace the answer
+                                      setCurrentAnswer(rec);
+                                    } else {
+                                      // Add to existing answer with comma separation if needed
+                                      const newValue = currentAnswer 
+                                        ? currentAnswer.endsWith(', ') || currentAnswer.endsWith(',') 
+                                          ? currentAnswer + rec
+                                          : currentAnswer + ', ' + rec
+                                        : rec;
+                                      setCurrentAnswer(newValue);
+                                    }
                                   }}
                                   className="px-3 py-1 bg-muted border border-border rounded-full text-xs text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                                 >

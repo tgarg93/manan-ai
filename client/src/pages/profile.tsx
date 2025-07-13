@@ -45,6 +45,7 @@ export default function Profile() {
       toast({
         title: "Profile updated",
         description: "Your profile has been successfully updated.",
+        duration: 1000,
       });
     },
     onError: () => {
@@ -52,6 +53,7 @@ export default function Profile() {
         title: "Error",
         description: "Failed to update profile. Please try again.",
         variant: "destructive",
+        duration: 1000,
       });
     },
   });
@@ -63,6 +65,7 @@ export default function Profile() {
       toast({
         title: "Logged out",
         description: "You have been logged out successfully.",
+        duration: 1000,
       });
       setLocation("/login");
     },
@@ -82,6 +85,7 @@ export default function Profile() {
       toast({
         title: "Account deleted",
         description: "Your account has been permanently deleted.",
+        duration: 1000,
       });
       // Use window.location to ensure complete redirect
       window.location.href = "/login";
@@ -95,6 +99,7 @@ export default function Profile() {
         toast({
           title: "Account deleted",
           description: "Your account has been permanently deleted.",
+          duration: 1000,
         });
         window.location.href = "/login";
       } else {
@@ -102,6 +107,7 @@ export default function Profile() {
           title: "Error",
           description: "Failed to delete account. Please try again.",
           variant: "destructive",
+          duration: 1000,
         });
       }
     },
@@ -112,6 +118,7 @@ export default function Profile() {
     toast({
       title: "Onboarding reset",
       description: "Page will refresh to restart onboarding flow.",
+      duration: 1000,
     });
     setTimeout(() => {
       window.location.reload();
