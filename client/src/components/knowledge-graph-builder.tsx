@@ -24,77 +24,89 @@ export default function KnowledgeGraphBuilder({ userData, onComplete }: Knowledg
   ];
 
   useEffect(() => {
-    const stageTimer = setInterval(() => {
+    let stageTimer: NodeJS.Timeout;
+    let nodeTimer: NodeJS.Timeout;
+    let opacityTimer: NodeJS.Timeout;
+    let connectionTimer: NodeJS.Timeout;
+    let connectionInterval: NodeJS.Timeout;
+    let connectionOpacityTimer: NodeJS.Timeout;
+    let finalRedirectTimer: NodeJS.Timeout;
+
+    // Stage progression
+    stageTimer = setInterval(() => {
       setStage(prev => {
         if (prev < stages.length - 1) {
           return prev + 1;
         } else {
+          // Clear all timers before final redirect
           clearInterval(stageTimer);
-          setTimeout(() => {
-            // Redirect to knowledge graph to show onboarding completion
-            setLocation('/knowledge-graph?onboarding=complete');
-          }, 3000);
-          return prev;
-        }
-      });
-    }, 3000);
-
-    // Simulate building nodes progressively
-    const nodeTimer = setInterval(() => {
-      setNodes(prev => {
-        if (prev.length < 12) {
-          const angle = (prev.length * 2 * Math.PI) / 12;
-          const radius = 120;
-          const x = 200 + radius * Math.cos(angle);
-          const y = 200 + radius * Math.sin(angle);
+          clearInterval(nodeTimer);
+          clearInterval(opacityTimer);
+          clearInterval(connectionInterval);
+          clearInterval(connectionOpacityTimer);
           
-          return [...prev, {
-            id: prev.length,
-            label: ['Values', 'Goals', 'Challenges', 'Focus', 'Motivation', 'Relationships', 'Growth', 'Dreams', 'Fears', 'Strengths', 'Habits', 'Desires'][prev.length] || 'Insight',
-            x,
-            y,
-            opacity: 0
-          }];
-        }
-        return prev;
-      });
-    }, 300);
-
-    // Animate nodes appearing
-    const opacityTimer = setInterval(() => {
-      setNodes(prev => prev.map(node => ({ ...node, opacity: Math.min(1, node.opacity + 0.1) })));
-    }, 100);
-
-    // Create connections between nodes
-    const connectionTimer = setTimeout(() => {
-      const connectionInterval = setInterval(() => {
-        setConnections(prev => {
-          if (prev.length < 8) {
-            const from = Math.floor(Math.random() * nodes.length);
-            const to = Math.floor(Math.random() * nodes.length);
-            if (from !== to && !prev.some(conn => (conn.from === from && conn.to === to) || (conn.from === to && conn.to === from))) {
-              return [...prev, { from, to, opacity: 0 }];
-            }
-          }
+          finalRedirectTimer = setTimeout(() => {
+            setLocation('/knowledge-graph?onboarding=complete');
+          }, 2000); // Shorter delay
+          
           return prev;
+        }
+      });
+    }, 2000); // Faster progression
+
+    // Create all nodes at once after a short delay
+    setTimeout(() => {
+      const allNodes = [];
+      for (let i = 0; i < 12; i++) {
+        const angle = (i * 2 * Math.PI) / 12;
+        const radius = 120;
+        const x = 200 + radius * Math.cos(angle);
+        const y = 200 + radius * Math.sin(angle);
+        
+        allNodes.push({
+          id: i,
+          label: ['Values', 'Goals', 'Challenges', 'Focus', 'Motivation', 'Relationships', 'Growth', 'Dreams', 'Fears', 'Strengths', 'Habits', 'Desires'][i] || 'Insight',
+          x,
+          y,
+          opacity: 0
         });
-      }, 800);
+      }
+      setNodes(allNodes);
 
-      setTimeout(() => clearInterval(connectionInterval), 6000);
-    }, 3000);
+      // Fade in nodes gradually
+      opacityTimer = setInterval(() => {
+        setNodes(prev => prev.map(node => ({ ...node, opacity: Math.min(1, node.opacity + 0.15) })));
+      }, 200);
 
-    // Animate connections
-    const connectionOpacityTimer = setInterval(() => {
-      setConnections(prev => prev.map(conn => ({ ...conn, opacity: Math.min(0.6, conn.opacity + 0.05) })));
-    }, 150);
+      // Create connections after nodes appear
+      setTimeout(() => {
+        const connections = [
+          { from: 0, to: 1, opacity: 0 },
+          { from: 1, to: 2, opacity: 0 },
+          { from: 2, to: 3, opacity: 0 },
+          { from: 3, to: 4, opacity: 0 },
+          { from: 0, to: 5, opacity: 0 },
+          { from: 5, to: 6, opacity: 0 }
+        ];
+        setConnections(connections);
+
+        // Fade in connections
+        connectionOpacityTimer = setInterval(() => {
+          setConnections(prev => prev.map(conn => ({ ...conn, opacity: Math.min(0.6, conn.opacity + 0.1) })));
+        }, 300);
+      }, 1000);
+    }, 1000);
 
     return () => {
       clearInterval(stageTimer);
       clearInterval(nodeTimer);
       clearInterval(opacityTimer);
+      clearTimeout(connectionTimer);
+      clearInterval(connectionInterval);
       clearInterval(connectionOpacityTimer);
+      clearTimeout(finalRedirectTimer);
     };
-  }, [onComplete]);
+  }, [setLocation]);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">

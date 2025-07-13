@@ -293,10 +293,58 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [introComplete, setIntroComplete] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
   const [showKnowledgeBuilder, setShowKnowledgeBuilder] = useState(false);
+  const [showAutoComplete, setShowAutoComplete] = useState(false);
   const { toast } = useToast();
+
+  // Check if this is test environment
+  const isTestUser = window.location.hostname.includes('localhost') || window.location.hostname.includes('replit.dev');
 
   const progress = ((currentStep + 1) / steps.length) * 100;
   const step = steps[currentStep];
+
+  // Auto-complete function for test users
+  const handleAutoComplete = async () => {
+    const testResponses = {
+      name: 'Alex Test',
+      pronouns: 'Male',
+      birthday: '1990-05-15',
+      relationship: 'Single',
+      currentFocus: 'Career growth and professional development',
+      focusReason: 'I want to build a better future for myself and prove that I can achieve my goals',
+      challenges: 'Time management and self-doubt',
+      coreValue: 'Authenticity, growth, and kindness',
+      journalingHabit: 'I\'m new to journaling but excited to start this practice',
+      currentMood: 'Excited and hopeful'
+    };
+
+    setResponses(testResponses);
+    localStorage.setItem('onboardingData', JSON.stringify(testResponses));
+
+    if (saveToServer) {
+      setIsSaving(true);
+      try {
+        await apiRequest("POST", "/api/onboarding", testResponses);
+        toast({
+          title: "Test onboarding completed!",
+          description: "Auto-filled with test data.",
+          duration: 1000,
+        });
+      } catch (error) {
+        console.error("Failed to save auto-complete data:", error);
+        toast({
+          title: "Saved locally",
+          description: "Test data saved locally.",
+          variant: "destructive",
+          duration: 1000,
+        });
+      } finally {
+        setIsSaving(false);
+      }
+    }
+
+    // Jump straight to knowledge graph builder
+    setShowKnowledgeBuilder(true);
+  };
 
   // Intro animation effect
   useEffect(() => {
@@ -574,6 +622,28 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
           className="h-1" 
         />
       </div>
+
+      {/* Test auto-complete button for dev environment */}
+      {isTestUser && currentStep === 0 && introComplete && (
+        <div className="fixed top-4 right-4 z-50">
+          <Button
+            onClick={handleAutoComplete}
+            variant="outline"
+            size="sm"
+            className="bg-yellow-500/10 border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20"
+            disabled={isSaving}
+          >
+            {isSaving ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Auto-completing...
+              </>
+            ) : (
+              "🚀 Auto-complete (Test)"
+            )}
+          </Button>
+        </div>
+      )}
 
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-6">
