@@ -183,12 +183,9 @@ export default function Journal() {
         <div className="pt-20 pb-4 px-4">
           <div className="flex flex-col items-center justify-center min-h-[calc(100vh-10rem)]">
             
-            {/* Main heading */}
+            {/* Daily Prompt as main heading */}
             <div className="text-center mb-12">
-              <h1 className="text-4xl font-bold mb-4">What's on your mind?</h1>
-              <p className="text-muted-foreground text-lg">
-                Share your thoughts, feelings, and reflections with your AI companion.
-              </p>
+              <DailyPrompt />
             </div>
 
             {/* Dialog box for entry */}
@@ -256,11 +253,6 @@ export default function Journal() {
                   </Button>
                 </div>
               </div>
-            </div>
-
-            {/* Today's Prompt - moved further down */}
-            <div className="w-full max-w-2xl">
-              <DailyPrompt />
             </div>
           </div>
         </div>
