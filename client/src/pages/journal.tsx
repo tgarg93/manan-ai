@@ -1,49 +1,270 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import NavigationHeader from "@/components/navigation-header";
-import VoiceRecorder from "@/components/voice-recorder";
 import AIReflectionChat from "@/components/ai-reflection-chat";
 import DailyPrompt from "@/components/daily-prompt";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Mic, ArrowUp, Square, Play, Pause } from "lucide-react";
+import { useSpeechRecognition } from "@/lib/speech-api";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Journal() {
   const [currentEntry, setCurrentEntry] = useState("");
   const [currentEntryId, setCurrentEntryId] = useState<number | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const intervalRef = useRef<NodeJS.Timeout>();
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const handleTranscription = (text: string) => {
-    setCurrentEntry(text);
+  const {
+    isSupported,
+    transcript,
+    startListening,
+    stopListening,
+    resetTranscript
+  } = useSpeechRecognition();
+
+  // Update current entry when transcript changes
+  useEffect(() => {
+    if (transcript) {
+      setCurrentEntry(transcript);
+    }
+  }, [transcript]);
+
+  // Convert audio blob to base64
+  const blobToBase64 = (blob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        const base64 = result.split(',')[1];
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
   };
 
-  const handleEntryCreated = (entryId: number) => {
-    setCurrentEntryId(entryId);
+  const saveEntryMutation = useMutation({
+    mutationFn: async (entryData: { content: string; audioBlob?: Blob }) => {
+      let audioData = null;
+      let audioMimeType = null;
+      let audioDuration = null;
+
+      if (entryData.audioBlob) {
+        audioData = await blobToBase64(entryData.audioBlob);
+        audioMimeType = entryData.audioBlob.type;
+        audioDuration = recordingTime;
+      }
+
+      const response = await apiRequest("POST", "/api/journal-entries", {
+        content: entryData.content,
+        audioData,
+        audioMimeType,
+        audioDuration
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
+      setCurrentEntryId(data.id);
+      toast({
+        title: "Entry saved",
+        description: "Your journal entry has been saved successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error saving entry",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      audioChunksRef.current = [];
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        audioChunksRef.current.push(event.data);
+      };
+      
+      mediaRecorderRef.current.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        setAudioBlob(audioBlob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+      
+      mediaRecorderRef.current.start();
+      setIsRecording(true);
+      setIsPaused(false);
+      
+      // Start speech recognition
+      if (isSupported) {
+        startListening();
+      }
+      
+      // Start recording timer
+      setRecordingTime(0);
+      intervalRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+      
+    } catch (error) {
+      console.error("Error starting recording:", error);
+      toast({
+        title: "Recording Error",
+        description: "Unable to access microphone. Please check permissions.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      setIsPaused(false);
+      
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+      
+      stopListening();
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!currentEntry.trim()) return;
+    
+    saveEntryMutation.mutate({ 
+      content: currentEntry,
+      audioBlob: audioBlob || undefined
+    });
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   return (
     <div className="min-h-screen bg-background">
       <NavigationHeader showBackButton={false} />
       
-      {/* Simple ChatGPT-style Interface */}
-      <div className="pt-20 pb-4 px-4">
-        {currentEntryId ? (
-          // Full-screen chat interface
+      {currentEntryId ? (
+        // Full-screen chat interface
+        <div className="pt-20 pb-4 px-4">
           <div className="h-[calc(100vh-10rem)] max-w-4xl mx-auto w-full">
             <AIReflectionChat entryId={currentEntryId} />
           </div>
-        ) : (
-          // Initial today's prompt landing
-          <div className="flex-1 flex flex-col items-center justify-center px-6 max-w-2xl mx-auto">
-            {/* Today's Prompt */}
-            <div className="w-full mb-8">
+        </div>
+      ) : (
+        // Bolt-style interface
+        <div className="pt-20 pb-4 px-4">
+          <div className="flex flex-col items-center justify-center min-h-[calc(100vh-10rem)]">
+            
+            {/* Main heading */}
+            <div className="text-center mb-12">
+              <h1 className="text-4xl font-bold mb-4">What's on your mind?</h1>
+              <p className="text-muted-foreground text-lg">
+                Share your thoughts, feelings, and reflections with your AI companion.
+              </p>
+            </div>
+
+            {/* Dialog box for entry */}
+            <div className="w-full max-w-2xl mb-8">
+              <div className="bg-card border border-border rounded-lg p-4 shadow-lg">
+                <Textarea
+                  value={currentEntry}
+                  onChange={(e) => setCurrentEntry(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                  placeholder="Type your journal entry here, or use voice recording..."
+                  className="min-h-[120px] resize-none border-0 focus-visible:ring-0 bg-transparent text-base"
+                />
+                
+                <div className="flex items-center justify-between mt-4">
+                  {/* Voice recording controls */}
+                  <div className="flex items-center gap-2">
+                    {!isRecording ? (
+                      <Button
+                        onClick={startRecording}
+                        variant="ghost"
+                        size="sm"
+                        className="gap-2"
+                        disabled={!isSupported}
+                      >
+                        <Mic className="h-4 w-4" />
+                        {isSupported ? "Voice" : "Voice not supported"}
+                      </Button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          onClick={stopRecording}
+                          variant="ghost"
+                          size="sm"
+                          className="gap-2 text-red-500"
+                        >
+                          <Square className="h-4 w-4" />
+                          Stop ({formatTime(recordingTime)})
+                        </Button>
+                        <div className="flex items-center gap-1">
+                          <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                          <span className="text-sm text-muted-foreground">Recording...</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Submit button */}
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={!currentEntry.trim() || saveEntryMutation.isPending}
+                    size="sm"
+                    className="gap-2"
+                  >
+                    {saveEntryMutation.isPending ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <ArrowUp className="h-4 w-4" />
+                        Save Entry
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Today's Prompt - moved further down */}
+            <div className="w-full max-w-2xl">
               <DailyPrompt />
             </div>
-            
-            {/* Voice Recorder */}
-            <VoiceRecorder 
-              onTranscription={handleTranscription} 
-              onEntryCreated={handleEntryCreated}
-              showGreeting={false}
-            />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

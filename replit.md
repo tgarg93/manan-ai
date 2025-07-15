@@ -121,6 +121,15 @@ Preferred communication style: Simple, everyday language.
 - **Logo Refinement**: Removed redundant "Manan" text next to logo and increased logo size for better visibility
 - **Immersive Design**: Removed white border below navigation for seamless, immersive user experience
 
+### July 15, 2025 - Home Page Redesign with Bolt-Style Interface
+- **Interface Redesign**: Updated home page to match Bolt's clean, centered dialog box design
+- **Centered Layout**: Main heading and subtitle positioned prominently at top with dialog box below
+- **Dialog Box Entry**: Added card-style dialog box for journal entry input with integrated voice controls
+- **Voice Integration**: Embedded voice recording with live transcription directly in the dialog box
+- **Recording Controls**: Added start/stop recording buttons with real-time timer and visual indicators
+- **Prompt Repositioning**: Moved daily prompt further down the page per user feedback
+- **Enhanced UX**: Maintained keyboard shortcuts (Enter to submit) and improved visual feedback
+
 ### July 11, 2025 - Integrated Conversational Onboarding Flow
 - **Major Integration**: Added conversational onboarding flow to main app with automatic user detection
 - **Simplified UX**: Updated mood suggestions to simple options like "😄 Excited", "😰 Anxious", "😌 Calm", etc.
