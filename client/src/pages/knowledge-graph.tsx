@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Brain, Network, Lightbulb, Play } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import Layout from "@/components/layout";
+import NavigationHeader from "@/components/navigation-header";
 import KnowledgeGraphViz from "@/components/knowledge-graph-viz";
 import KnowledgeGraphSync from "@/components/knowledge-graph-sync";
 import ReactMarkdown from "react-markdown";
@@ -74,22 +74,24 @@ export default function KnowledgeGraph() {
 
   if (graphLoading && !graphError) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="min-h-screen bg-background">
+        <NavigationHeader />
+        <div className="max-w-4xl mx-auto px-6 py-8 pt-24">
           <div className="flex flex-col items-center justify-center h-64 space-y-4">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             <p className="text-muted-foreground">Loading your knowledge graph...</p>
           </div>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   if (graphError || (knowledgeGraph && (!knowledgeGraph.nodes || knowledgeGraph.nodes.length === 0))) {
     // Regular error state for existing users
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="min-h-screen bg-background">
+        <NavigationHeader />
+        <div className="max-w-4xl mx-auto px-6 py-8 pt-24">
           <Alert className="mb-6">
             <AlertDescription>
               Unable to load your knowledge graph. This might be because you haven't created any journal entries yet, or there was a connection issue.
@@ -102,7 +104,7 @@ export default function KnowledgeGraph() {
             </Button>
           </div>
         </div>
-      </Layout>
+      </div>
     );
   }
 
@@ -112,9 +114,11 @@ export default function KnowledgeGraph() {
   const relationships = graph?.relationships || [];
 
   return (
-    <Layout>
+    <div className="min-h-screen bg-background">
+      <NavigationHeader />
+      
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8 pt-24">
         <div className="space-y-8">
           {/* Onboarding completion message */}
           {showCompletionMessage && (
@@ -263,6 +267,6 @@ export default function KnowledgeGraph() {
           )}
         </div>
       </div>
-    </Layout>
+    </div>
   );
 }

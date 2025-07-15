@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import Layout from "@/components/layout";
+import NavigationHeader from "@/components/navigation-header";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 interface UserProfile {
@@ -150,8 +150,9 @@ export default function Profile() {
 
   if (isLoading) {
     return (
-      <Layout>
-        <div className="max-w-4xl mx-auto p-6">
+      <div className="min-h-screen bg-background">
+        <NavigationHeader />
+        <div className="max-w-4xl mx-auto p-6 pt-24">
           <div className="animate-pulse space-y-6">
             <div className="flex items-center justify-between">
               <div className="h-8 bg-muted rounded w-32"></div>
@@ -176,13 +177,14 @@ export default function Profile() {
             </div>
           </div>
         </div>
-      </Layout>
+      </div>
     );
   }
 
   return (
-    <Layout>
-      <div className="max-w-4xl mx-auto p-6">
+    <div className="min-h-screen bg-background">
+      <NavigationHeader />
+      <div className="max-w-4xl mx-auto p-6 pt-24">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold text-foreground">Profile</h1>
           {!isEditing ? (
@@ -420,6 +422,6 @@ export default function Profile() {
           </CardContent>
         </Card>
       </div>
-    </Layout>
+    </div>
   );
 }

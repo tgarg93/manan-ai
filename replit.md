@@ -110,6 +110,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 15, 2025 - Navigation UI Overhaul with Prominent Hamburger Menu
+- **Navigation Redesign**: Replaced complex sidebar with clean top navigation featuring prominent hamburger menu
+- **Logo Update**: Integrated custom Manan logo throughout entire application replacing Sanskrit text
+- **Enhanced Hamburger**: Made menu button larger and more prominent with border styling for better discoverability
+- **Top Bar Layout**: Logo positioned top-left, hamburger menu top-right with optional "New Entry" button for journals page
+- **Dropdown Navigation**: Comprehensive dropdown menu with all navigation options, active state indicators, and logout functionality
+- **Mobile Responsive**: Optimized for both desktop and mobile with appropriately sized touch targets
+- **User Preference**: Implemented per user feedback requesting more discoverable navigation over sidebar approach
+
 ### July 11, 2025 - Integrated Conversational Onboarding Flow
 - **Major Integration**: Added conversational onboarding flow to main app with automatic user detection
 - **Simplified UX**: Updated mood suggestions to simple options like "😄 Excited", "😰 Anxious", "😌 Calm", etc.
