@@ -119,6 +119,7 @@ Preferred communication style: Simple, everyday language.
 - **Mobile Responsive**: Optimized for both desktop and mobile with appropriately sized touch targets
 - **User Preference**: Implemented per user feedback requesting more discoverable navigation over sidebar approach
 - **Logo Refinement**: Removed redundant "Manan" text next to logo and increased logo size for better visibility
+- **Immersive Design**: Removed white border below navigation for seamless, immersive user experience
 
 ### July 11, 2025 - Integrated Conversational Onboarding Flow
 - **Major Integration**: Added conversational onboarding flow to main app with automatic user detection

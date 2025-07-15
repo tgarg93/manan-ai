@@ -74,7 +74,7 @@ export default function NavigationHeader({
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border z-50">
+    <header className="fixed top-0 left-0 right-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-50">
       <div className="flex items-center justify-between px-4 py-3">
         {/* Left side - Logo and optional back button */}
         <div className="flex items-center gap-4">
@@ -93,7 +93,7 @@ export default function NavigationHeader({
             <img 
               src={logoImage} 
               alt="Manan" 
-              className="w-12 h-12 object-contain"
+              className="w-16 h-16 object-contain"
             />
           </Link>
         </div>
