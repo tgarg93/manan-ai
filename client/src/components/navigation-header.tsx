@@ -89,13 +89,12 @@ export default function NavigationHeader({
             </Button>
           )}
           
-          <Link href="/journal" className="flex items-center gap-3">
+          <Link href="/journal" className="flex items-center">
             <img 
               src={logoImage} 
               alt="Manan" 
-              className="w-8 h-8 object-contain"
+              className="w-12 h-12 object-contain"
             />
-            <span className="text-xl font-bold text-foreground">Manan</span>
           </Link>
         </div>
 
