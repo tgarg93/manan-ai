@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import ResetOnboardingButton from "@/components/reset-onboarding-button";
-import logoImage from "@assets/ChatGPT Image Jul 12, 2025, 09_36_18 PM_1752555606477.png";
+import logoImage from "@assets/ChatGPT Image Jul 12, 2025, 09_36_18 PM_1752555687239.png";
 
 interface SidebarProps {
   onNewEntry?: () => void;
@@ -84,41 +84,41 @@ export default function Sidebar({ onNewEntry, showNewEntryButton = false }: Side
       {/* Sidebar */}
       <div className={`
         fixed top-0 left-0 h-full bg-background border-r border-border z-50 transition-all duration-300 ease-in-out
-        ${isCollapsed ? '-translate-x-full lg:translate-x-0 lg:w-16' : 'translate-x-0 w-64'}
+        ${isCollapsed ? '-translate-x-full lg:translate-x-0 lg:w-20' : 'translate-x-0 w-72'}
       `}>
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-border">
-            {!isCollapsed && (
-              <Link href="/journal" className="flex items-center gap-3">
-                <img 
-                  src={logoImage} 
-                  alt="Manan" 
-                  className="w-8 h-8 object-contain"
-                />
-                <span className="text-xl font-semibold text-foreground">Manan</span>
-              </Link>
-            )}
+          <div className="flex items-center justify-between p-6 border-b border-border">
+            <Link href="/journal" className="flex items-center gap-4">
+              <img 
+                src={logoImage} 
+                alt="Manan" 
+                className={`object-contain ${isCollapsed ? 'w-8 h-8' : 'w-12 h-12'}`}
+              />
+              {!isCollapsed && (
+                <span className="text-2xl font-bold text-foreground">Manan</span>
+              )}
+            </Link>
             <Button
               variant="ghost"
-              size="sm"
+              size="lg"
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className="lg:hidden"
+              className="p-2"
             >
-              {isCollapsed ? <Menu className="h-4 w-4" /> : <X className="h-4 w-4" />}
+              {isCollapsed ? <Menu className="h-6 w-6" /> : <X className="h-6 w-6" />}
             </Button>
           </div>
 
           {/* Navigation */}
-          <div className="flex-1 px-3 py-4 space-y-2">
-            {showNewEntryButton && onNewEntry && !isCollapsed && (
+          <div className="flex-1 px-4 py-6 space-y-3">
+            {showNewEntryButton && onNewEntry && (
               <Button 
                 onClick={onNewEntry}
-                className="w-full justify-start mb-4"
-                size="sm"
+                className={`w-full justify-start mb-6 ${isCollapsed ? 'px-3' : 'px-4 py-3'}`}
+                size={isCollapsed ? "default" : "lg"}
               >
-                <Plus className="h-4 w-4 mr-2" />
-                New Entry
+                <Plus className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+                {!isCollapsed && <span className="text-base">New Entry</span>}
               </Button>
             )}
 
@@ -128,11 +128,11 @@ export default function Sidebar({ onNewEntry, showNewEntryButton = false }: Side
                 <Link key={item.path} href={item.path}>
                   <Button
                     variant={item.isActive ? "secondary" : "ghost"}
-                    className={`w-full justify-start ${isCollapsed ? 'px-2' : ''}`}
-                    size="sm"
+                    className={`w-full justify-start ${isCollapsed ? 'px-3' : 'px-4 py-3'}`}
+                    size={isCollapsed ? "default" : "lg"}
                   >
-                    <Icon className={`h-4 w-4 ${isCollapsed ? '' : 'mr-2'}`} />
-                    {!isCollapsed && item.label}
+                    <Icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+                    {!isCollapsed && <span className="text-base">{item.label}</span>}
                   </Button>
                 </Link>
               );
@@ -140,18 +140,18 @@ export default function Sidebar({ onNewEntry, showNewEntryButton = false }: Side
           </div>
 
           {/* Footer */}
-          <div className="p-3 border-t border-border space-y-2">
+          <div className="p-4 border-t border-border space-y-3">
             {!isCollapsed && <ResetOnboardingButton />}
             
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className={`w-full justify-start ${isCollapsed ? 'px-2' : ''}`}
-                  size="sm"
+                  className={`w-full justify-start ${isCollapsed ? 'px-3' : 'px-4 py-3'}`}
+                  size={isCollapsed ? "default" : "lg"}
                 >
-                  <LogOut className={`h-4 w-4 ${isCollapsed ? '' : 'mr-2'}`} />
-                  {!isCollapsed && "Logout"}
+                  <LogOut className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+                  {!isCollapsed && <span className="text-base">Logout</span>}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -168,12 +168,12 @@ export default function Sidebar({ onNewEntry, showNewEntryButton = false }: Side
       {/* Mobile menu button for collapsed state */}
       {isCollapsed && (
         <Button
-          variant="ghost"
-          size="sm"
+          variant="secondary"
+          size="lg"
           onClick={() => setIsCollapsed(false)}
-          className="fixed top-4 left-4 z-40 lg:hidden"
+          className="fixed top-4 left-4 z-40 shadow-lg"
         >
-          <Menu className="h-4 w-4" />
+          <Menu className="h-6 w-6" />
         </Button>
       )}
     </>

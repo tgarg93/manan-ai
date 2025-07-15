@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Brain, Network, Lightbulb, Play } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import NavigationHeader from "@/components/navigation-header";
+import Layout from "@/components/layout";
 import KnowledgeGraphViz from "@/components/knowledge-graph-viz";
 import KnowledgeGraphSync from "@/components/knowledge-graph-sync";
 import ReactMarkdown from "react-markdown";
@@ -74,82 +74,21 @@ export default function KnowledgeGraph() {
 
   if (graphLoading && !graphError) {
     return (
-      <div className="min-h-screen bg-background">
-        <NavigationHeader />
+      <Layout>
         <div className="max-w-4xl mx-auto px-6 py-8">
           <div className="flex flex-col items-center justify-center h-64 space-y-4">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             <p className="text-muted-foreground">Loading your knowledge graph...</p>
           </div>
         </div>
-      </div>
+      </Layout>
     );
   }
 
   if (graphError || (knowledgeGraph && (!knowledgeGraph.nodes || knowledgeGraph.nodes.length === 0))) {
-    // Show onboarding completion message if coming from onboarding
-    if (isOnboardingComplete) {
-      return (
-        <div className="min-h-screen bg-background">
-          <NavigationHeader />
-          <div className="max-w-4xl mx-auto px-6 py-8">
-            <div className="text-center space-y-8">
-              <div className="space-y-4">
-                <Brain className="h-16 w-16 text-purple-500 mx-auto" />
-                <h1 className="text-3xl font-bold text-foreground">Welcome to Your Knowledge Graph!</h1>
-                <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  I've created your first journal entry from your onboarding responses and extracted initial insights about your goals, values, and aspirations. 
-                  Your personal knowledge graph is already starting to take shape!
-                </p>
-              </div>
-              
-              <div className="bg-muted/50 border border-border rounded-lg p-6 max-w-2xl mx-auto">
-                <h2 className="text-lg font-semibold text-foreground mb-4">What happens next?</h2>
-                <div className="space-y-3 text-left">
-                  <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">✓</div>
-                    <p className="text-muted-foreground">I've created your first journal entry based on your onboarding responses</p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">✓</div>
-                    <p className="text-muted-foreground">Your initial insights have been analyzed and your knowledge graph is seeded</p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center font-semibold mt-0.5">→</div>
-                    <p className="text-muted-foreground">Continue journaling to expand your graph and discover deeper patterns</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-4 justify-center">
-                <Button 
-                  onClick={() => {
-                    setShowCompletionMessage(false);
-                  }} 
-                  size="lg"
-                  className="px-8 py-4 text-lg"
-                  variant="outline"
-                >
-                  View Your Knowledge Graph
-                </Button>
-                <Button 
-                  onClick={() => window.location.href = '/journal'} 
-                  size="lg"
-                  className="px-8 py-4 text-lg"
-                >
-                  Continue Journaling
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     // Regular error state for existing users
     return (
-      <div className="min-h-screen bg-background">
-        <NavigationHeader />
+      <Layout>
         <div className="max-w-4xl mx-auto px-6 py-8">
           <Alert className="mb-6">
             <AlertDescription>
@@ -163,7 +102,7 @@ export default function KnowledgeGraph() {
             </Button>
           </div>
         </div>
-      </div>
+      </Layout>
     );
   }
 
@@ -173,9 +112,7 @@ export default function KnowledgeGraph() {
   const relationships = graph?.relationships || [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <NavigationHeader />
-
+    <Layout>
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="space-y-8">
@@ -326,6 +263,6 @@ export default function KnowledgeGraph() {
           )}
         </div>
       </div>
-    </div>
+    </Layout>
   );
 }

@@ -16,6 +16,7 @@ import Register from "@/pages/register";
 import OnboardingTest from "@/pages/onboarding-test";
 import OnboardingFlow from "@/components/onboarding-flow-simple";
 import { useState, useEffect } from "react";
+import logoImage from "@assets/ChatGPT Image Jul 12, 2025, 09_36_18 PM_1752555687239.png";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -40,8 +41,13 @@ function Router() {
   if (isLoading || checkingOnboarding) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-4xl font-light text-foreground tracking-wide mb-4">मनन</div>
+        <div className="text-center space-y-6">
+          <img 
+            src={logoImage} 
+            alt="Manan" 
+            className="w-20 h-20 object-contain mx-auto"
+          />
+          <div className="text-3xl font-bold text-foreground">Manan</div>
           <div className="animate-pulse text-muted-foreground">Loading...</div>
         </div>
       </div>
