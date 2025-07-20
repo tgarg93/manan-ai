@@ -108,14 +108,57 @@ function generateFocusRecommendations(): string[] {
   ];
 }
 
-function generateSuccessRecommendations(): string[] {
-  return [
-    "Feeling energetic and strong every day",
-    "Getting recognition for my contributions",
-    "Feeling deeply connected and understood",
-    "Having the freedom to make my own choices",
-    "Feeling proud of how far I've come"
-  ];
+function generateSuccessRecommendations(responses: OnboardingData): string[] {
+  const goalValue = responses.currentFocus || '';
+  const reasonValue = responses.focusReason || '';
+  
+  const goalLower = goalValue.toLowerCase();
+  const reasonLower = reasonValue.toLowerCase();
+  
+  if (goalLower.includes('relationship') || goalLower.includes('love') || goalLower.includes('dating') || goalLower.includes('partner')) {
+    return [
+      "Feeling deeply connected and understood",
+      "Having someone to share life's moments with",
+      "Building a partnership based on trust and respect",
+      "Creating meaningful memories together",
+      "Feeling supported and valued in the relationship"
+    ];
+  } else if (goalLower.includes('fit') || goalLower.includes('health') || goalLower.includes('exercise')) {
+    return [
+      "Feeling energetic and strong every day",
+      "Fitting into clothes that make me feel confident", 
+      "Having stamina for activities I enjoy",
+      "Seeing progress in strength or endurance"
+    ];
+  } else if (goalLower.includes('career') || goalLower.includes('job') || goalLower.includes('work')) {
+    return [
+      "Getting recognition for my contributions",
+      "Feeling confident and competent at work",
+      "Having better work-life balance",
+      "Earning the income I deserve"
+    ];
+  } else if (goalLower.includes('learn') || goalLower.includes('skill') || goalLower.includes('education')) {
+    return [
+      "Mastering new skills that excite me",
+      "Feeling confident in my abilities",
+      "Opening up new opportunities",
+      "Gaining knowledge that changes my perspective"
+    ];
+  } else if (reasonLower.includes('freedom') || reasonLower.includes('independent')) {
+    return [
+      "Having the freedom to make my own choices",
+      "Being financially independent",
+      "Living life on my own terms",
+      "Not depending on others for my happiness"
+    ];
+  } else {
+    return [
+      "Feeling proud of how far I've come",
+      "Having peace of mind about this area",
+      "Celebrating meaningful progress",
+      "Living authentically and confidently"
+    ];
+  }
 }
 
 function generateReasonRecommendations(): string[] {
@@ -577,7 +620,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       } else if (step.id === 'currentMood') {
         recs = generateMoodRecommendations();
       } else if (step.id === 'goalSuccess') {
-        recs = generateSuccessRecommendations();
+        recs = generateSuccessRecommendations(responses);
       }
       setRecommendations(recs);
     } else {
@@ -698,24 +741,24 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               setShowAnalysisAnimation(true);
             }, 500);
           } else {
-            // Check if we're at the end of a section to extract knowledge
+            // Move to next step first
             const nextStep = currentStep + 1;
+            setShowResponse(false);
+            setCurrentStep(nextStep);
+            
+            // Check if we just completed a section by looking at the current step
             const currentSectionEnd = sections.find(section => {
               const sectionSteps = section.stepIds;
-              const sectionStartIndex = steps.findIndex(s => s.id === sectionSteps[0]);
               const sectionEndIndex = steps.findIndex(s => s.id === sectionSteps[sectionSteps.length - 1]);
               return currentStep === sectionEndIndex;
             });
 
-            // Move to next step - clear response first to prevent flashing
-            setShowResponse(false);
-            setCurrentStep(nextStep);
-            
+            // If this was end of a section, extract knowledge after step transition
             if (currentSectionEnd && saveToServer) {
-              // Extract knowledge for this completed section after step transition
+              console.log(`Completed section: ${currentSectionEnd.title}`);
               setTimeout(() => {
                 extractSectionKnowledge(currentSectionEnd.title, newResponses);
-              }, 500);
+              }, 1000); // Give time for step transition
             }
           }
         }, 1500);
@@ -726,6 +769,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   // Function to extract knowledge from completed section
   const extractSectionKnowledge = async (sectionName: string, sectionData: OnboardingData) => {
     try {
+      console.log(`Starting knowledge extraction for section: ${sectionName}`);
       setIsExtractingKnowledge(true);
       setShowKnowledgeVisualization(true);
       
@@ -735,14 +779,19 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         existingGraph: knowledgeGraph
       });
       
+      console.log(`Knowledge extraction response:`, response);
+      
       if (response && response.nodes && response.nodes.length > 0) {
         setKnowledgeGraph(response as OnboardingKnowledgeGraph);
+        console.log(`Updated knowledge graph with ${response.nodes.length} nodes`);
         
         // Continue showing visualization with results for longer
         setTimeout(() => {
           setShowKnowledgeVisualization(false);
+          console.log("Hiding knowledge visualization");
         }, 4000);
       } else {
+        console.log("No nodes in response, hiding visualization");
         // Hide if no results after shorter delay
         setTimeout(() => {
           setShowKnowledgeVisualization(false);
