@@ -130,7 +130,14 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced UX**: Maintained keyboard shortcuts (Enter to submit) and improved visual feedback
 - **Simplified Layout**: Cleaner design with prompt as focal point and dialog box for immediate action
 
-### July 20, 2025 - Enhanced Onboarding with Sectioned Progress UI
+### July 20, 2025 - Hyper-Personalized First Journal Prompts
+- **Personalized Daily Prompts**: Completely rewrote prompt generation to use onboarding data for highly specific, contextual prompts
+- **Smart Context Integration**: Prompts now reference user's specific goals, challenges, values, and focus areas from onboarding
+- **Dynamic Personalization**: Instead of generic prompts, users see things like "Alex, you're working toward building confidence. What's one small action today that moves you closer to feeling truly comfortable speaking up?"
+- **Fallback System**: Generic prompts still available for users without onboarding data
+- **Enhanced Connection**: First prompts create immediate personal connection by using their name and specific situation
+
+### July 20, 2025 - Enhanced Onboarding with Sectioned Progress UI  
 - **Progress Indicator Redesign**: Replaced basic progress bars with step-by-step indicator showing 4 sections
 - **Visual Step Tracking**: Circular indicators with checkmarks for completed sections, numbers for current/future
 - **Section Headers**: Added clear section titles: "Getting to know you", "Your Primary Goal", "Core Values", "Current Habits"

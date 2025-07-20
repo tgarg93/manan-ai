@@ -600,17 +600,105 @@ User: ${validatedMessage.message}`;
     }
   });
 
-  // Get daily prompt
-  app.get("/api/daily-prompt", async (req, res) => {
+  // Get daily prompt - hyper-personalized based on onboarding data
+  app.get("/api/daily-prompt", authenticateUser, async (req: AuthenticatedRequest, res) => {
     try {
-      const prompt = await storage.getDailyPrompt();
-      if (!prompt) {
-        return res.status(404).json({ error: "No prompt available" });
+      const userId = req.user!.id;
+      
+      // Get user's onboarding data to personalize prompt
+      const user = await storage.getUser(userId);
+      const onboardingData = user?.onboardingData ? JSON.parse(user.onboardingData) : null;
+      
+      let personalizedPrompt = null;
+      
+      if (onboardingData) {
+        // Generate hyper-personalized prompt based on their specific inputs
+        const { name, currentFocus, focusReason, challenges, goalSuccess, coreValue, currentMood } = onboardingData;
+        const firstName = name?.split(' ')[0] || 'friend';
+        
+        // Create deeply personal prompts based on their specific situation
+        const personalizedPrompts = [];
+        
+        if (currentFocus && goalSuccess) {
+          personalizedPrompts.push(
+            `${firstName}, you're working toward ${currentFocus.toLowerCase()}. What's one small action today that moves you closer to ${goalSuccess.toLowerCase()}?`,
+            `Given your focus on ${currentFocus.toLowerCase()}, what's the most important thing you could reflect on right now?`,
+            `You mentioned wanting ${goalSuccess.toLowerCase()}. What would your future self who achieved this tell you about today?`
+          );
+        }
+        
+        if (challenges && currentFocus) {
+          personalizedPrompts.push(
+            `You identified that ${challenges.toLowerCase()} holds you back from ${currentFocus.toLowerCase()}. What's one way you pushed through that today?`,
+            `Knowing that ${challenges.toLowerCase()} is a challenge, how are you showing up differently for your goal of ${currentFocus.toLowerCase()}?`
+          );
+        }
+        
+        if (coreValue && currentFocus) {
+          personalizedPrompts.push(
+            `Your values around ${coreValue.toLowerCase()} guide your decisions. How did they show up in pursuing ${currentFocus.toLowerCase()} today?`,
+            `Reflecting on ${coreValue.toLowerCase()} being important to you, what decision aligned with this value recently?`
+          );
+        }
+        
+        if (focusReason && currentFocus) {
+          personalizedPrompts.push(
+            `You're focused on ${currentFocus.toLowerCase()} because ${focusReason.toLowerCase()}. How is that 'why' motivating you right now?`,
+            `Since ${focusReason.toLowerCase()}, what progress toward ${currentFocus.toLowerCase()} are you most proud of?`
+          );
+        }
+        
+        // Universal personalized prompts with their name and context
+        personalizedPrompts.push(
+          `${firstName}, what's the most honest thing you could tell yourself about where you are right now?`,
+          `Looking at your journey toward ${currentFocus || 'your goals'}, ${firstName}, what are you learning about yourself?`,
+          `${firstName}, if you could release one limiting belief today, what would it be and how would that change things?`
+        );
+        
+        // Select prompt based on day
+        if (personalizedPrompts.length > 0) {
+          const today = new Date();
+          const dayOfYear = Math.floor((today.getTime() - new Date(today.getFullYear(), 0, 0).getTime()) / 86400000);
+          const promptIndex = dayOfYear % personalizedPrompts.length;
+          personalizedPrompt = personalizedPrompts[promptIndex];
+        }
       }
-      res.json(prompt);
+      
+      // Fallback to generic prompts if no onboarding data
+      if (!personalizedPrompt) {
+        const genericPrompts = [
+          "What's on your mind right now?",
+          "How are you feeling today, and what's behind that feeling?",
+          "What's one thing you're grateful for in this moment?",
+          "What's something you've been thinking about that you'd like to explore?",
+          "If you could tell someone exactly how you're feeling, what would you say?",
+          "What's one thing you want to remember about today?",
+          "What's been weighing on you that you'd like to process?",
+          "How do you want to show up for yourself right now?",
+          "What would help you feel more at peace today?",
+          "What's one insight you've gained recently that matters to you?"
+        ];
+        
+        const today = new Date();
+        const dayOfYear = Math.floor((today.getTime() - new Date(today.getFullYear(), 0, 0).getTime()) / 86400000);
+        const promptIndex = dayOfYear % genericPrompts.length;
+        personalizedPrompt = genericPrompts[promptIndex];
+      }
+      
+      res.json({ 
+        id: Math.floor(Date.now() / 1000),
+        prompt: personalizedPrompt,
+        date: new Date().toISOString().split('T')[0],
+        isPersonalized: !!onboardingData
+      });
     } catch (error) {
-      console.error("Error fetching daily prompt:", error);
-      res.status(500).json({ error: "Failed to fetch daily prompt" });
+      console.error('Error generating daily prompt:', error);
+      res.json({ 
+        id: 1,
+        prompt: "What's on your mind right now?",
+        date: new Date().toISOString().split('T')[0],
+        isPersonalized: false
+      });
     }
   });
 
