@@ -1,14 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2 } from "lucide-react";
+import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2, Mic, Square } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import DataAnalysisAnimation from "./data-analysis-animation";
+import { useSpeechRecognition } from "@/lib/speech-api";
 
 interface OnboardingData {
   name: string;
@@ -296,8 +297,46 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
   const { toast } = useToast();
 
+  // Voice recording state
+  const [isVoiceRecording, setIsVoiceRecording] = useState(false);
+  const [voiceRecordingTime, setVoiceRecordingTime] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout>();
+  
+  const {
+    isSupported: isVoiceSupported,
+    transcript: voiceTranscript,
+    startListening,
+    stopListening,
+    resetTranscript
+  } = useSpeechRecognition();
+
   // Check if this is test environment
   const isTestUser = window.location.hostname.includes('localhost') || window.location.hostname.includes('replit.dev');
+
+  // Voice recording effects
+  useEffect(() => {
+    if (voiceTranscript && isVoiceRecording) {
+      setCurrentAnswer(voiceTranscript);
+    }
+  }, [voiceTranscript, isVoiceRecording]);
+
+  useEffect(() => {
+    if (isVoiceRecording) {
+      intervalRef.current = setInterval(() => {
+        setVoiceRecordingTime(prev => prev + 1);
+      }, 1000);
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [isVoiceRecording]);
 
   const progress = ((currentStep + 1) / steps.length) * 100;
   const step = steps[currentStep];
@@ -405,8 +444,47 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     return () => clearInterval(typeInterval);
   }, [currentStep, introComplete]);
 
+  // Voice recording functions
+  const startVoiceRecording = useCallback(() => {
+    if (!isVoiceSupported) {
+      toast({
+        title: "Voice not supported",
+        description: "Speech recognition is not available in your browser.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsVoiceRecording(true);
+    setVoiceRecordingTime(0);
+    resetTranscript();
+    startListening();
+  }, [isVoiceSupported, resetTranscript, startListening, toast]);
+
+  const stopVoiceRecording = useCallback(() => {
+    setIsVoiceRecording(false);
+    setVoiceRecordingTime(0);
+    stopListening();
+  }, [stopListening]);
+
+  const formatRecordingTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Check if current step should have voice functionality
+  const shouldShowVoiceControls = () => {
+    return step?.type === 'textarea' && ['currentFocus', 'focusReason', 'challenges', 'coreValue'].includes(step.id);
+  };
+
   const handleNext = async () => {
     if (!currentAnswer.trim() && currentStep !== steps.length - 1) return;
+
+    // Stop voice recording if active
+    if (isVoiceRecording) {
+      stopVoiceRecording();
+    }
 
     // Update responses
     const newResponses = {
@@ -512,13 +590,49 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       
       case 'textarea':
         return (
-          <Textarea
-            value={currentAnswer}
-            onChange={(e) => setCurrentAnswer(e.target.value)}
-            placeholder={step.placeholder}
-            className="w-full min-h-[100px] resize-none bg-background border-border text-foreground placeholder:text-muted-foreground"
-            autoFocus
-          />
+          <div className="space-y-3">
+            <div className="relative">
+              <Textarea
+                value={currentAnswer}
+                onChange={(e) => setCurrentAnswer(e.target.value)}
+                placeholder={step.placeholder}
+                className="w-full min-h-[100px] resize-none bg-background border-border text-foreground placeholder:text-muted-foreground"
+                autoFocus
+              />
+              
+              {/* Voice Controls for specific textarea steps */}
+              {shouldShowVoiceControls() && isVoiceSupported && (
+                <div className="absolute bottom-3 right-3 flex items-center gap-2">
+                  {isVoiceRecording && (
+                    <div className="flex items-center gap-2 px-2 py-1 bg-red-500/10 border border-red-500/20 rounded-md text-red-600 text-xs">
+                      <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />
+                      {formatRecordingTime(voiceRecordingTime)}
+                    </div>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isVoiceRecording ? "destructive" : "outline"}
+                    onClick={isVoiceRecording ? stopVoiceRecording : startVoiceRecording}
+                    className="p-2"
+                  >
+                    {isVoiceRecording ? (
+                      <Square className="w-4 h-4" />
+                    ) : (
+                      <Mic className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
+            
+            {/* Voice transcription help text */}
+            {shouldShowVoiceControls() && isVoiceSupported && (
+              <p className="text-xs text-muted-foreground text-center">
+                💬 Click the microphone to speak your response
+              </p>
+            )}
+          </div>
         );
       
       default:
