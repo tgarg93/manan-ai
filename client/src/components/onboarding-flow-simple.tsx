@@ -1277,19 +1277,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                               simplified={false}
                             />
                             
-                            {/* Summary below visualization */}
-                            {knowledgeGraph?.summary && (
-                              <motion.div 
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.4 }}
-                                className="text-center mt-4"
-                              >
-                                <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-                                  {knowledgeGraph.summary}
-                                </p>
-                              </motion.div>
-                            )}
+
                             
                             {/* Next button to continue after viewing goal map */}
                             <motion.div 
@@ -1320,11 +1308,12 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                 )}
               </AnimatePresence>
 
-              {/* Fixed height container for question/response */}
-              <div className="h-[350px] flex flex-col">
-                {/* Question/Response area - always in same position */}
-                <div className="text-center mb-8">
-                <div className="h-[140px] flex flex-col items-center justify-center text-center">
+              {/* Fixed height container for question/response - hide during visualization */}
+              {!showKnowledgeVisualization && (
+                <div className="h-[350px] flex flex-col">
+                  {/* Question/Response area - always in same position */}
+                  <div className="text-center mb-8">
+                  <div className="h-[140px] flex flex-col items-center justify-center text-center">
                   <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
@@ -1452,18 +1441,17 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                           <ArrowRight className="h-4 w-4 ml-2" />
                         </Button>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-            </div>
-          ) : null}
+                </div>
+              )}
         </div>
       </div>
 
       {/* Quick Fill Modal */}
-        {showQuickFill && (
+      {showQuickFill && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-card border border-border rounded-lg p-6 max-w-md w-full mx-4">
               <h3 className="text-lg font-semibold mb-4">Quick Fill Options</h3>
