@@ -453,16 +453,17 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             newSentences[sentenceIndex] = partialSentence;
             return newSentences;
           });
+          setCurrentSentenceIndex(sentenceIndex); // Update current sentence index for smooth opacity
           charIndex++;
         } else {
           clearInterval(typeInterval);
           charIndex = 0;
           sentenceIndex++;
           
-          // Wait before starting next sentence
+          // Start next sentence immediately without pause for smoother flow
           setTimeout(() => {
             typeSentence();
-          }, 500);
+          }, 100);
         }
       }, 33);
     };
@@ -796,7 +797,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             <div className="min-h-[350px] flex flex-col">
               {/* Question/Response area - always in same position */}
               <div className="text-center mb-8">
-                <div className="min-h-[140px] flex flex-col items-center justify-center text-center">
+                <div className="h-[90px] flex flex-col items-center justify-center text-center overflow-hidden">
                   <h1 className="text-2xl md:text-3xl font-light text-foreground leading-relaxed max-w-4xl">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
@@ -809,20 +810,20 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                           className="space-y-2"
                         >
                           {displayedSentences.map((sentence, index) => {
-                            // Calculate opacity: only most recent sentence is fully visible,
-                            // previous sentence is at 0.4 opacity, older ones fade to 0
-                            const sentenceCount = displayedSentences.length;
-                            const position = sentenceCount - index;
+                            // Calculate opacity based on distance from current sentence
+                            const distanceFromCurrent = currentSentenceIndex - index;
                             
                             let opacity = 1;
-                            if (position === 2) {
-                              opacity = 0.4; // Previous sentence slightly visible
-                            } else if (position > 2) {
-                              opacity = 0; // Hide older sentences completely
+                            if (distanceFromCurrent === 1) {
+                              opacity = 0.3; // Previous sentence faded
+                            } else if (distanceFromCurrent === 2) {
+                              opacity = 0.1; // Two sentences back barely visible
+                            } else if (distanceFromCurrent > 2) {
+                              opacity = 0; // Hide older sentences
                             }
                             
                             // Don't render if opacity is 0 or sentence is empty
-                            if (opacity === 0 || !sentence.trim()) return null;
+                            if (opacity === 0 || !sentence || !sentence.trim()) return null;
                             
                             return (
                               <motion.div
