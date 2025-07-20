@@ -172,7 +172,7 @@ export default function KnowledgeGraphVisualization({
       )}
 
       {/* Key Insights */}
-      {insights.length > 0 && (
+      {insights && insights.length > 0 && (
         <div>
           <h4 className="text-sm font-medium text-gray-400 mb-3">Key Insights</h4>
           <div className="space-y-2">
