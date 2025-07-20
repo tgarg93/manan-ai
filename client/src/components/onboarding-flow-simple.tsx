@@ -10,6 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import DataAnalysisAnimation from "./data-analysis-animation";
 import { useSpeechRecognition } from "@/lib/speech-api";
+import logoImage from "@assets/ChatGPT Image Jul 12, 2025, 09_36_18 PM_1752555687239.png";
 
 interface OnboardingData {
   name: string;
@@ -395,7 +396,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     setShowAnalysisAnimation(true);
   };
 
-  // Intro animation effect - individual sentences with typing
+  // Intro animation effect - logo moves to top, then sentences appear
   useEffect(() => {
     if (!showIntro) return;
     
@@ -433,13 +434,10 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
           }, pauseDelay));
         }
       }, 50);
-      
-      // Store interval for cleanup
-      const intervalId = typeInterval;
     };
     
-    // Start first sentence after initial delay
-    timeouts.push(setTimeout(animateNextSentence, 1000));
+    // First wait for logo to move to top (800ms animation), then start sentences
+    timeouts.push(setTimeout(animateNextSentence, 1800));
     
     return () => {
       timeouts.forEach(timeout => clearTimeout(timeout));
@@ -769,12 +767,16 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
           Back
         </Button>
         <motion.div 
-          className="text-3xl font-light text-foreground"
+          className="flex items-center justify-center"
           initial={showIntro ? { scale: 3, x: 0, y: 200 } : false}
-          animate={showIntro ? { scale: 3, x: 0, y: 200 } : { scale: 1, x: 0, y: 0 }}
+          animate={showIntro ? { scale: 1, x: 0, y: 0 } : { scale: 1, x: 0, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
         >
-          मनन
+          <img 
+            src={logoImage} 
+            alt="Manan" 
+            className="w-12 h-12 object-contain"
+          />
         </motion.div>
         <div className="w-16" /> {/* Spacer for balance */}
       </div>
