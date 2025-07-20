@@ -108,6 +108,16 @@ function generateFocusRecommendations(): string[] {
   ];
 }
 
+function generateSuccessRecommendations(): string[] {
+  return [
+    "Feeling energetic and strong every day",
+    "Getting recognition for my contributions",
+    "Feeling deeply connected and understood",
+    "Having the freedom to make my own choices",
+    "Feeling proud of how far I've come"
+  ];
+}
+
 function generateReasonRecommendations(): string[] {
   return [
     'Building a better future',
@@ -252,6 +262,7 @@ const steps: OnboardingStep[] = [
     question: "What will success look like when you achieve that goal?",
     placeholder: "Describe what success means to you...",
     type: 'textarea',
+    showRecommendations: true,
     responseMessage: (answer) => {
       const lowerAnswer = answer.toLowerCase();
       if (lowerAnswer.includes('freedom') || lowerAnswer.includes('independent')) {
@@ -565,6 +576,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         recs = generateValuesRecommendations();
       } else if (step.id === 'currentMood') {
         recs = generateMoodRecommendations();
+      } else if (step.id === 'goalSuccess') {
+        recs = generateSuccessRecommendations();
       }
       setRecommendations(recs);
     } else {
@@ -694,15 +707,16 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               return currentStep === sectionEndIndex;
             });
 
-            if (currentSectionEnd && saveToServer) {
-              // Extract knowledge for this completed section (don't await to avoid blocking)
-              extractSectionKnowledge(currentSectionEnd.title, newResponses);
-            }
-
             // Move to next step - clear response first to prevent flashing
             setShowResponse(false);
             setCurrentStep(nextStep);
-            setShowKnowledgeVisualization(false);
+            
+            if (currentSectionEnd && saveToServer) {
+              // Extract knowledge for this completed section after step transition
+              setTimeout(() => {
+                extractSectionKnowledge(currentSectionEnd.title, newResponses);
+              }, 500);
+            }
           }
         }, 1500);
       }
@@ -724,13 +738,15 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       if (response && response.nodes && response.nodes.length > 0) {
         setKnowledgeGraph(response as OnboardingKnowledgeGraph);
         
-        // Continue showing visualization with results
+        // Continue showing visualization with results for longer
         setTimeout(() => {
           setShowKnowledgeVisualization(false);
-        }, 2500);
+        }, 4000);
       } else {
-        // Hide if no results
-        setShowKnowledgeVisualization(false);
+        // Hide if no results after shorter delay
+        setTimeout(() => {
+          setShowKnowledgeVisualization(false);
+        }, 1500);
       }
     } catch (error) {
       console.error("Failed to extract knowledge:", error);

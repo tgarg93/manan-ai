@@ -58,12 +58,15 @@ export class OnboardingKnowledgeExtractor {
       const result = await model.generateContent(prompt);
 
       const response = await result.response;
-      const jsonText = response.text();
+      let jsonText = response.text();
       
       if (!jsonText) {
         throw new Error("Empty response from AI");
       }
 
+      // Clean up markdown code blocks if present
+      jsonText = jsonText.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+      
       const extractedData = JSON.parse(jsonText) as OnboardingKnowledgeGraph;
       
       // Merge with existing graph if provided
