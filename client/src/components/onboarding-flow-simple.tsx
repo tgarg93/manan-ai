@@ -797,8 +797,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             <div className="min-h-[350px] flex flex-col">
               {/* Question/Response area - always in same position */}
               <div className="text-center mb-8">
-                <div className="h-[90px] flex flex-col items-center justify-center text-center overflow-hidden">
-                  <h1 className="text-2xl md:text-3xl font-light text-foreground leading-relaxed max-w-4xl">
+                <div className="h-[120px] flex flex-col items-center justify-center text-center overflow-hidden">
+                  <h1 className="text-xl md:text-2xl font-light text-foreground leading-relaxed max-w-4xl">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
                         <motion.div
