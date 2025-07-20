@@ -742,24 +742,24 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               setShowAnalysisAnimation(true);
             }, 500);
           } else {
-            // Move to next step first
-            const nextStep = currentStep + 1;
-            setShowResponse(false);
-            setCurrentStep(nextStep);
-            
-            // Check if we just completed a section by looking at the current step
+            // Check if we just completed a section BEFORE advancing step
             const currentSectionEnd = sections.find(section => {
               const sectionSteps = section.stepIds;
               const sectionEndIndex = steps.findIndex(s => s.id === sectionSteps[sectionSteps.length - 1]);
               return currentStep === sectionEndIndex;
             });
 
-            // If this was end of a section, extract knowledge after step transition
+            // If this was end of a section, extract knowledge and DON'T advance step yet
             if (currentSectionEnd && saveToServer) {
               console.log(`Completed section: ${currentSectionEnd.title}`);
-              setTimeout(() => {
-                extractSectionKnowledge(currentSectionEnd.title, newResponses);
-              }, 1000); // Give time for step transition
+              setShowResponse(false);
+              extractSectionKnowledge(currentSectionEnd.title, newResponses);
+              // Step advancement will happen when user clicks Continue in visualization
+            } else {
+              // Normal step advancement - no section completed
+              const nextStep = currentStep + 1;
+              setShowResponse(false);
+              setCurrentStep(nextStep);
             }
           }
         }, 1500);
@@ -1287,7 +1287,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                                 <Button
                                   onClick={() => {
                                     setShowKnowledgeVisualization(false);
-                                    // Continue to next step or section
+                                    // Now advance to next step after viewing goal map
                                     if (currentStep < steps.length - 1) {
                                       setCurrentStep(currentStep + 1);
                                     }
