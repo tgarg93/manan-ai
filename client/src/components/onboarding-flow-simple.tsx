@@ -302,7 +302,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     "Hi there, I'm Manan—my name comes from the Sanskrit word for deep reflection.",
     "Think of me as your pocket coach. I help you capture your thoughts, map out what really matters, and send little nudges to keep you on track.",
     "I learn more about you everytime we talk so that I can better help you achieve your goals.",
-    "Let's get to know each other more. What should I call you?"
+    "Let's get to know each other more."
   ];
   const [showAutoComplete, setShowAutoComplete] = useState(false);
   const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
@@ -817,7 +817,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
           {showIntro ? (
             /* Intro animation screen */
             <div className="text-center">
-              <div className="h-[200px] flex flex-col items-center justify-center">
+              <div className="h-[350px] flex flex-col items-center justify-center">
                 <motion.h1 
                   className="text-3xl md:text-4xl font-light text-foreground leading-relaxed max-w-3xl"
                   initial={{ opacity: 0 }}
