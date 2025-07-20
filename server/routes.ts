@@ -1451,6 +1451,9 @@ I'm excited to work with you, Manan, as my AI coach and to see how my thoughts a
         
         // Clear all knowledge extractions
         await storage.clearKnowledgeExtractions(userId);
+        
+        // Reset onboarding completion flag
+        await storage.updateUser(userId, { onboardingCompleted: false });
       } catch (error) {
         console.error("Error cleaning up remaining knowledge data:", error);
       }

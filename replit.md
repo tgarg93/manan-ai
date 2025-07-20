@@ -130,6 +130,12 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced UX**: Maintained keyboard shortcuts (Enter to submit) and improved visual feedback
 - **Simplified Layout**: Cleaner design with prompt as focal point and dialog box for immediate action
 
+### July 15, 2025 - Fixed Onboarding Detection for Returning Users
+- **Server-Side Detection**: Fixed onboarding detection to check user's server-side `onboardingCompleted` field first
+- **Persistent State**: Onboarding completion now persists across devices and browser sessions
+- **Fallback Support**: Maintained localStorage fallback for backward compatibility
+- **User Experience**: Returning users no longer forced through onboarding flow unnecessarily
+
 ### July 11, 2025 - Integrated Conversational Onboarding Flow
 - **Major Integration**: Added conversational onboarding flow to main app with automatic user detection
 - **Simplified UX**: Updated mood suggestions to simple options like "😄 Excited", "😰 Anxious", "😌 Calm", etc.
