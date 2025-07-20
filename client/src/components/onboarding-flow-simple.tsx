@@ -396,21 +396,21 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     setShowAnalysisAnimation(true);
   };
 
-  // Intro animation effect - stable sentence-by-sentence animation
+  // Intro animation effect - simplified and stable
   useEffect(() => {
     if (!showIntro) return;
     
-    let timeoutIds: NodeJS.Timeout[] = [];
-    let intervalId: NodeJS.Timeout | null = null;
+    let currentTimeoutId: NodeJS.Timeout | null = null;
+    let currentIntervalId: NodeJS.Timeout | null = null;
+    let sentenceIndex = 0;
     
-    const animateSentence = (sentenceIndex: number) => {
+    const typeNextSentence = () => {
       if (sentenceIndex >= introSentences.length) {
-        // All sentences complete - transition to main onboarding
-        const finalTimeout = setTimeout(() => {
+        // All done, transition to onboarding
+        currentTimeoutId = setTimeout(() => {
           setShowIntro(false);
           setIntroComplete(true);
         }, 1500);
-        timeoutIds.push(finalTimeout);
         return;
       }
       
@@ -419,39 +419,33 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       setIsIntroTyping(true);
       
       let charIndex = 0;
-      intervalId = setInterval(() => {
-        if (charIndex <= sentence.length) {
-          setDisplayedIntroText(sentence.slice(0, charIndex));
+      currentIntervalId = setInterval(() => {
+        if (charIndex < sentence.length) {
+          setDisplayedIntroText(sentence.slice(0, charIndex + 1));
           charIndex++;
         } else {
-          if (intervalId) {
-            clearInterval(intervalId);
-            intervalId = null;
+          // Sentence complete
+          if (currentIntervalId) {
+            clearInterval(currentIntervalId);
+            currentIntervalId = null;
           }
           setIsIntroTyping(false);
           
-          // Pause before next sentence
-          const nextTimeout = setTimeout(() => {
-            animateSentence(sentenceIndex + 1);
-          }, 2000);
-          timeoutIds.push(nextTimeout);
+          // Move to next sentence after pause
+          sentenceIndex++;
+          currentTimeoutId = setTimeout(typeNextSentence, 2000);
         }
-      }, 40); // Consistent typing speed
+      }, 50);
     };
     
-    // Start after logo animation completes
-    const startTimeout = setTimeout(() => {
-      animateSentence(0);
-    }, 1800);
-    timeoutIds.push(startTimeout);
+    // Start typing after logo animation
+    currentTimeoutId = setTimeout(typeNextSentence, 1800);
     
     return () => {
-      timeoutIds.forEach(id => clearTimeout(id));
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
+      if (currentTimeoutId) clearTimeout(currentTimeoutId);
+      if (currentIntervalId) clearInterval(currentIntervalId);
     };
-  }, [showIntro, introSentences]);
+  }, [showIntro]);
 
   // Typing animation effect
   useEffect(() => {
