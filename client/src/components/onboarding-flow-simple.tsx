@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2, Mic, Square } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import KnowledgeGraphVisualization from "@/components/knowledge-graph-visualization";
 import { useToast } from "@/hooks/use-toast";
 import DataAnalysisAnimation from "./data-analysis-animation";
 import { useSpeechRecognition } from "@/lib/speech-api";
@@ -42,6 +43,30 @@ interface OnboardingStep {
   showRecommendations?: boolean;
   singleSelection?: boolean; // Only allow one recommendation selection
   canSkip?: boolean;
+}
+
+interface OnboardingKnowledgeNode {
+  type: 'GOAL' | 'FEAR' | 'VALUE' | 'HABIT' | 'FEELING' | 'ROLE' | 'DESIRE';
+  label: string;
+  description: string;
+  confidence: number;
+  source: string;
+}
+
+interface OnboardingKnowledgeRelationship {
+  fromNode: string;
+  toNode: string;
+  type: 'supports' | 'conflicts_with' | 'linked_to' | 'derived_from' | 'triggered_by';
+  strength: number;
+  confidence: number;
+  description: string;
+}
+
+interface OnboardingKnowledgeGraph {
+  nodes: OnboardingKnowledgeNode[];
+  relationships: OnboardingKnowledgeRelationship[];
+  summary: string;
+  insights: string[];
 }
 
 const sections: OnboardingSection[] = [
@@ -340,6 +365,11 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [displayedIntroText, setDisplayedIntroText] = useState('');
   const [isIntroTyping, setIsIntroTyping] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
+  
+  // Knowledge graph state
+  const [knowledgeGraph, setKnowledgeGraph] = useState<OnboardingKnowledgeGraph | null>(null);
+  const [showKnowledgeVisualization, setShowKnowledgeVisualization] = useState(false);
+  const [isExtractingKnowledge, setIsExtractingKnowledge] = useState(false);
 
   // Manan's intro sentences
   const introSentences = [
@@ -655,13 +685,56 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               setShowAnalysisAnimation(true);
             }, 500);
           } else {
+            // Check if we're at the end of a section to extract knowledge
+            const nextStep = currentStep + 1;
+            const currentSectionEnd = sections.find(section => {
+              const sectionSteps = section.stepIds;
+              const sectionStartIndex = steps.findIndex(s => s.id === sectionSteps[0]);
+              const sectionEndIndex = steps.findIndex(s => s.id === sectionSteps[sectionSteps.length - 1]);
+              return currentStep === sectionEndIndex;
+            });
+
+            if (currentSectionEnd && saveToServer) {
+              // Extract knowledge for this completed section
+              await extractSectionKnowledge(currentSectionEnd.title, newResponses);
+            }
+
             // Move to next step - clear response first to prevent flashing
             setShowResponse(false);
-            setCurrentStep(currentStep + 1);
+            setCurrentStep(nextStep);
+            setShowKnowledgeVisualization(false);
           }
         }, 1500);
       }
     }, 40);
+  };
+
+  // Function to extract knowledge from completed section
+  const extractSectionKnowledge = async (sectionName: string, sectionData: OnboardingData) => {
+    try {
+      setIsExtractingKnowledge(true);
+      
+      const response = await apiRequest("POST", "/api/onboarding/extract-knowledge", {
+        sectionName,
+        sectionData,
+        existingGraph: knowledgeGraph
+      });
+      
+      if (response.nodes && response.nodes.length > 0) {
+        setKnowledgeGraph(response);
+        setShowKnowledgeVisualization(true);
+        
+        // Show visualization for a few seconds
+        setTimeout(() => {
+          setShowKnowledgeVisualization(false);
+        }, 4000);
+      }
+    } catch (error) {
+      console.error("Failed to extract knowledge:", error);
+      // Don't show error to user, just log it
+    } finally {
+      setIsExtractingKnowledge(false);
+    }
   };
 
   const handleBack = () => {
@@ -942,7 +1015,45 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex items-center justify-center p-6">
+      <div className="flex-1 flex items-center justify-center p-6 relative">
+        {/* Knowledge Graph Visualization Overlay */}
+        <AnimatePresence>
+          {showKnowledgeVisualization && knowledgeGraph && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="absolute inset-0 bg-background/95 backdrop-blur-sm z-50 flex items-center justify-center"
+            >
+              <div className="bg-card border border-border rounded-lg p-6 max-w-md w-full mx-4 shadow-lg">
+                <div className="text-center mb-4">
+                  <h3 className="text-lg font-semibold mb-2">Building Your Knowledge Map</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Discovered {knowledgeGraph.nodes.length} insights from your responses
+                  </p>
+                </div>
+                
+                <div className="mb-4">
+                  <KnowledgeGraphVisualization 
+                    nodes={knowledgeGraph.nodes}
+                    relationships={knowledgeGraph.relationships}
+                    width={300}
+                    height={200}
+                    showLabels={false}
+                    simplified={true}
+                  />
+                </div>
+                
+                <div className="text-xs text-muted-foreground space-y-1">
+                  {knowledgeGraph.insights.slice(0, 2).map((insight, index) => (
+                    <p key={index}>• {insight}</p>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="w-full max-w-2xl">
           {showIntro ? (
             /* Intro animation screen */
