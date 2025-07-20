@@ -288,6 +288,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [isSaving, setIsSaving] = useState(false);
   const [displayedText, setDisplayedText] = useState('');
   const [isTypingComplete, setIsTypingComplete] = useState(false);
+  const [displayedSentences, setDisplayedSentences] = useState<string[]>([]);
+  const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
   const [responseText, setResponseText] = useState('');
   const [isResponseTyping, setIsResponseTyping] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
@@ -399,12 +401,14 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }
   }, [showIntro]);
 
-  // Typing animation effect
+  // Typing animation effect with sentence-by-sentence fading
   useEffect(() => {
     if (!step || !introComplete) return;
     
     setDisplayedText('');
     setIsTypingComplete(false);
+    setDisplayedSentences([]);
+    setCurrentSentenceIndex(0);
     // Clear current answer to prevent showing filled data from previous answers
     setCurrentAnswer('');
     setShowResponse(false);
@@ -428,20 +432,42 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       setRecommendations([]);
     }
     
-    const text = step.question;
-    let index = 0;
+    // Split text into sentences
+    const sentences = step.question.split(/(?<=[.!?])\s+/).filter(s => s.trim());
+    let sentenceIndex = 0;
+    let charIndex = 0;
     
-    const typeInterval = setInterval(() => {
-      if (index < text.length) {
-        setDisplayedText(prev => text.substring(0, index + 1));
-        index++;
-      } else {
+    const typeSentence = () => {
+      if (sentenceIndex >= sentences.length) {
         setIsTypingComplete(true);
-        clearInterval(typeInterval);
+        return;
       }
-    }, 33); // Adjust typing speed here (slowed down by 10%)
+      
+      const currentSentence = sentences[sentenceIndex];
+      
+      const typeInterval = setInterval(() => {
+        if (charIndex <= currentSentence.length) {
+          const partialSentence = currentSentence.substring(0, charIndex);
+          setDisplayedSentences(prev => {
+            const newSentences = [...prev];
+            newSentences[sentenceIndex] = partialSentence;
+            return newSentences;
+          });
+          charIndex++;
+        } else {
+          clearInterval(typeInterval);
+          charIndex = 0;
+          sentenceIndex++;
+          
+          // Wait before starting next sentence
+          setTimeout(() => {
+            typeSentence();
+          }, 500);
+        }
+      }, 33);
+    };
     
-    return () => clearInterval(typeInterval);
+    typeSentence();
   }, [currentStep, introComplete]);
 
   // Voice recording functions
@@ -774,24 +800,54 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                   <h1 className="text-2xl md:text-3xl font-light text-foreground leading-relaxed max-w-4xl">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
-                        <motion.span
+                        <motion.div
                           key={`question-${currentStep}`}
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
                           transition={{ duration: 0.3 }}
+                          className="space-y-2"
                         >
-                          {displayedText}
-                          {!isTypingComplete && (
-                            <motion.span
-                              animate={{ opacity: [0, 1, 0] }}
-                              transition={{ duration: 1, repeat: Infinity }}
-                              className="ml-1"
-                            >
-                              |
-                            </motion.span>
-                          )}
-                        </motion.span>
+                          {displayedSentences.map((sentence, index) => {
+                            // Calculate opacity: most recent 2 sentences are fully visible, 
+                            // older ones fade progressively
+                            const maxVisible = 2;
+                            const sentenceCount = displayedSentences.length;
+                            const position = sentenceCount - index;
+                            
+                            let opacity = 1;
+                            if (position > maxVisible) {
+                              opacity = Math.max(0.1, 1 - (position - maxVisible) * 0.3);
+                            }
+                            
+                            return (
+                              <motion.div
+                                key={index}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ 
+                                  opacity: opacity,
+                                  y: 0 
+                                }}
+                                transition={{ 
+                                  duration: 0.5,
+                                  opacity: { duration: 0.8 }
+                                }}
+                                style={{ opacity }}
+                              >
+                                {sentence}
+                                {index === displayedSentences.length - 1 && !isTypingComplete && (
+                                  <motion.span
+                                    animate={{ opacity: [0, 1, 0] }}
+                                    transition={{ duration: 1, repeat: Infinity }}
+                                    className="ml-1"
+                                  >
+                                    |
+                                  </motion.span>
+                                )}
+                              </motion.div>
+                            );
+                          })}
+                        </motion.div>
                       ) : (
                         <motion.span
                           key={`response-${currentStep}`}
