@@ -227,6 +227,7 @@ const steps: OnboardingStep[] = [
     question: "What will success look like when you achieve that goal?",
     placeholder: "Describe what success means to you...",
     type: 'textarea',
+    showRecommendations: true,
     responseMessage: (answer) => {
       const lowerAnswer = answer.toLowerCase();
       if (lowerAnswer.includes('freedom') || lowerAnswer.includes('independent')) {
@@ -416,6 +417,41 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const { sectionIndex, sectionProgress, overallProgress } = getSectionProgress();
   const currentSection = getCurrentSection();
 
+  // Generate smart suggestions for goalSuccess question based on prior answers
+  const generateSuccessRecommendations = () => {
+    if (step?.id !== 'goalSuccess') return [];
+    
+    const focus = responses.currentFocus?.toLowerCase() || '';
+    const reason = responses.focusReason?.toLowerCase() || '';
+    
+    const suggestions = [];
+    
+    if (focus.includes('career') || focus.includes('job') || focus.includes('work') || focus.includes('business')) {
+      suggestions.push('Financial freedom and security', 'Recognition for my expertise', 'Leading a team successfully');
+    }
+    if (focus.includes('health') || focus.includes('fitness') || focus.includes('weight')) {
+      suggestions.push('Feeling strong and energetic', 'Confidence in my body', 'Setting a healthy example');
+    }
+    if (focus.includes('relationship') || focus.includes('family') || focus.includes('love')) {
+      suggestions.push('Deep, meaningful connections', 'Family stability and happiness', 'Being truly understood');
+    }
+    if (focus.includes('skill') || focus.includes('learn') || focus.includes('education')) {
+      suggestions.push('Mastery and expertise', 'Teaching others what I know', 'Creating something meaningful');
+    }
+    if (reason.includes('prove') || reason.includes('confidence') || reason.includes('doubt')) {
+      suggestions.push('Unshakeable self-confidence', 'Proving my worth to myself', 'Overcoming imposter syndrome');
+    }
+    if (reason.includes('purpose') || reason.includes('meaning') || reason.includes('fulfillment')) {
+      suggestions.push('Living with clear purpose', 'Making a real difference', 'Feeling deeply fulfilled');
+    }
+    
+    // Add some universal options
+    suggestions.push('Peace of mind and contentment', 'Freedom to choose my path');
+    
+    // Remove duplicates and return max 6
+    return [...new Set(suggestions)].slice(0, 6);
+  };
+
   // Auto-complete function for test users
   const handleAutoComplete = async () => {
     const testResponses = {
@@ -531,6 +567,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         recs = generateReasonRecommendations();
       } else if (step.id === 'challenges') {
         recs = generateChallengesRecommendations();
+      } else if (step.id === 'goalSuccess') {
+        recs = generateSuccessRecommendations();
       } else if (step.id === 'coreValue') {
         recs = generateValuesRecommendations();
       } else if (step.id === 'currentMood') {
@@ -622,7 +660,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         setIsResponseTyping(false);
         clearInterval(responseInterval);
         
-        // Wait a bit longer after response completes, then proceed
+        // Wait a shorter time after response completes, then proceed
         setTimeout(async () => {
           if (currentStep === steps.length - 1) {
             // Final step - complete onboarding
@@ -659,7 +697,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             setShowResponse(false);
             setCurrentStep(currentStep + 1);
           }
-        }, 1500);
+        }, 800);
       }
     }, 40);
   };
