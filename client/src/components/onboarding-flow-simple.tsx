@@ -848,9 +848,9 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       {/* Section progress indicator - only show after intro */}
       {introComplete && (
         <motion.div 
-          className="px-6 mb-8 opacity-30"
+          className="px-6 mb-8 opacity-50"
           initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 0.3, y: 0 }}
+          animate={{ opacity: 0.5, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
         >
           <div className="flex items-center justify-center">
@@ -867,16 +867,16 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-500 relative overflow-hidden ${
                         index < sectionIndex
-                          ? 'bg-purple-600/80 border-purple-600/80 text-white'
+                          ? 'bg-purple-600 border-purple-600 text-white'
                           : index === sectionIndex
-                          ? 'border-purple-600/60 bg-gray-800 text-purple-400/80'
-                          : 'border-gray-600/40 bg-gray-800/50 text-gray-400/60'
+                          ? 'border-purple-600/80 bg-gray-800 text-purple-400'
+                          : 'border-gray-600/60 bg-gray-800/70 text-gray-400/80'
                       }`}
                     >
                       {/* Animated fill for current section */}
                       {index === sectionIndex && (
                         <div 
-                          className="absolute inset-0 bg-purple-600/30 transition-all duration-500 ease-out"
+                          className="absolute inset-0 bg-purple-600/40 transition-all duration-500 ease-out"
                           style={{ 
                             clipPath: `inset(${100 - sectionFillPercentage}% 0 0 0)` 
                           }}
@@ -893,7 +893,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                     </div>
                     <div className="mt-2 text-center">
                       <p className={`text-xs font-medium ${
-                        index === sectionIndex ? 'text-purple-400/80' : 'text-gray-400/60'
+                        index === sectionIndex ? 'text-purple-400' : 'text-gray-400/80'
                       }`}>
                         {section.title}
                       </p>
@@ -902,9 +902,9 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                   
                   {/* Connecting line with progress fill */}
                   {index < sections.length - 1 && (
-                    <div className="w-16 h-0.5 mx-4 bg-gray-600/40 relative">
+                    <div className="w-16 h-0.5 mx-4 bg-gray-600/60 relative">
                       <div
-                        className="h-full bg-purple-600/60 transition-all duration-500"
+                        className="h-full bg-purple-600/80 transition-all duration-500"
                         style={{ 
                           width: index < sectionIndex ? '100%' : 
                                  index === sectionIndex ? `${sectionFillPercentage}%` : '0%'
