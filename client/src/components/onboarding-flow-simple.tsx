@@ -609,7 +609,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     
     // Generate recommendations if needed
     if (step.showRecommendations) {
-      let recs = [];
+      let recs: string[] = [];
       if (step.id === 'currentFocus') {
         recs = generateFocusRecommendations();
       } else if (step.id === 'focusReason') {
@@ -1159,7 +1159,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-6 relative">
-
         <div className="w-full max-w-2xl">
           {showIntro ? (
             /* Intro animation screen */
@@ -1440,13 +1439,13 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                           {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
                           <ArrowRight className="h-4 w-4 ml-2" />
                         </Button>
-                        </div>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
-                </div>
-              )}
+            </div>
+          ) : null}
         </div>
       </div>
 
