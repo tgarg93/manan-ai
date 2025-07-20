@@ -26,6 +26,11 @@ interface OnboardingData {
   currentMood: string;
 }
 
+interface OnboardingSection {
+  title: string;
+  stepIds: string[];
+}
+
 interface OnboardingStep {
   id: keyof OnboardingData;
   question: string;
@@ -38,6 +43,25 @@ interface OnboardingStep {
   singleSelection?: boolean; // Only allow one recommendation selection
   canSkip?: boolean;
 }
+
+const sections: OnboardingSection[] = [
+  {
+    title: 'Getting to know you',
+    stepIds: ['name', 'pronouns', 'birthday', 'relationship']
+  },
+  {
+    title: 'Your Primary Goal',
+    stepIds: ['currentFocus', 'focusReason', 'challenges', 'goalSuccess']
+  },
+  {
+    title: 'Core Values',
+    stepIds: ['coreValue']
+  },
+  {
+    title: 'Current Habits',
+    stepIds: ['journalingHabit', 'currentMood']
+  }
+];
 
 function generateMoodRecommendations(): string[] {
   return [
@@ -369,8 +393,28 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     };
   }, [isVoiceRecording]);
 
-  const progress = ((currentStep + 1) / steps.length) * 100;
   const step = steps[currentStep];
+  
+  // Calculate current section and progress
+  const getCurrentSection = () => {
+    const currentStepId = step?.id;
+    return sections.find(section => section.stepIds.includes(currentStepId as string));
+  };
+  
+  const getSectionProgress = () => {
+    const currentSection = getCurrentSection();
+    if (!currentSection) return { sectionIndex: 0, sectionProgress: 0, overallProgress: 0 };
+    
+    const sectionIndex = sections.indexOf(currentSection);
+    const stepIndexInSection = currentSection.stepIds.indexOf(step.id as string);
+    const sectionProgress = ((stepIndexInSection + 1) / currentSection.stepIds.length) * 100;
+    const overallProgress = ((currentStep + 1) / steps.length) * 100;
+    
+    return { sectionIndex, sectionProgress, overallProgress };
+  };
+  
+  const { sectionIndex, sectionProgress, overallProgress } = getSectionProgress();
+  const currentSection = getCurrentSection();
 
   // Auto-complete function for test users
   const handleAutoComplete = async () => {
@@ -382,6 +426,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       currentFocus: 'Career growth and professional development',
       focusReason: 'I want to build a better future for myself and prove that I can achieve my goals',
       challenges: 'Time management and self-doubt',
+      goalSuccess: 'Having financial freedom and feeling confident in my abilities',
       coreValue: 'Authenticity, growth, and kindness',
       journalingHabit: 'I\'m new to journaling but excited to start this practice',
       currentMood: 'Excited and hopeful'
@@ -800,12 +845,36 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         <div className="w-16" /> {/* Spacer for balance */}
       </div>
 
-      {/* Progress bar */}
+      {/* Section header and progress */}
       <div className="px-6 mb-8">
-        <Progress 
-          value={progress} 
-          className="h-1" 
-        />
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 className="text-sm font-medium text-foreground">
+              {currentSection?.title}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Section {sectionIndex + 1} of {sections.length}
+            </p>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {currentStep + 1} / {steps.length}
+          </div>
+        </div>
+        <div className="space-y-2">
+          {/* Overall progress */}
+          <Progress 
+            value={overallProgress} 
+            className="h-1" 
+          />
+          {/* Section progress */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground w-16">Section:</span>
+            <Progress 
+              value={sectionProgress} 
+              className="h-1 flex-1" 
+            />
+          </div>
+        </div>
       </div>
 
       {/* Test auto-complete button for dev environment */}
