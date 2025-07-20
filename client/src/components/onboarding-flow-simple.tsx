@@ -845,35 +845,54 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         <div className="w-16" /> {/* Spacer for balance */}
       </div>
 
-      {/* Section header and progress */}
+      {/* Section progress indicator */}
       <div className="px-6 mb-8">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-sm font-medium text-foreground">
-              {currentSection?.title}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Section {sectionIndex + 1} of {sections.length}
-            </p>
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {currentStep + 1} / {steps.length}
-          </div>
-        </div>
-        <div className="space-y-2">
-          {/* Overall progress */}
-          <Progress 
-            value={overallProgress} 
-            className="h-1" 
-          />
-          {/* Section progress */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground w-16">Section:</span>
-            <Progress 
-              value={sectionProgress} 
-              className="h-1 flex-1" 
-            />
-          </div>
+        <div className="flex items-center justify-center">
+          {sections.map((section, index) => (
+            <div key={section.title} className="flex items-center">
+              {/* Step circle */}
+              <div className="flex flex-col items-center">
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                    index < sectionIndex
+                      ? 'bg-purple-600 border-purple-600 text-white'
+                      : index === sectionIndex
+                      ? 'border-purple-600 bg-purple-600/20 text-purple-400'
+                      : 'border-gray-600 bg-gray-800 text-gray-400'
+                  }`}
+                >
+                  {index < sectionIndex ? (
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  ) : (
+                    <span className="text-sm font-medium">{index + 1}</span>
+                  )}
+                </div>
+                <div className="mt-2 text-center">
+                  <p className={`text-xs font-medium ${
+                    index === sectionIndex ? 'text-purple-400' : 'text-gray-400'
+                  }`}>
+                    {section.title}
+                  </p>
+                  {index === sectionIndex && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {currentStep - sections.slice(0, index).reduce((sum, s) => sum + s.stepIds.length, 0) + 1} of {section.stepIds.length}
+                    </p>
+                  )}
+                </div>
+              </div>
+              
+              {/* Connecting line */}
+              {index < sections.length - 1 && (
+                <div
+                  className={`w-16 h-0.5 mx-4 transition-all duration-300 ${
+                    index < sectionIndex ? 'bg-purple-600' : 'bg-gray-600'
+                  }`}
+                />
+              )}
+            </div>
+          ))}
         </div>
       </div>
 

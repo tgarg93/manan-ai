@@ -130,6 +130,14 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced UX**: Maintained keyboard shortcuts (Enter to submit) and improved visual feedback
 - **Simplified Layout**: Cleaner design with prompt as focal point and dialog box for immediate action
 
+### July 20, 2025 - Enhanced Onboarding with Sectioned Progress UI
+- **Progress Indicator Redesign**: Replaced basic progress bars with step-by-step indicator showing 4 sections
+- **Visual Step Tracking**: Circular indicators with checkmarks for completed sections, numbers for current/future
+- **Section Headers**: Added clear section titles: "Getting to know you", "Your Primary Goal", "Core Values", "Current Habits"
+- **Step Counter**: Shows current step within active section (e.g., "2 of 4") for clear progress tracking
+- **Purple Theme Integration**: Progress indicators use app's purple accent color with smooth transitions
+- **Enhanced UX**: Users can see exactly where they are and what's coming next in the onboarding flow
+
 ### July 15, 2025 - Fixed Onboarding Detection for Returning Users
 - **Server-Side Detection**: Fixed onboarding detection to check user's server-side `onboardingCompleted` field first
 - **Persistent State**: Onboarding completion now persists across devices and browser sessions
