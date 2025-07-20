@@ -288,8 +288,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [isSaving, setIsSaving] = useState(false);
   const [displayedText, setDisplayedText] = useState('');
   const [isTypingComplete, setIsTypingComplete] = useState(false);
-  const [displayedSentences, setDisplayedSentences] = useState<string[]>([]);
-  const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0);
+  const [displayedWords, setDisplayedWords] = useState<string[]>([]);
+  const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [responseText, setResponseText] = useState('');
   const [isResponseTyping, setIsResponseTyping] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
@@ -407,15 +407,15 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     
     setDisplayedText('');
     setIsTypingComplete(false);
-    setDisplayedSentences([]);
-    setCurrentSentenceIndex(0);
+    setDisplayedWords([]);
+    setCurrentWordIndex(0);
     // Clear current answer to prevent showing filled data from previous answers
     setCurrentAnswer('');
     setShowResponse(false);
     
     // Generate recommendations if needed
     if (step.showRecommendations) {
-      let recs = [];
+      let recs: string[] = [];
       if (step.id === 'currentFocus') {
         recs = generateFocusRecommendations();
       } else if (step.id === 'focusReason') {
@@ -432,43 +432,27 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       setRecommendations([]);
     }
     
-    // Split text into sentences
-    const sentences = step.question.split(/(?<=[.!?])\s+/).filter(s => s.trim());
-    let sentenceIndex = 0;
-    let charIndex = 0;
+    // Split text into words for smoother animation
+    const words = step.question.split(' ').filter(w => w.trim());
+    let wordIndex = 0;
     
-    const typeSentence = () => {
-      if (sentenceIndex >= sentences.length) {
+    const typeWord = () => {
+      if (wordIndex >= words.length) {
         setIsTypingComplete(true);
         return;
       }
       
-      const currentSentence = sentences[sentenceIndex];
+      setDisplayedWords(prev => [...prev, words[wordIndex]]);
+      setCurrentWordIndex(wordIndex);
+      wordIndex++;
       
-      const typeInterval = setInterval(() => {
-        if (charIndex <= currentSentence.length) {
-          const partialSentence = currentSentence.substring(0, charIndex);
-          setDisplayedSentences(prev => {
-            const newSentences = [...prev];
-            newSentences[sentenceIndex] = partialSentence;
-            return newSentences;
-          });
-          setCurrentSentenceIndex(sentenceIndex); // Update current sentence index for smooth opacity
-          charIndex++;
-        } else {
-          clearInterval(typeInterval);
-          charIndex = 0;
-          sentenceIndex++;
-          
-          // Start next sentence immediately without pause for smoother flow
-          setTimeout(() => {
-            typeSentence();
-          }, 100);
-        }
-      }, 33);
+      // Continue to next word with slight delay
+      setTimeout(() => {
+        typeWord();
+      }, 200); // Adjust speed as needed
     };
     
-    typeSentence();
+    typeWord();
   }, [currentStep, introComplete]);
 
   // Voice recording functions
@@ -809,49 +793,54 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                           transition={{ duration: 0.3 }}
                           className="space-y-2"
                         >
-                          {displayedSentences.map((sentence, index) => {
-                            // Calculate opacity based on distance from current sentence
-                            const distanceFromCurrent = currentSentenceIndex - index;
-                            
-                            let opacity = 1;
-                            if (distanceFromCurrent === 1) {
-                              opacity = 0.3; // Previous sentence faded
-                            } else if (distanceFromCurrent === 2) {
-                              opacity = 0.1; // Two sentences back barely visible
-                            } else if (distanceFromCurrent > 2) {
-                              opacity = 0; // Hide older sentences
-                            }
-                            
-                            // Don't render if opacity is 0 or sentence is empty
-                            if (opacity === 0 || !sentence || !sentence.trim()) return null;
-                            
-                            return (
-                              <motion.div
-                                key={index}
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ 
-                                  opacity: opacity,
-                                  y: 0 
-                                }}
-                                transition={{ 
-                                  duration: 0.5,
-                                  opacity: { duration: 0.8 }
-                                }}
-                                style={{ opacity }}
-                              >
-                                {sentence}
-                                {index === displayedSentences.length - 1 && !isTypingComplete && (
-                                  <motion.span
-                                    animate={{ opacity: [0, 1, 0] }}
-                                    transition={{ duration: 1, repeat: Infinity }}
-                                    className="ml-1"
-                                  >
-                                    |
-                                  </motion.span>
-                                )}
-                              </motion.div>
-                            );
-                          })}
+                          <div className="relative flex flex-wrap justify-center items-center gap-x-1 leading-relaxed">
+                            {displayedWords.map((word, index) => {
+                              // Calculate opacity based on distance from current word
+                              const distanceFromCurrent = currentWordIndex - index;
+                              const maxVisible = 15; // Show about 15 words at a time
+                              
+                              let opacity = 1;
+                              if (distanceFromCurrent > maxVisible) {
+                                opacity = 0; // Hide words that are too old
+                              } else if (distanceFromCurrent > maxVisible - 5) {
+                                // Fade out older words gradually
+                                const fadeAmount = (distanceFromCurrent - (maxVisible - 5)) / 5;
+                                opacity = Math.max(0, 1 - fadeAmount);
+                              }
+                              
+                              // Don't render if opacity is 0
+                              if (opacity === 0) return null;
+                              
+                              return (
+                                <motion.span
+                                  key={index}
+                                  initial={{ opacity: 0, x: 10 }}
+                                  animate={{ 
+                                    opacity: opacity,
+                                    x: 0 
+                                  }}
+                                  exit={{ opacity: 0, x: -10 }}
+                                  transition={{ 
+                                    duration: 0.3,
+                                    opacity: { duration: 0.5 }
+                                  }}
+                                  style={{ opacity }}
+                                  className="inline-block"
+                                >
+                                  {word}
+                                  {index === displayedWords.length - 1 && !isTypingComplete && (
+                                    <motion.span
+                                      animate={{ opacity: [0, 1, 0] }}
+                                      transition={{ duration: 1, repeat: Infinity }}
+                                      className="ml-1"
+                                    >
+                                      |
+                                    </motion.span>
+                                  )}
+                                </motion.span>
+                              );
+                            })}
+                          </div>
                         </motion.div>
                       ) : (
                         <motion.span
