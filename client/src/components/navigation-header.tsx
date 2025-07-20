@@ -89,7 +89,7 @@ export default function NavigationHeader({
             </Button>
           )}
           
-          <Link href="/journal" className="flex items-center">
+          <Link to="/journal" className="flex items-center">
             <img 
               src={logoImage} 
               alt="Manan" 
@@ -128,7 +128,7 @@ export default function NavigationHeader({
                 const Icon = item.icon;
                 return (
                   <DropdownMenuItem key={item.path} asChild>
-                    <Link href={item.path} className="cursor-pointer">
+                    <Link to={item.path} className="cursor-pointer">
                       <div className={`flex items-center gap-3 px-2 py-2 rounded-md w-full ${
                         item.isActive ? 'bg-accent text-accent-foreground' : ''
                       }`}>
