@@ -90,7 +90,7 @@ function generateValuesRecommendations(): string[] {
 const steps: OnboardingStep[] = [
   {
     id: 'name',
-    question: "Hi there, I'm Manan—my name comes from the Sanskrit word for deep reflection.\n\nThink of me as your pocket coach: I help you capture your thoughts, map out what really matters, and send little nudges to keep you on track. I learn about your goals, values, and challenges so I can ask the right questions and cheer you on when you need it most.\n\nLet's get to know each other. What should I call you?",
+    question: "Hi there, I'm Manan—my name comes from the Sanskrit word for deep reflection. Think of me as your pocket coach: I help you capture your thoughts, map out what really matters, and send little nudges to keep you on track. Let's get to know each other. What should I call you?",
     placeholder: "Your name...",
     type: 'input',
     responseMessage: (name) => `Nice to meet you, ${name}!`
@@ -767,11 +767,11 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         <div className="w-full max-w-2xl">
           {introComplete ? (
             /* Fixed height container to prevent shifting */
-            <div className="h-[350px] flex flex-col">
+            <div className="min-h-[350px] flex flex-col">
               {/* Question/Response area - always in same position */}
               <div className="text-center mb-8">
-                <div className="h-[140px] flex flex-col items-center justify-center text-center">
-                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed">
+                <div className="min-h-[140px] flex flex-col items-center justify-center text-center">
+                  <h1 className="text-2xl md:text-3xl font-light text-foreground leading-relaxed max-w-4xl">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
                         <motion.span
