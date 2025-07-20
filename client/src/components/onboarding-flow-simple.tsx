@@ -90,7 +90,7 @@ function generateValuesRecommendations(): string[] {
 const steps: OnboardingStep[] = [
   {
     id: 'name',
-    question: "Hi there, I'm Manan—my name comes from the Sanskrit word for deep reflection. Think of me as your pocket coach: I help you capture your thoughts, map out what really matters, and send little nudges to keep you on track. Let's get to know each other. What should I call you?",
+    question: "Hi there, I'm Manan. What should I call you?",
     placeholder: "Your name...",
     type: 'input',
     responseMessage: (name) => `Nice to meet you, ${name}!`
@@ -288,8 +288,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [isSaving, setIsSaving] = useState(false);
   const [displayedText, setDisplayedText] = useState('');
   const [isTypingComplete, setIsTypingComplete] = useState(false);
-  const [displayedCharacters, setDisplayedCharacters] = useState<string[]>([]);
-  const [currentCharIndex, setCurrentCharIndex] = useState(0);
   const [responseText, setResponseText] = useState('');
   const [isResponseTyping, setIsResponseTyping] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
@@ -401,21 +399,19 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }
   }, [showIntro]);
 
-  // Typing animation effect with sentence-by-sentence fading
+  // Typing animation effect
   useEffect(() => {
     if (!step || !introComplete) return;
     
     setDisplayedText('');
     setIsTypingComplete(false);
-    setDisplayedCharacters([]);
-    setCurrentCharIndex(0);
     // Clear current answer to prevent showing filled data from previous answers
     setCurrentAnswer('');
     setShowResponse(false);
     
     // Generate recommendations if needed
     if (step.showRecommendations) {
-      let recs: string[] = [];
+      let recs = [];
       if (step.id === 'currentFocus') {
         recs = generateFocusRecommendations();
       } else if (step.id === 'focusReason') {
@@ -432,25 +428,20 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       setRecommendations([]);
     }
     
-    // Split text into individual characters including spaces
-    const allCharacters = step.question.split('');
-    let charIndex = 0;
+    const text = step.question;
+    let index = 0;
     
-    const typeCharacter = () => {
-      if (charIndex >= allCharacters.length) {
+    const typeInterval = setInterval(() => {
+      if (index < text.length) {
+        setDisplayedText(prev => text.substring(0, index + 1));
+        index++;
+      } else {
         setIsTypingComplete(true);
-        return;
+        clearInterval(typeInterval);
       }
-      
-      setDisplayedCharacters(prev => [...prev, allCharacters[charIndex]]);
-      setCurrentCharIndex(charIndex);
-      charIndex++;
-      
-      // Continue typing next character
-      setTimeout(typeCharacter, 40); // Character typing speed
-    };
+    }, 33); // Adjust typing speed here (slowed down by 10%)
     
-    typeCharacter();
+    return () => clearInterval(typeInterval);
   }, [currentStep, introComplete]);
 
   // Voice recording functions
@@ -776,69 +767,31 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         <div className="w-full max-w-2xl">
           {introComplete ? (
             /* Fixed height container to prevent shifting */
-            <div className="min-h-[350px] flex flex-col">
+            <div className="h-[350px] flex flex-col">
               {/* Question/Response area - always in same position */}
               <div className="text-center mb-8">
-                <div className="h-[120px] flex flex-col items-center justify-center text-center overflow-hidden">
-                  <h1 className="text-xl md:text-2xl font-light text-foreground leading-relaxed max-w-4xl">
+                <div className="h-[140px] flex flex-col items-center justify-center text-center">
+                  <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
-                        <motion.div
+                        <motion.span
                           key={`question-${currentStep}`}
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
                           transition={{ duration: 0.3 }}
-                          className="space-y-2"
                         >
-                          <div className="relative flex flex-wrap justify-center items-center leading-relaxed">
-                            {displayedCharacters.map((char, index) => {
-                              // Calculate opacity based on distance from current character
-                              const distanceFromCurrent = currentCharIndex - index;
-                              const maxVisible = 80; // Show about 80 characters at a time (roughly 2-3 lines)
-                              
-                              let opacity = 1;
-                              if (distanceFromCurrent > maxVisible) {
-                                opacity = 0; // Hide characters that are too old
-                              } else if (distanceFromCurrent > maxVisible - 20) {
-                                // Fade out older characters gradually
-                                const fadeAmount = (distanceFromCurrent - (maxVisible - 20)) / 20;
-                                opacity = Math.max(0.1, 1 - fadeAmount * 0.9);
-                              }
-                              
-                              // Don't render if opacity is too low
-                              if (opacity < 0.1) return null;
-                              
-                              return (
-                                <motion.span
-                                  key={index}
-                                  initial={{ opacity: 0, x: 5 }}
-                                  animate={{ 
-                                    opacity: opacity,
-                                    x: 0 
-                                  }}
-                                  transition={{ 
-                                    duration: 0.1,
-                                    opacity: { duration: 0.2 }
-                                  }}
-                                  style={{ opacity }}
-                                  className="inline-block"
-                                >
-                                  {char === ' ' ? '\u00A0' : char}
-                                </motion.span>
-                              );
-                            })}
-                            {!isTypingComplete && (
-                              <motion.span
-                                animate={{ opacity: [0, 1, 0] }}
-                                transition={{ duration: 1, repeat: Infinity }}
-                                className="ml-0.5"
-                              >
-                                |
-                              </motion.span>
-                            )}
-                          </div>
-                        </motion.div>
+                          {displayedText}
+                          {!isTypingComplete && (
+                            <motion.span
+                              animate={{ opacity: [0, 1, 0] }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                              className="ml-1"
+                            >
+                              |
+                            </motion.span>
+                          )}
+                        </motion.span>
                       ) : (
                         <motion.span
                           key={`response-${currentStep}`}
