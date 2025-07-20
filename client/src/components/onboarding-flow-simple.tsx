@@ -90,7 +90,7 @@ function generateValuesRecommendations(): string[] {
 const steps: OnboardingStep[] = [
   {
     id: 'name',
-    question: "Hi there, I'm Manan. What should I call you?",
+    question: "What should I call you?",
     placeholder: "Your name...",
     type: 'input',
     responseMessage: (name) => `Nice to meet you, ${name}!`
@@ -292,7 +292,18 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [isResponseTyping, setIsResponseTyping] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
   const [introComplete, setIntroComplete] = useState(false);
+  const [currentIntroSentence, setCurrentIntroSentence] = useState(0);
+  const [displayedIntroText, setDisplayedIntroText] = useState('');
+  const [isIntroTyping, setIsIntroTyping] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
+
+  // Manan's intro sentences
+  const introSentences = [
+    "Hi there, I'm Manan—my name comes from the Sanskrit word for deep reflection.",
+    "Think of me as your pocket coach. I help you capture your thoughts, map out what really matters, and send little nudges to keep you on track.",
+    "I learn more about you everytime we talk so that I can better help you achieve your goals.",
+    "Let's get to know each other more. What should I call you?"
+  ];
   const [showAutoComplete, setShowAutoComplete] = useState(false);
   const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
   const { toast } = useToast();
@@ -385,19 +396,42 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     setShowAnalysisAnimation(true);
   };
 
-  // Intro animation effect
+  // Intro animation effect - individual sentences with typing
   useEffect(() => {
-    if (showIntro) {
-      const introTimer = setTimeout(() => {
-        setShowIntro(false);
-        setTimeout(() => {
-          setIntroComplete(true);
-        }, 800); // Wait for logo transition to complete
-      }, 1000); // Show intro logo for 1 second
+    if (showIntro && currentIntroSentence < introSentences.length) {
+      const currentSentence = introSentences[currentIntroSentence];
       
-      return () => clearTimeout(introTimer);
+      // Start typing animation for current sentence
+      setIsIntroTyping(true);
+      setDisplayedIntroText('');
+      
+      let index = 0;
+      const typeInterval = setInterval(() => {
+        if (index < currentSentence.length) {
+          setDisplayedIntroText(currentSentence.slice(0, index + 1));
+          index++;
+        } else {
+          clearInterval(typeInterval);
+          setIsIntroTyping(false);
+          
+          // Pause before next sentence or completion
+          setTimeout(() => {
+            if (currentIntroSentence < introSentences.length - 1) {
+              setCurrentIntroSentence(prev => prev + 1);
+            } else {
+              // All sentences complete - transition to main onboarding
+              setShowIntro(false);
+              setTimeout(() => {
+                setIntroComplete(true);
+              }, 800);
+            }
+          }, currentIntroSentence === introSentences.length - 1 ? 1500 : 2000); // Longer pause for last sentence
+        }
+      }, 50); // Typing speed
+      
+      return () => clearInterval(typeInterval);
     }
-  }, [showIntro]);
+  }, [showIntro, currentIntroSentence, introSentences]);
 
   // Typing animation effect
   useEffect(() => {
@@ -765,7 +799,30 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-2xl">
-          {introComplete ? (
+          {showIntro ? (
+            /* Intro animation screen */
+            <div className="text-center">
+              <div className="h-[200px] flex flex-col items-center justify-center">
+                <motion.h1 
+                  className="text-3xl md:text-4xl font-light text-foreground leading-relaxed max-w-3xl"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  {displayedIntroText}
+                  {isIntroTyping && (
+                    <motion.span
+                      animate={{ opacity: [0, 1, 0] }}
+                      transition={{ duration: 1, repeat: Infinity }}
+                      className="ml-1"
+                    >
+                      |
+                    </motion.span>
+                  )}
+                </motion.h1>
+              </div>
+            </div>
+          ) : introComplete ? (
             /* Fixed height container to prevent shifting */
             <div className="h-[350px] flex flex-col">
               {/* Question/Response area - always in same position */}
