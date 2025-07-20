@@ -344,7 +344,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
   // Manan's intro sentences
   const introSentences = [
-    "Hi there, I'm Manan—my name comes from the Sanskrit word for deep reflection.",
+    "Hi there, I'm Manan (मनन)—my name comes from the Sanskrit word for deep reflection.",
     "Think of me as your pocket coach. I help you capture your thoughts, map out what really matters, and send little nudges to keep you on track.",
     "I learn more about you everytime we talk so that I can better help you achieve your goals.",
     "Let's get to know each other more."
