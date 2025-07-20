@@ -133,14 +133,16 @@ Preferred communication style: Simple, everyday language.
 ### July 20, 2025 - Progressive Knowledge Graph Building During Onboarding
 - **AI-Powered Knowledge Extraction**: Integrated Gemini AI to analyze responses at end of each onboarding section
 - **Real-Time Knowledge Mapping**: Extracts structured insights (goals, values, fears, habits) as users progress
-- **Animated Visualization Overlay**: Shows knowledge graph building with loading states and visual progress
+- **In-Place Goal Visualization**: Replaced popup overlay with elegant in-place "Your Goal Map" that flows naturally with content
 - **Progressive Graph Building**: Accumulates knowledge nodes and relationships throughout onboarding process
+- **User-Friendly Language**: Rebranded "Knowledge Graph" as "Goal Map" and "Understanding Your Goals" for better user comprehension
+- **Neural Animation Integration**: Uses same brain/neural pathway animation from final onboarding throughout the flow
+- **Enhanced Insights Display**: Shows personalized insights with "What I've learned about you" section after each visualization
 - **Optimized Performance**: Added timeouts (15s), reduced AI response complexity, and non-blocking execution
-- **User Experience Enhancement**: Loading indicators prevent confusion during AI processing time
 - **Demo Protection**: Knowledge extraction disabled for demo users to control AI costs
-- **JSON Parsing Fix**: Resolved AI response parsing errors by cleaning markdown code blocks
+- **API Response Fix**: Fixed critical bug where frontend received Response objects instead of parsed JSON data
 - **Smart Recommendations**: Added contextual suggestions for "success" question based on user's goals
-- **Improved Timing**: Fixed section detection and visualization display timing for better user experience
+- **Quick Fill Testing**: Added section-based pre-fill functionality for efficient testing of different onboarding stages
 
 ### July 20, 2025 - Enhanced Onboarding with Sectioned Progress UI  
 - **Progress Indicator Redesign**: Replaced basic progress bars with step-by-step indicator showing 4 sections

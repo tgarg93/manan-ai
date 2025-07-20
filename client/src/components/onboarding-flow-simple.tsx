@@ -792,17 +792,17 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         setKnowledgeGraph(response as OnboardingKnowledgeGraph);
         console.log(`Updated knowledge graph with ${response.nodes.length} nodes`);
         
-        // Continue showing visualization with results for longer
+        // Show visualization for longer to let users absorb the insights
         setTimeout(() => {
           setShowKnowledgeVisualization(false);
-          console.log("Hiding knowledge visualization");
-        }, 4000);
+          console.log("Hiding goal map visualization");
+        }, 6000);
       } else {
-        console.log("No nodes in response, hiding visualization");
+        console.log("No insights discovered, hiding visualization");
         // Hide if no results after shorter delay
         setTimeout(() => {
           setShowKnowledgeVisualization(false);
-        }, 1500);
+        }, 2000);
       }
     } catch (error) {
       console.error("Failed to extract knowledge:", error);
@@ -1151,55 +1151,94 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-6 relative">
-        {/* Knowledge Graph Visualization Overlay */}
+        {/* In-place Goal Understanding Visualization */}
         <AnimatePresence>
           {showKnowledgeVisualization && knowledgeGraph && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="absolute inset-0 bg-background/95 backdrop-blur-sm z-50 flex items-center justify-center"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.6, ease: "easeOut" }}
+              className="w-full max-w-2xl mx-auto mb-8"
             >
-              <div className="bg-card border border-border rounded-lg p-6 max-w-md w-full mx-4 shadow-lg">
-                <div className="text-center mb-4">
-                  <h3 className="text-lg font-semibold mb-2">
-                    {isExtractingKnowledge ? "Analyzing Your Responses..." : "Knowledge Map Updated"}
+              <div className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-sm border border-purple-300/30 rounded-xl p-6">
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-semibold text-foreground mb-2">
+                    {isExtractingKnowledge ? "Understanding Your Goals..." : "Your Goal Map"}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {isExtractingKnowledge 
-                      ? "Building your personal insights..."
-                      : `Discovered ${knowledgeGraph.nodes.length} insights from your responses`
+                      ? "I'm connecting your values, aspirations, and challenges"
+                      : `Mapped ${knowledgeGraph.nodes.length} key insights about what drives you`
                     }
                   </p>
                 </div>
                 
-                <div className="mb-4">
+                <div className="relative min-h-[250px] flex items-center justify-center">
                   {isExtractingKnowledge ? (
-                    <div className="flex items-center justify-center h-48">
-                      <div className="text-center">
-                        <Loader2 className="h-8 w-8 animate-spin text-purple-400 mx-auto mb-2" />
-                        <p className="text-xs text-muted-foreground">Extracting insights...</p>
+                    <div className="text-center">
+                      {/* Neural network animation matching the final onboarding animation */}
+                      <div className="relative mb-6">
+                        <div className="w-32 h-32 mx-auto relative">
+                          {/* Outer rings */}
+                          <div className="absolute inset-0 rounded-full border-2 border-purple-300/40 animate-pulse" />
+                          <div className="absolute inset-3 rounded-full border-2 border-purple-400/60 animate-ping" 
+                               style={{ animationDelay: '0.3s' }} />
+                          <div className="absolute inset-6 rounded-full border-2 border-purple-500/80 animate-pulse" 
+                               style={{ animationDelay: '0.6s' }} />
+                          <div className="absolute inset-9 rounded-full bg-gradient-to-r from-purple-500/30 to-blue-500/30 animate-pulse" 
+                               style={{ animationDelay: '0.9s' }} />
+                          
+                          {/* Connecting lines */}
+                          <div className="absolute top-1/2 left-1/2 w-24 h-0.5 bg-purple-400/50 -translate-x-1/2 -translate-y-1/2 rotate-45 animate-pulse" 
+                               style={{ animationDelay: '1.2s' }} />
+                          <div className="absolute top-1/2 left-1/2 w-24 h-0.5 bg-purple-400/50 -translate-x-1/2 -translate-y-1/2 -rotate-45 animate-pulse" 
+                               style={{ animationDelay: '1.5s' }} />
+                        </div>
                       </div>
+                      <p className="text-sm text-muted-foreground">Analyzing how your thoughts connect...</p>
                     </div>
                   ) : (
-                    <KnowledgeGraphVisualization 
-                      nodes={knowledgeGraph.nodes}
-                      relationships={knowledgeGraph.relationships}
-                      width={300}
-                      height={200}
-                      showLabels={false}
-                      simplified={true}
-                    />
+                    <div className="w-full">
+                      <KnowledgeGraphVisualization 
+                        nodes={knowledgeGraph?.nodes || []}
+                        relationships={knowledgeGraph?.relationships || []}
+                        width={500}
+                        height={250}
+                        showLabels={true}
+                        simplified={false}
+                      />
+                      
+                      {knowledgeGraph?.insights && knowledgeGraph.insights.length > 0 && (
+                        <motion.div 
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.5 }}
+                          className="mt-6 p-4 bg-white/5 backdrop-blur-sm rounded-lg border border-white/10"
+                        >
+                          <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center">
+                            <span className="w-2 h-2 rounded-full bg-purple-400 mr-2"></span>
+                            What I've learned about you:
+                          </h4>
+                          <div className="text-sm text-muted-foreground space-y-2">
+                            {knowledgeGraph.insights.slice(0, 3).map((insight, index) => (
+                              <motion.p 
+                                key={index} 
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.7 + index * 0.2 }}
+                                className="flex items-start leading-relaxed"
+                              >
+                                <span className="text-purple-400 mr-3 mt-1">•</span>
+                                {insight}
+                              </motion.p>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </div>
                   )}
                 </div>
-                
-                {!isExtractingKnowledge && knowledgeGraph.insights && (
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    {knowledgeGraph.insights.slice(0, 2).map((insight, index) => (
-                      <p key={index}>• {insight}</p>
-                    ))}
-                  </div>
-                )}
               </div>
             </motion.div>
           )}
