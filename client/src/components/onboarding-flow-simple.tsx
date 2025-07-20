@@ -737,10 +737,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               }
             }
             
-            // Show analysis animation before completion
-            setTimeout(() => {
-              setShowAnalysisAnimation(true);
-            }, 500);
+            // Show analysis animation immediately after completion
+            setShowAnalysisAnimation(true);
           } else {
             // Check if we just completed a section BEFORE advancing step
             const currentSectionEnd = sections.find(section => {
@@ -1202,7 +1200,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                     <div className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-sm border border-purple-300/30 rounded-xl p-6">
                       <div className="text-center mb-6">
                         <h3 className="text-xl font-semibold text-foreground mb-2">
-                          {isExtractingKnowledge ? "Understanding Your Goals..." : "Your Goal Map"}
+                          {isExtractingKnowledge ? (currentStep <= 3 ? "Understanding Your Goals..." : "Updating my understanding of you...") : "Your Goal Map"}
                         </h3>
                         <p className="text-sm text-muted-foreground">
                           {isExtractingKnowledge 

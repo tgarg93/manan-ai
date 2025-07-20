@@ -135,6 +135,9 @@ Preferred communication style: Simple, everyday language.
 - **Real-Time Knowledge Mapping**: Extracts structured insights (goals, values, fears, habits) as users progress
 - **In-Place Goal Visualization**: Replaced popup overlay with elegant in-place "Your Goal Map" that flows naturally with content
 - **User-Controlled Progress**: Added "Continue" button after visualization instead of auto-progression to next section
+- **Clean Visualization Experience**: Hides previous questions during goal map display for focused insights viewing
+- **Dynamic Loading Messages**: Shows "Understanding Your Goals..." for first sections, "Updating my understanding of you..." for later ones
+- **Immediate Final Animation**: Removed delay on completion screen for smooth transition to final knowledge graph
 - **Robust Error Handling**: Shows fallback visualization even when AI knowledge extraction fails or times out
 - **Extended Timeout**: Increased AI processing timeout from 15s to 25s to reduce failures
 - **User-Friendly Language**: Rebranded "Knowledge Graph" as "Goal Map" and "Understanding Your Goals" for better user comprehension
