@@ -695,8 +695,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             });
 
             if (currentSectionEnd && saveToServer) {
-              // Extract knowledge for this completed section
-              await extractSectionKnowledge(currentSectionEnd.title, newResponses);
+              // Extract knowledge for this completed section (don't await to avoid blocking)
+              extractSectionKnowledge(currentSectionEnd.title, newResponses);
             }
 
             // Move to next step - clear response first to prevent flashing
@@ -713,6 +713,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const extractSectionKnowledge = async (sectionName: string, sectionData: OnboardingData) => {
     try {
       setIsExtractingKnowledge(true);
+      setShowKnowledgeVisualization(true);
       
       const response = await apiRequest("POST", "/api/onboarding/extract-knowledge", {
         sectionName,
@@ -720,18 +721,20 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         existingGraph: knowledgeGraph
       });
       
-      if (response.nodes && response.nodes.length > 0) {
-        setKnowledgeGraph(response);
-        setShowKnowledgeVisualization(true);
+      if (response && response.nodes && response.nodes.length > 0) {
+        setKnowledgeGraph(response as OnboardingKnowledgeGraph);
         
-        // Show visualization for a few seconds
+        // Continue showing visualization with results
         setTimeout(() => {
           setShowKnowledgeVisualization(false);
-        }, 4000);
+        }, 2500);
+      } else {
+        // Hide if no results
+        setShowKnowledgeVisualization(false);
       }
     } catch (error) {
       console.error("Failed to extract knowledge:", error);
-      // Don't show error to user, just log it
+      setShowKnowledgeVisualization(false);
     } finally {
       setIsExtractingKnowledge(false);
     }
@@ -1027,28 +1030,44 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             >
               <div className="bg-card border border-border rounded-lg p-6 max-w-md w-full mx-4 shadow-lg">
                 <div className="text-center mb-4">
-                  <h3 className="text-lg font-semibold mb-2">Building Your Knowledge Map</h3>
+                  <h3 className="text-lg font-semibold mb-2">
+                    {isExtractingKnowledge ? "Analyzing Your Responses..." : "Knowledge Map Updated"}
+                  </h3>
                   <p className="text-sm text-muted-foreground">
-                    Discovered {knowledgeGraph.nodes.length} insights from your responses
+                    {isExtractingKnowledge 
+                      ? "Building your personal insights..."
+                      : `Discovered ${knowledgeGraph.nodes.length} insights from your responses`
+                    }
                   </p>
                 </div>
                 
                 <div className="mb-4">
-                  <KnowledgeGraphVisualization 
-                    nodes={knowledgeGraph.nodes}
-                    relationships={knowledgeGraph.relationships}
-                    width={300}
-                    height={200}
-                    showLabels={false}
-                    simplified={true}
-                  />
+                  {isExtractingKnowledge ? (
+                    <div className="flex items-center justify-center h-48">
+                      <div className="text-center">
+                        <Loader2 className="h-8 w-8 animate-spin text-purple-400 mx-auto mb-2" />
+                        <p className="text-xs text-muted-foreground">Extracting insights...</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <KnowledgeGraphVisualization 
+                      nodes={knowledgeGraph.nodes}
+                      relationships={knowledgeGraph.relationships}
+                      width={300}
+                      height={200}
+                      showLabels={false}
+                      simplified={true}
+                    />
+                  )}
                 </div>
                 
-                <div className="text-xs text-muted-foreground space-y-1">
-                  {knowledgeGraph.insights.slice(0, 2).map((insight, index) => (
-                    <p key={index}>• {insight}</p>
-                  ))}
-                </div>
+                {!isExtractingKnowledge && knowledgeGraph.insights && (
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {knowledgeGraph.insights.slice(0, 2).map((insight, index) => (
+                      <p key={index}>• {insight}</p>
+                    ))}
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

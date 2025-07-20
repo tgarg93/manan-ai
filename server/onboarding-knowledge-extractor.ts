@@ -55,52 +55,7 @@ export class OnboardingKnowledgeExtractor {
 
       const prompt = this.buildExtractionPrompt(sectionName, sectionData, existingGraph);
       
-      const result = await model.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "object",
-            properties: {
-              nodes: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    type: { type: "string", enum: ["GOAL", "FEAR", "VALUE", "HABIT", "FEELING", "ROLE", "DESIRE"] },
-                    label: { type: "string" },
-                    description: { type: "string" },
-                    confidence: { type: "number" },
-                    source: { type: "string" }
-                  },
-                  required: ["type", "label", "description", "confidence", "source"]
-                }
-              },
-              relationships: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    fromNode: { type: "string" },
-                    toNode: { type: "string" },
-                    type: { type: "string", enum: ["supports", "conflicts_with", "linked_to", "derived_from", "triggered_by"] },
-                    strength: { type: "number" },
-                    confidence: { type: "number" },
-                    description: { type: "string" }
-                  },
-                  required: ["fromNode", "toNode", "type", "strength", "confidence", "description"]
-                }
-              },
-              summary: { type: "string" },
-              insights: {
-                type: "array",
-                items: { type: "string" }
-              }
-            },
-            required: ["nodes", "relationships", "summary", "insights"]
-          }
-        }
-      });
+      const result = await model.generateContent(prompt);
 
       const response = await result.response;
       const jsonText = response.text();
@@ -168,13 +123,38 @@ INSTRUCTIONS:
    - derived_from: One concept originates from another
    - triggered_by: One concept causes or activates another
 
-3. Create 2-4 nodes maximum per section
+3. Create 2-3 nodes maximum per section (prioritize quality over quantity)
 4. Only reference existing nodes in relationships if they're highly relevant
-5. Use confidence scores 0.6-0.9 (0.9 = very confident, 0.6 = somewhat confident)
-6. Make labels concise (1-4 words) and descriptions clear but brief
-7. Generate 2-3 actionable insights based on the extracted knowledge
+5. Use confidence scores 0.7-0.9 (0.9 = very confident, 0.7 = confident)
+6. Make labels concise (1-3 words) and descriptions under 20 words
+7. Generate 1-2 key insights based on the extracted knowledge
 
-Focus on the most meaningful and actionable insights that would help an AI coach understand and support this user.`;
+Be concise and focus on the most meaningful insights that would help an AI coach understand this user.
+
+Return the response as valid JSON in this exact format:
+{
+  "nodes": [
+    {
+      "type": "GOAL|FEAR|VALUE|HABIT|FEELING|ROLE|DESIRE",
+      "label": "brief label",
+      "description": "clear description under 20 words",
+      "confidence": 0.7-0.9,
+      "source": "onboarding"
+    }
+  ],
+  "relationships": [
+    {
+      "fromNode": "exact node label",
+      "toNode": "exact node label", 
+      "type": "supports|conflicts_with|linked_to|derived_from|triggered_by",
+      "strength": 0.5-1.0,
+      "confidence": 0.7-0.9,
+      "description": "brief relationship description"
+    }
+  ],
+  "summary": "2-3 sentence summary of insights",
+  "insights": ["insight 1", "insight 2"]
+}`;
   }
 
   private mergeKnowledgeGraphs(

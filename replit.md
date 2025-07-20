@@ -130,7 +130,16 @@ Preferred communication style: Simple, everyday language.
 - **Enhanced UX**: Maintained keyboard shortcuts (Enter to submit) and improved visual feedback
 - **Simplified Layout**: Cleaner design with prompt as focal point and dialog box for immediate action
 
-### July 20, 2025 - Enhanced Onboarding with Sectioned Progress UI
+### July 20, 2025 - Progressive Knowledge Graph Building During Onboarding
+- **AI-Powered Knowledge Extraction**: Integrated Gemini AI to analyze responses at end of each onboarding section
+- **Real-Time Knowledge Mapping**: Extracts structured insights (goals, values, fears, habits) as users progress
+- **Animated Visualization Overlay**: Shows knowledge graph building with loading states and visual progress
+- **Progressive Graph Building**: Accumulates knowledge nodes and relationships throughout onboarding process
+- **Optimized Performance**: Added timeouts (15s), reduced AI response complexity, and non-blocking execution
+- **User Experience Enhancement**: Loading indicators prevent confusion during AI processing time
+- **Demo Protection**: Knowledge extraction disabled for demo users to control AI costs
+
+### July 20, 2025 - Enhanced Onboarding with Sectioned Progress UI  
 - **Progress Indicator Redesign**: Replaced basic progress bars with step-by-step indicator showing 4 sections
 - **Visual Step Tracking**: Circular indicators with checkmarks for completed sections, numbers for current/future
 - **Section Headers**: Added clear section titles: "Getting to know you", "Your Primary Goal", "Core Values", "Current Habits"

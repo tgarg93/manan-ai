@@ -1372,11 +1372,17 @@ I'm excited to work with you, Manan, as my AI coach and to see how my thoughts a
         });
       }
 
-      const knowledgeGraph = await onboardingKnowledgeExtractor.extractFromSection(
-        sectionName,
-        sectionData,
-        existingGraph || null
-      );
+      // Add timeout to prevent long waits
+      const knowledgeGraph = await Promise.race([
+        onboardingKnowledgeExtractor.extractFromSection(
+          sectionName,
+          sectionData,
+          existingGraph || null
+        ),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error("Timeout")), 15000)
+        )
+      ]) as any;
 
       res.json(knowledgeGraph);
     } catch (error) {
