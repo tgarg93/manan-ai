@@ -406,8 +406,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     const animateNextSentence = () => {
       if (currentSentenceIndex >= introSentences.length) {
         // All sentences complete - transition to main onboarding
-        setShowIntro(false);
         timeouts.push(setTimeout(() => {
+          setShowIntro(false);
           setIntroComplete(true);
         }, 800));
         return;
