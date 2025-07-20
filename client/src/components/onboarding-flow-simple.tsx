@@ -809,16 +809,20 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                           className="space-y-2"
                         >
                           {displayedSentences.map((sentence, index) => {
-                            // Calculate opacity: most recent 2 sentences are fully visible, 
-                            // older ones fade progressively
-                            const maxVisible = 2;
+                            // Calculate opacity: only most recent sentence is fully visible,
+                            // previous sentence is at 0.4 opacity, older ones fade to 0
                             const sentenceCount = displayedSentences.length;
                             const position = sentenceCount - index;
                             
                             let opacity = 1;
-                            if (position > maxVisible) {
-                              opacity = Math.max(0.1, 1 - (position - maxVisible) * 0.3);
+                            if (position === 2) {
+                              opacity = 0.4; // Previous sentence slightly visible
+                            } else if (position > 2) {
+                              opacity = 0; // Hide older sentences completely
                             }
+                            
+                            // Don't render if opacity is 0 or sentence is empty
+                            if (opacity === 0 || !sentence.trim()) return null;
                             
                             return (
                               <motion.div
