@@ -396,53 +396,62 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     setShowAnalysisAnimation(true);
   };
 
-  // Intro animation effect - logo moves to top, then sentences appear
+  // Intro animation effect - stable sentence-by-sentence animation
   useEffect(() => {
     if (!showIntro) return;
     
-    let timeouts: NodeJS.Timeout[] = [];
-    let currentSentenceIndex = 0;
+    let timeoutIds: NodeJS.Timeout[] = [];
+    let intervalId: NodeJS.Timeout | null = null;
     
-    const animateNextSentence = () => {
-      if (currentSentenceIndex >= introSentences.length) {
+    const animateSentence = (sentenceIndex: number) => {
+      if (sentenceIndex >= introSentences.length) {
         // All sentences complete - transition to main onboarding
-        timeouts.push(setTimeout(() => {
+        const finalTimeout = setTimeout(() => {
           setShowIntro(false);
           setIntroComplete(true);
-        }, 800));
+        }, 1500);
+        timeoutIds.push(finalTimeout);
         return;
       }
       
-      const currentSentence = introSentences[currentSentenceIndex];
-      setIsIntroTyping(true);
+      const sentence = introSentences[sentenceIndex];
       setDisplayedIntroText('');
+      setIsIntroTyping(true);
       
-      let index = 0;
-      const typeInterval = setInterval(() => {
-        if (index < currentSentence.length) {
-          setDisplayedIntroText(currentSentence.slice(0, index + 1));
-          index++;
+      let charIndex = 0;
+      intervalId = setInterval(() => {
+        if (charIndex <= sentence.length) {
+          setDisplayedIntroText(sentence.slice(0, charIndex));
+          charIndex++;
         } else {
-          clearInterval(typeInterval);
+          if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+          }
           setIsIntroTyping(false);
           
           // Pause before next sentence
-          const pauseDelay = currentSentenceIndex === introSentences.length - 1 ? 1500 : 2000;
-          timeouts.push(setTimeout(() => {
-            currentSentenceIndex++;
-            animateNextSentence();
-          }, pauseDelay));
+          const nextTimeout = setTimeout(() => {
+            animateSentence(sentenceIndex + 1);
+          }, 2000);
+          timeoutIds.push(nextTimeout);
         }
-      }, 50);
+      }, 40); // Consistent typing speed
     };
     
-    // First wait for logo to move to top (800ms animation), then start sentences
-    timeouts.push(setTimeout(animateNextSentence, 1800));
+    // Start after logo animation completes
+    const startTimeout = setTimeout(() => {
+      animateSentence(0);
+    }, 1800);
+    timeoutIds.push(startTimeout);
     
     return () => {
-      timeouts.forEach(timeout => clearTimeout(timeout));
+      timeoutIds.forEach(id => clearTimeout(id));
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
     };
-  }, [showIntro]); // Only depend on showIntro
+  }, [showIntro, introSentences]);
 
   // Typing animation effect
   useEffect(() => {
@@ -817,24 +826,26 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
           {showIntro ? (
             /* Intro animation screen */
             <div className="text-center">
-              <div className="h-[350px] flex flex-col items-center justify-center">
-                <motion.h1 
-                  className="text-3xl md:text-4xl font-light text-foreground leading-relaxed max-w-3xl"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5 }}
-                >
-                  {displayedIntroText}
-                  {isIntroTyping && (
-                    <motion.span
-                      animate={{ opacity: [0, 1, 0] }}
-                      transition={{ duration: 1, repeat: Infinity }}
-                      className="ml-1"
-                    >
-                      |
-                    </motion.span>
-                  )}
-                </motion.h1>
+              <div className="h-[350px] flex flex-col justify-start pt-16">
+                <div className="flex-1 flex items-center justify-center">
+                  <motion.h1 
+                    className="text-3xl md:text-4xl font-light text-foreground leading-relaxed max-w-3xl px-4"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.5 }}
+                  >
+                    {displayedIntroText}
+                    {isIntroTyping && (
+                      <motion.span
+                        animate={{ opacity: [0, 1, 0] }}
+                        transition={{ duration: 1, repeat: Infinity }}
+                        className="ml-1"
+                      >
+                        |
+                      </motion.span>
+                    )}
+                  </motion.h1>
+                </div>
               </div>
             </div>
           ) : introComplete ? (
