@@ -751,6 +751,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             if (currentSectionEnd && saveToServer) {
               console.log(`Completed section: ${currentSectionEnd.title}`);
               setShowResponse(false);
+              // Hide the current step content immediately when starting extraction
+              setShowKnowledgeVisualization(true);
               extractSectionKnowledge(currentSectionEnd.title, newResponses);
               // Step advancement will happen when user clicks Continue in visualization
             } else {
@@ -1209,6 +1211,35 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                           }
                         </p>
                       </div>
+
+                      {/* What I've learned section - moved to top */}
+                      {!isExtractingKnowledge && knowledgeGraph?.insights && knowledgeGraph.insights.length > 0 && (
+                        <motion.div 
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.3 }}
+                          className="mb-6 p-4 bg-white/5 backdrop-blur-sm rounded-lg border border-white/10"
+                        >
+                          <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center">
+                            <span className="w-2 h-2 rounded-full bg-purple-400 mr-2"></span>
+                            What I've learned about you:
+                          </h4>
+                          <div className="text-sm text-muted-foreground space-y-2">
+                            {knowledgeGraph.insights.slice(0, 3).map((insight, index) => (
+                              <motion.p 
+                                key={index} 
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.5 + index * 0.2 }}
+                                className="flex items-start leading-relaxed"
+                              >
+                                <span className="text-purple-400 mr-3 mt-1">•</span>
+                                {insight}
+                              </motion.p>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
                       
                       <div className="relative min-h-[250px] flex items-center justify-center">
                         {isExtractingKnowledge ? (
@@ -1246,57 +1277,41 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                               simplified={false}
                             />
                             
-                            {knowledgeGraph?.insights && knowledgeGraph.insights.length > 0 && (
+                            {/* Summary below visualization */}
+                            {knowledgeGraph?.summary && (
                               <motion.div 
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.5 }}
-                                className="mt-6 p-4 bg-white/5 backdrop-blur-sm rounded-lg border border-white/10"
+                                transition={{ delay: 0.4 }}
+                                className="text-center mt-4"
                               >
-                                <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center">
-                                  <span className="w-2 h-2 rounded-full bg-purple-400 mr-2"></span>
-                                  What I've learned about you:
-                                </h4>
-                                <div className="text-sm text-muted-foreground space-y-2">
-                                  {knowledgeGraph.insights.slice(0, 3).map((insight, index) => (
-                                    <motion.p 
-                                      key={index} 
-                                      initial={{ opacity: 0, x: -10 }}
-                                      animate={{ opacity: 1, x: 0 }}
-                                      transition={{ delay: 0.7 + index * 0.2 }}
-                                      className="flex items-start leading-relaxed"
-                                    >
-                                      <span className="text-purple-400 mr-3 mt-1">•</span>
-                                      {insight}
-                                    </motion.p>
-                                  ))}
-                                </div>
+                                <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+                                  {knowledgeGraph.summary}
+                                </p>
                               </motion.div>
                             )}
                             
                             {/* Next button to continue after viewing goal map */}
-                            {!isExtractingKnowledge && (
-                              <motion.div 
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 1.0 }}
-                                className="mt-6 text-center"
+                            <motion.div 
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 1.0 }}
+                              className="mt-6 text-center"
+                            >
+                              <Button
+                                onClick={() => {
+                                  setShowKnowledgeVisualization(false);
+                                  // Now advance to next step after viewing goal map
+                                  if (currentStep < steps.length - 1) {
+                                    setCurrentStep(currentStep + 1);
+                                  }
+                                }}
+                                className="px-6 py-2"
                               >
-                                <Button
-                                  onClick={() => {
-                                    setShowKnowledgeVisualization(false);
-                                    // Now advance to next step after viewing goal map
-                                    if (currentStep < steps.length - 1) {
-                                      setCurrentStep(currentStep + 1);
-                                    }
-                                  }}
-                                  className="px-6 py-2"
-                                >
-                                  Continue
-                                  <ArrowRight className="h-4 w-4 ml-2" />
-                                </Button>
-                              </motion.div>
-                            )}
+                                Continue
+                                <ArrowRight className="h-4 w-4 ml-2" />
+                              </Button>
+                            </motion.div>
                           </div>
                         )}
                       </div>
