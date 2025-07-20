@@ -792,21 +792,28 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         setKnowledgeGraph(response as OnboardingKnowledgeGraph);
         console.log(`Updated knowledge graph with ${response.nodes.length} nodes`);
         
-        // Show visualization for longer to let users absorb the insights
-        setTimeout(() => {
-          setShowKnowledgeVisualization(false);
-          console.log("Hiding goal map visualization");
-        }, 6000);
+        // Show visualization until user clicks Next
+        console.log("Showing goal map visualization - user must click Next to continue");
       } else {
-        console.log("No insights discovered, hiding visualization");
-        // Hide if no results after shorter delay
-        setTimeout(() => {
-          setShowKnowledgeVisualization(false);
-        }, 2000);
+        console.log("No insights discovered, showing fallback visualization");
+        // Show fallback visualization even without insights
+        setKnowledgeGraph({
+          nodes: [],
+          relationships: [],
+          summary: "Analysis in progress...",
+          insights: ["I'm still learning about your goals and values", "More insights will appear as you continue"]
+        });
       }
     } catch (error) {
       console.error("Failed to extract knowledge:", error);
-      setShowKnowledgeVisualization(false);
+      setIsExtractingKnowledge(false);
+      // Show fallback visualization even on error
+      setKnowledgeGraph({
+        nodes: [],
+        relationships: [],
+        summary: "Analysis temporarily unavailable",
+        insights: ["I'm working on understanding your goals better", "Let's continue with your journey"]
+      });
     } finally {
       setIsExtractingKnowledge(false);
     }
@@ -1266,6 +1273,30 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                                     </motion.p>
                                   ))}
                                 </div>
+                              </motion.div>
+                            )}
+                            
+                            {/* Next button to continue after viewing goal map */}
+                            {!isExtractingKnowledge && (
+                              <motion.div 
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 1.0 }}
+                                className="mt-6 text-center"
+                              >
+                                <Button
+                                  onClick={() => {
+                                    setShowKnowledgeVisualization(false);
+                                    // Continue to next step or section
+                                    if (currentStep < steps.length - 1) {
+                                      setCurrentStep(currentStep + 1);
+                                    }
+                                  }}
+                                  className="px-6 py-2"
+                                >
+                                  Continue
+                                  <ArrowRight className="h-4 w-4 ml-2" />
+                                </Button>
                               </motion.div>
                             )}
                           </div>

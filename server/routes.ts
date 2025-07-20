@@ -1380,7 +1380,7 @@ I'm excited to work with you, Manan, as my AI coach and to see how my thoughts a
           existingGraph || null
         ),
         new Promise((_, reject) => 
-          setTimeout(() => reject(new Error("Timeout")), 15000)
+          setTimeout(() => reject(new Error("Timeout")), 25000)
         )
       ]) as any;
 

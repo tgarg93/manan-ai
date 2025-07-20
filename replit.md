@@ -134,11 +134,13 @@ Preferred communication style: Simple, everyday language.
 - **AI-Powered Knowledge Extraction**: Integrated Gemini AI to analyze responses at end of each onboarding section
 - **Real-Time Knowledge Mapping**: Extracts structured insights (goals, values, fears, habits) as users progress
 - **In-Place Goal Visualization**: Replaced popup overlay with elegant in-place "Your Goal Map" that flows naturally with content
-- **Progressive Graph Building**: Accumulates knowledge nodes and relationships throughout onboarding process
+- **User-Controlled Progress**: Added "Continue" button after visualization instead of auto-progression to next section
+- **Robust Error Handling**: Shows fallback visualization even when AI knowledge extraction fails or times out
+- **Extended Timeout**: Increased AI processing timeout from 15s to 25s to reduce failures
 - **User-Friendly Language**: Rebranded "Knowledge Graph" as "Goal Map" and "Understanding Your Goals" for better user comprehension
 - **Neural Animation Integration**: Uses same brain/neural pathway animation from final onboarding throughout the flow
 - **Enhanced Insights Display**: Shows personalized insights with "What I've learned about you" section after each visualization
-- **Optimized Performance**: Added timeouts (15s), reduced AI response complexity, and non-blocking execution
+- **Graceful Degradation**: Always shows visualization with helpful messages even if knowledge extraction fails
 - **Demo Protection**: Knowledge extraction disabled for demo users to control AI costs
 - **API Response Fix**: Fixed critical bug where frontend received Response objects instead of parsed JSON data
 - **Smart Recommendations**: Added contextual suggestions for "success" question based on user's goals
