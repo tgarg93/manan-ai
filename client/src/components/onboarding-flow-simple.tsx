@@ -398,38 +398,46 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
   // Intro animation effect - individual sentences with typing
   useEffect(() => {
+    console.log('Intro effect triggered:', { showIntro, currentIntroSentence, introSentencesLength: introSentences.length });
+    
     if (showIntro && currentIntroSentence < introSentences.length) {
-      const currentSentence = introSentences[currentIntroSentence];
+      // Add initial delay for first sentence to ensure component is mounted
+      const initialDelay = currentIntroSentence === 0 ? 1000 : 0;
       
-      // Start typing animation for current sentence
-      setIsIntroTyping(true);
-      setDisplayedIntroText('');
-      
-      let index = 0;
-      const typeInterval = setInterval(() => {
-        if (index < currentSentence.length) {
-          setDisplayedIntroText(currentSentence.slice(0, index + 1));
-          index++;
-        } else {
-          clearInterval(typeInterval);
-          setIsIntroTyping(false);
-          
-          // Pause before next sentence or completion
-          setTimeout(() => {
-            if (currentIntroSentence < introSentences.length - 1) {
-              setCurrentIntroSentence(prev => prev + 1);
-            } else {
-              // All sentences complete - transition to main onboarding
-              setShowIntro(false);
-              setTimeout(() => {
-                setIntroComplete(true);
-              }, 800);
-            }
-          }, currentIntroSentence === introSentences.length - 1 ? 1500 : 2000); // Longer pause for last sentence
-        }
-      }, 50); // Typing speed
-      
-      return () => clearInterval(typeInterval);
+      setTimeout(() => {
+        const currentSentence = introSentences[currentIntroSentence];
+        console.log('Starting sentence:', currentIntroSentence, currentSentence);
+        
+        // Start typing animation for current sentence
+        setIsIntroTyping(true);
+        setDisplayedIntroText('');
+        
+        let index = 0;
+        const typeInterval = setInterval(() => {
+          if (index < currentSentence.length) {
+            setDisplayedIntroText(currentSentence.slice(0, index + 1));
+            index++;
+          } else {
+            clearInterval(typeInterval);
+            setIsIntroTyping(false);
+            
+            // Pause before next sentence or completion
+            setTimeout(() => {
+              if (currentIntroSentence < introSentences.length - 1) {
+                console.log('Moving to next sentence:', currentIntroSentence + 1);
+                setCurrentIntroSentence(prev => prev + 1);
+              } else {
+                // All sentences complete - transition to main onboarding
+                console.log('All sentences complete, transitioning to onboarding');
+                setShowIntro(false);
+                setTimeout(() => {
+                  setIntroComplete(true);
+                }, 800);
+              }
+            }, currentIntroSentence === introSentences.length - 1 ? 1500 : 2000); // Longer pause for last sentence
+          }
+        }, 50); // Typing speed
+      }, initialDelay);
     }
   }, [showIntro, currentIntroSentence, introSentences]);
 
