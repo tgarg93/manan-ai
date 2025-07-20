@@ -432,27 +432,43 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       setRecommendations([]);
     }
     
-    // Split text into words for smoother animation
+    // Split text into words for character-by-character typing
     const words = step.question.split(' ').filter(w => w.trim());
     let wordIndex = 0;
+    let charIndex = 0;
     
-    const typeWord = () => {
+    const typeCharacter = () => {
       if (wordIndex >= words.length) {
         setIsTypingComplete(true);
         return;
       }
       
-      setDisplayedWords(prev => [...prev, words[wordIndex]]);
-      setCurrentWordIndex(wordIndex);
-      wordIndex++;
+      const currentWord = words[wordIndex];
       
-      // Continue to next word with slight delay
-      setTimeout(() => {
-        typeWord();
-      }, 200); // Adjust speed as needed
+      if (charIndex < currentWord.length) {
+        // Update the current word being typed
+        const partialWord = currentWord.substring(0, charIndex + 1);
+        setDisplayedWords(prev => {
+          const newWords = [...prev];
+          newWords[wordIndex] = partialWord;
+          return newWords;
+        });
+        setCurrentWordIndex(wordIndex);
+        charIndex++;
+        
+        // Continue typing current word
+        setTimeout(typeCharacter, 50); // Character typing speed
+      } else {
+        // Word complete, move to next word
+        charIndex = 0;
+        wordIndex++;
+        
+        // Add space and start next word
+        setTimeout(typeCharacter, 150); // Pause between words
+      }
     };
     
-    typeWord();
+    typeCharacter();
   }, [currentStep, introComplete]);
 
   // Voice recording functions
@@ -795,21 +811,24 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                         >
                           <div className="relative flex flex-wrap justify-center items-center gap-x-1 leading-relaxed">
                             {displayedWords.map((word, index) => {
+                              // Don't show empty or undefined words
+                              if (!word) return null;
+                              
                               // Calculate opacity based on distance from current word
                               const distanceFromCurrent = currentWordIndex - index;
-                              const maxVisible = 15; // Show about 15 words at a time
+                              const maxVisible = 12; // Show about 12 words at a time
                               
                               let opacity = 1;
                               if (distanceFromCurrent > maxVisible) {
                                 opacity = 0; // Hide words that are too old
-                              } else if (distanceFromCurrent > maxVisible - 5) {
+                              } else if (distanceFromCurrent > maxVisible - 4) {
                                 // Fade out older words gradually
-                                const fadeAmount = (distanceFromCurrent - (maxVisible - 5)) / 5;
-                                opacity = Math.max(0, 1 - fadeAmount);
+                                const fadeAmount = (distanceFromCurrent - (maxVisible - 4)) / 4;
+                                opacity = Math.max(0.1, 1 - fadeAmount * 0.8);
                               }
                               
-                              // Don't render if opacity is 0
-                              if (opacity === 0) return null;
+                              // Don't render if opacity is too low
+                              if (opacity < 0.1) return null;
                               
                               return (
                                 <motion.span
@@ -819,20 +838,19 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
                                     opacity: opacity,
                                     x: 0 
                                   }}
-                                  exit={{ opacity: 0, x: -10 }}
                                   transition={{ 
-                                    duration: 0.3,
-                                    opacity: { duration: 0.5 }
+                                    duration: 0.2,
+                                    opacity: { duration: 0.3 }
                                   }}
                                   style={{ opacity }}
-                                  className="inline-block"
+                                  className="inline-block mr-1"
                                 >
                                   {word}
-                                  {index === displayedWords.length - 1 && !isTypingComplete && (
+                                  {index === currentWordIndex && !isTypingComplete && (
                                     <motion.span
                                       animate={{ opacity: [0, 1, 0] }}
                                       transition={{ duration: 1, repeat: Infinity }}
-                                      className="ml-1"
+                                      className="ml-0.5"
                                     >
                                       |
                                     </motion.span>
