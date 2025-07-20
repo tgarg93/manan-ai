@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import NavigationHeader from "@/components/navigation-header";
 import AIReflectionChat from "@/components/ai-reflection-chat";
 import DailyPrompt from "@/components/daily-prompt";
+import OnboardingFlow from "@/components/onboarding-flow-simple";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, ArrowUp, Square, Play, Pause } from "lucide-react";
@@ -17,6 +18,7 @@ export default function Journal() {
   const [isPaused, setIsPaused] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [showOnboardingTest, setShowOnboardingTest] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout>();
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -167,9 +169,31 @@ export default function Journal() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  if (showOnboardingTest) {
+    return (
+      <OnboardingFlow
+        onComplete={() => setShowOnboardingTest(false)}
+        onSkip={() => setShowOnboardingTest(false)}
+        saveToServer={false}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <NavigationHeader showBackButton={false} />
+      
+      {/* Test button for onboarding intro */}
+      <div className="fixed top-20 right-4 z-50">
+        <Button
+          onClick={() => setShowOnboardingTest(true)}
+          variant="outline"
+          size="sm"
+          className="bg-blue-500/10 border-blue-500/30 text-blue-600 hover:bg-blue-500/20"
+        >
+          Test Manan Intro
+        </Button>
+      </div>
       
       {currentEntryId ? (
         // Full-screen chat interface
