@@ -28,9 +28,16 @@ function Router() {
       // Check server-side onboarding status first, then fall back to localStorage
       const serverOnboardingComplete = (user as any).onboardingCompleted;
       
-      // TEMP: Force onboarding to show for testing the intro animation
-      setHasCompletedOnboarding(false);
-      setCheckingOnboarding(false);
+      if (serverOnboardingComplete) {
+        setHasCompletedOnboarding(true);
+        setCheckingOnboarding(false);
+      } else {
+        // Fall back to localStorage check for backward compatibility
+        const onboardingData = localStorage.getItem('onboardingData');
+        const hasData = onboardingData && JSON.parse(onboardingData).name;
+        setHasCompletedOnboarding(!!hasData);
+        setCheckingOnboarding(false);
+      }
     } else if (!isLoading) {
       // User is not authenticated, don't show onboarding
       setHasCompletedOnboarding(true); // Skip onboarding check for unauthenticated users

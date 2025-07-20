@@ -20,6 +20,7 @@ interface OnboardingData {
   currentFocus: string;
   focusReason: string;
   challenges: string;
+  goalSuccess: string;
   coreValue: string;
   journalingHabit: string;
   currentMood: string;
@@ -198,8 +199,26 @@ const steps: OnboardingStep[] = [
     }
   },
   {
+    id: 'goalSuccess',
+    question: "What will success look like when you achieve that goal?",
+    placeholder: "Describe what success means to you...",
+    type: 'textarea',
+    responseMessage: (answer) => {
+      const lowerAnswer = answer.toLowerCase();
+      if (lowerAnswer.includes('freedom') || lowerAnswer.includes('independent')) {
+        return "Freedom is a beautiful vision. That independence will feel amazing.";
+      } else if (lowerAnswer.includes('peace') || lowerAnswer.includes('calm') || lowerAnswer.includes('balance')) {
+        return "Inner peace is precious. That tranquility will be worth the journey.";
+      } else if (lowerAnswer.includes('proud') || lowerAnswer.includes('confident') || lowerAnswer.includes('accomplished')) {
+        return "That sense of pride will be powerful. You're working toward something meaningful.";
+      } else {
+        return "Beautiful vision. Clarity on success helps guide every step.";
+      }
+    }
+  },
+  {
     id: 'coreValue',
-    question: "What values guide your decisions?",
+    question: "Your values guide every decision— what 2–3 things matter most to you?",
     subtitle: "Select multiple",
     placeholder: "Authenticity, kindness, growth...",
     type: 'textarea',
@@ -280,6 +299,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     currentFocus: '',
     focusReason: '',
     challenges: '',
+    goalSuccess: '',
     coreValue: '',
     journalingHabit: '',
     currentMood: ''
@@ -523,7 +543,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
 
   // Check if current step should have voice functionality
   const shouldShowVoiceControls = () => {
-    return step?.type === 'textarea' && ['currentFocus', 'focusReason', 'challenges', 'coreValue'].includes(step.id);
+    return step?.type === 'textarea' && ['currentFocus', 'focusReason', 'challenges', 'goalSuccess', 'coreValue'].includes(step.id);
   };
 
   const handleNext = async () => {
@@ -675,11 +695,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             </div>
             
             {/* Voice transcription help text */}
-            {shouldShowVoiceControls() && isVoiceSupported && (
-              <p className="text-xs text-muted-foreground text-center">
-                💬 Click the microphone to speak your response
-              </p>
-            )}
+
           </div>
         );
       
