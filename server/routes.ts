@@ -1384,6 +1384,7 @@ I'm excited to work with you, Manan, as my AI coach and to see how my thoughts a
         )
       ]) as any;
 
+      console.log(`Sending knowledge graph response:`, JSON.stringify(knowledgeGraph, null, 2));
       res.json(knowledgeGraph);
     } catch (error) {
       console.error("Error extracting onboarding knowledge:", error);

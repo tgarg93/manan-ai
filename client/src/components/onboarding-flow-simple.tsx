@@ -434,6 +434,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   ];
   const [showAutoComplete, setShowAutoComplete] = useState(false);
   const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
+  const [showQuickFill, setShowQuickFill] = useState(false);
   const { toast } = useToast();
 
   // Voice recording state
@@ -773,15 +774,21 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       setIsExtractingKnowledge(true);
       setShowKnowledgeVisualization(true);
       
-      const response = await apiRequest("POST", "/api/onboarding/extract-knowledge", {
+      const apiResponse = await apiRequest("POST", "/api/onboarding/extract-knowledge", {
         sectionName,
         sectionData,
         existingGraph: knowledgeGraph
       });
       
-      console.log(`Knowledge extraction response:`, response);
+      const response = await apiResponse.json();
       
-      if (response && response.nodes && response.nodes.length > 0) {
+      console.log(`Knowledge extraction response:`, JSON.stringify(response, null, 2));
+      console.log(`Response type:`, typeof response);
+      console.log(`Response keys:`, Object.keys(response || {}));
+      console.log(`Response.nodes:`, response?.nodes);
+      console.log(`Is response.nodes array?:`, Array.isArray(response?.nodes));
+      
+      if (response && response.nodes && Array.isArray(response.nodes) && response.nodes.length > 0) {
         setKnowledgeGraph(response as OnboardingKnowledgeGraph);
         console.log(`Updated knowledge graph with ${response.nodes.length} nodes`);
         
@@ -909,6 +916,55 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }
   };
 
+  // Quick fill presets for testing
+  const fillPresets = {
+    section1: {
+      name: 'Alex',
+      currentFocus: 'Career growth',
+      focusReason: 'I want to advance in my career and feel more fulfilled at work',
+      challenges: 'Time management and lack of confidence in networking'
+    },
+    section2: {
+      goalSuccess: 'Getting promoted to a senior role and having better work-life balance'
+    },
+    section3: {
+      coreValue: 'Growth, authenticity, and helping others'
+    },
+    section4: {
+      journalingHabit: 'Few Times a Week',
+      currentMood: '😊 Hopeful'
+    }
+  };
+
+  const handleQuickFill = (sectionLevel: string) => {
+    let newResponses = { ...responses };
+    
+    if (sectionLevel === 'section1') {
+      newResponses = { ...newResponses, ...fillPresets.section1 };
+      setCurrentStep(3); // Jump to end of section 1
+    } else if (sectionLevel === 'section2') {
+      newResponses = { ...newResponses, ...fillPresets.section1, ...fillPresets.section2 };
+      setCurrentStep(4); // Jump to end of section 2
+    } else if (sectionLevel === 'section3') {
+      newResponses = { ...newResponses, ...fillPresets.section1, ...fillPresets.section2, ...fillPresets.section3 };
+      setCurrentStep(5); // Jump to end of section 3
+    } else if (sectionLevel === 'all') {
+      newResponses = { 
+        ...newResponses, 
+        ...fillPresets.section1, 
+        ...fillPresets.section2, 
+        ...fillPresets.section3, 
+        ...fillPresets.section4 
+      };
+      setCurrentStep(steps.length - 1); // Jump to last step
+    }
+    
+    setResponses(newResponses);
+    setShowQuickFill(false);
+    setShowIntro(false);
+    setIntroComplete(true);
+  };
+
   // Show analysis animation if triggered
   if (showAnalysisAnimation) {
     return (
@@ -983,7 +1039,18 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             className="w-12 h-12 object-contain"
           />
         </motion.div>
-        <div className="w-16" /> {/* Spacer for balance */}
+        <div className="w-16 flex justify-end">
+          {isTestUser && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowQuickFill(!showQuickFill)}
+              className="text-muted-foreground hover:text-foreground text-xs"
+            >
+              Quick Fill
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Section progress indicator - only show after intro */}
@@ -1304,6 +1371,52 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             </div>
           ) : null}
         </div>
+
+        {/* Quick Fill Modal */}
+        {showQuickFill && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-card border border-border rounded-lg p-6 max-w-md w-full mx-4">
+              <h3 className="text-lg font-semibold mb-4">Quick Fill Options</h3>
+              <div className="space-y-3">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickFill('section1')}
+                >
+                  Fill Section 1 (Getting to know you)
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickFill('section2')}
+                >
+                  Fill through Section 2 (Your Primary Goal)
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickFill('section3')}
+                >
+                  Fill through Section 3 (Core Values)
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickFill('all')}
+                >
+                  Fill All Sections
+                </Button>
+              </div>
+              <Button
+                variant="ghost"
+                className="w-full mt-4"
+                onClick={() => setShowQuickFill(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
