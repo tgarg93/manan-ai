@@ -110,6 +110,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### July 20, 2025 - Enhanced Onboarding with Voice Functionality and Manan Introduction
+- **Voice Integration**: Added speech recognition capabilities to onboarding textarea prompts (currentFocus, focusReason, challenges, coreValue)
+- **Voice Controls**: Implemented microphone button with recording timer and auto-transcription for free-text responses
+- **Introduction Enhancement**: Added comprehensive introduction explaining Manan's purpose as "pocket coach" with Sanskrit meaning
+- **User Experience**: Voice functionality includes helpful text and visual feedback during recording
+- **Technical Implementation**: Integrated existing speech API with onboarding flow for seamless voice-to-text conversion
+
 ### July 15, 2025 - Navigation UI Overhaul with Prominent Hamburger Menu
 - **Navigation Redesign**: Replaced complex sidebar with clean top navigation featuring prominent hamburger menu
 - **Logo Update**: Integrated custom Manan logo throughout entire application replacing Sanskrit text
