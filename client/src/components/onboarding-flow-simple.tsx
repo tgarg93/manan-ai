@@ -7,7 +7,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2, Mic, Square } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import KnowledgeGraphVisualization from "@/components/knowledge-graph-visualization";
 import { useToast } from "@/hooks/use-toast";
 import DataAnalysisAnimation from "./data-analysis-animation";
 import { useSpeechRecognition } from "@/lib/speech-api";
@@ -43,30 +42,6 @@ interface OnboardingStep {
   showRecommendations?: boolean;
   singleSelection?: boolean; // Only allow one recommendation selection
   canSkip?: boolean;
-}
-
-interface OnboardingKnowledgeNode {
-  type: 'GOAL' | 'FEAR' | 'VALUE' | 'HABIT' | 'FEELING' | 'ROLE' | 'DESIRE';
-  label: string;
-  description: string;
-  confidence: number;
-  source: string;
-}
-
-interface OnboardingKnowledgeRelationship {
-  fromNode: string;
-  toNode: string;
-  type: 'supports' | 'conflicts_with' | 'linked_to' | 'derived_from' | 'triggered_by';
-  strength: number;
-  confidence: number;
-  description: string;
-}
-
-interface OnboardingKnowledgeGraph {
-  nodes: OnboardingKnowledgeNode[];
-  relationships: OnboardingKnowledgeRelationship[];
-  summary: string;
-  insights: string[];
 }
 
 const sections: OnboardingSection[] = [
@@ -106,59 +81,6 @@ function generateFocusRecommendations(): string[] {
     'Personal development',
     'Creative projects'
   ];
-}
-
-function generateSuccessRecommendations(responses: OnboardingData): string[] {
-  const goalValue = responses.currentFocus || '';
-  const reasonValue = responses.focusReason || '';
-  
-  const goalLower = goalValue.toLowerCase();
-  const reasonLower = reasonValue.toLowerCase();
-  
-  if (goalLower.includes('relationship') || goalLower.includes('love') || goalLower.includes('dating') || goalLower.includes('partner')) {
-    return [
-      "Feeling deeply connected and understood",
-      "Having someone to share life's moments with",
-      "Building a partnership based on trust and respect",
-      "Creating meaningful memories together",
-      "Feeling supported and valued in the relationship"
-    ];
-  } else if (goalLower.includes('fit') || goalLower.includes('health') || goalLower.includes('exercise')) {
-    return [
-      "Feeling energetic and strong every day",
-      "Fitting into clothes that make me feel confident", 
-      "Having stamina for activities I enjoy",
-      "Seeing progress in strength or endurance"
-    ];
-  } else if (goalLower.includes('career') || goalLower.includes('job') || goalLower.includes('work')) {
-    return [
-      "Getting recognition for my contributions",
-      "Feeling confident and competent at work",
-      "Having better work-life balance",
-      "Earning the income I deserve"
-    ];
-  } else if (goalLower.includes('learn') || goalLower.includes('skill') || goalLower.includes('education')) {
-    return [
-      "Mastering new skills that excite me",
-      "Feeling confident in my abilities",
-      "Opening up new opportunities",
-      "Gaining knowledge that changes my perspective"
-    ];
-  } else if (reasonLower.includes('freedom') || reasonLower.includes('independent')) {
-    return [
-      "Having the freedom to make my own choices",
-      "Being financially independent",
-      "Living life on my own terms",
-      "Not depending on others for my happiness"
-    ];
-  } else {
-    return [
-      "Feeling proud of how far I've come",
-      "Having peace of mind about this area",
-      "Celebrating meaningful progress",
-      "Living authentically and confidently"
-    ];
-  }
 }
 
 function generateReasonRecommendations(): string[] {
@@ -305,7 +227,6 @@ const steps: OnboardingStep[] = [
     question: "What will success look like when you achieve that goal?",
     placeholder: "Describe what success means to you...",
     type: 'textarea',
-    showRecommendations: true,
     responseMessage: (answer) => {
       const lowerAnswer = answer.toLowerCase();
       if (lowerAnswer.includes('freedom') || lowerAnswer.includes('independent')) {
@@ -419,11 +340,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   const [displayedIntroText, setDisplayedIntroText] = useState('');
   const [isIntroTyping, setIsIntroTyping] = useState(false);
   const [recommendations, setRecommendations] = useState<string[]>([]);
-  
-  // Knowledge graph state
-  const [knowledgeGraph, setKnowledgeGraph] = useState<OnboardingKnowledgeGraph | null>(null);
-  const [showKnowledgeVisualization, setShowKnowledgeVisualization] = useState(false);
-  const [isExtractingKnowledge, setIsExtractingKnowledge] = useState(false);
 
   // Manan's intro sentences
   const introSentences = [
@@ -434,7 +350,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   ];
   const [showAutoComplete, setShowAutoComplete] = useState(false);
   const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
-  const [showQuickFill, setShowQuickFill] = useState(false);
   const { toast } = useToast();
 
   // Voice recording state
@@ -609,7 +524,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     
     // Generate recommendations if needed
     if (step.showRecommendations) {
-      let recs: string[] = [];
+      let recs = [];
       if (step.id === 'currentFocus') {
         recs = generateFocusRecommendations();
       } else if (step.id === 'focusReason') {
@@ -620,8 +535,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         recs = generateValuesRecommendations();
       } else if (step.id === 'currentMood') {
         recs = generateMoodRecommendations();
-      } else if (step.id === 'goalSuccess') {
-        recs = generateSuccessRecommendations(responses);
       }
       setRecommendations(recs);
     } else {
@@ -737,86 +650,18 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               }
             }
             
-            // Show analysis animation immediately after completion
-            setShowAnalysisAnimation(true);
+            // Show analysis animation before completion
+            setTimeout(() => {
+              setShowAnalysisAnimation(true);
+            }, 500);
           } else {
-            // Check if we just completed a section BEFORE advancing step
-            const currentSectionEnd = sections.find(section => {
-              const sectionSteps = section.stepIds;
-              const sectionEndIndex = steps.findIndex(s => s.id === sectionSteps[sectionSteps.length - 1]);
-              return currentStep === sectionEndIndex;
-            });
-
-            // If this was end of a section, extract knowledge and DON'T advance step yet
-            if (currentSectionEnd && saveToServer) {
-              console.log(`Completed section: ${currentSectionEnd.title}`);
-              setShowResponse(false);
-              // Hide the current step content immediately when starting extraction
-              setShowKnowledgeVisualization(true);
-              extractSectionKnowledge(currentSectionEnd.title, newResponses);
-              // Step advancement will happen when user clicks Continue in visualization
-            } else {
-              // Normal step advancement - no section completed
-              const nextStep = currentStep + 1;
-              setShowResponse(false);
-              setCurrentStep(nextStep);
-            }
+            // Move to next step - clear response first to prevent flashing
+            setShowResponse(false);
+            setCurrentStep(currentStep + 1);
           }
         }, 1500);
       }
     }, 40);
-  };
-
-  // Function to extract knowledge from completed section
-  const extractSectionKnowledge = async (sectionName: string, sectionData: OnboardingData) => {
-    try {
-      console.log(`Starting knowledge extraction for section: ${sectionName}`);
-      setIsExtractingKnowledge(true);
-      setShowKnowledgeVisualization(true);
-      
-      const apiResponse = await apiRequest("POST", "/api/onboarding/extract-knowledge", {
-        sectionName,
-        sectionData,
-        existingGraph: knowledgeGraph
-      });
-      
-      const response = await apiResponse.json();
-      
-      console.log(`Knowledge extraction response:`, JSON.stringify(response, null, 2));
-      console.log(`Response type:`, typeof response);
-      console.log(`Response keys:`, Object.keys(response || {}));
-      console.log(`Response.nodes:`, response?.nodes);
-      console.log(`Is response.nodes array?:`, Array.isArray(response?.nodes));
-      
-      if (response && response.nodes && Array.isArray(response.nodes) && response.nodes.length > 0) {
-        setKnowledgeGraph(response as OnboardingKnowledgeGraph);
-        console.log(`Updated knowledge graph with ${response.nodes.length} nodes`);
-        
-        // Show visualization until user clicks Next
-        console.log("Showing goal map visualization - user must click Next to continue");
-      } else {
-        console.log("No insights discovered, showing fallback visualization");
-        // Show fallback visualization even without insights
-        setKnowledgeGraph({
-          nodes: [],
-          relationships: [],
-          summary: "Analysis in progress...",
-          insights: ["I'm still learning about your goals and values", "More insights will appear as you continue"]
-        });
-      }
-    } catch (error) {
-      console.error("Failed to extract knowledge:", error);
-      setIsExtractingKnowledge(false);
-      // Show fallback visualization even on error
-      setKnowledgeGraph({
-        nodes: [],
-        relationships: [],
-        summary: "Analysis temporarily unavailable",
-        insights: ["I'm working on understanding your goals better", "Let's continue with your journey"]
-      });
-    } finally {
-      setIsExtractingKnowledge(false);
-    }
   };
 
   const handleBack = () => {
@@ -923,55 +768,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     }
   };
 
-  // Quick fill presets for testing
-  const fillPresets = {
-    section1: {
-      name: 'Alex',
-      currentFocus: 'Career growth',
-      focusReason: 'I want to advance in my career and feel more fulfilled at work',
-      challenges: 'Time management and lack of confidence in networking'
-    },
-    section2: {
-      goalSuccess: 'Getting promoted to a senior role and having better work-life balance'
-    },
-    section3: {
-      coreValue: 'Growth, authenticity, and helping others'
-    },
-    section4: {
-      journalingHabit: 'Few Times a Week',
-      currentMood: '😊 Hopeful'
-    }
-  };
-
-  const handleQuickFill = (sectionLevel: string) => {
-    let newResponses = { ...responses };
-    
-    if (sectionLevel === 'section1') {
-      newResponses = { ...newResponses, ...fillPresets.section1 };
-      setCurrentStep(3); // Jump to end of section 1
-    } else if (sectionLevel === 'section2') {
-      newResponses = { ...newResponses, ...fillPresets.section1, ...fillPresets.section2 };
-      setCurrentStep(4); // Jump to end of section 2
-    } else if (sectionLevel === 'section3') {
-      newResponses = { ...newResponses, ...fillPresets.section1, ...fillPresets.section2, ...fillPresets.section3 };
-      setCurrentStep(5); // Jump to end of section 3
-    } else if (sectionLevel === 'all') {
-      newResponses = { 
-        ...newResponses, 
-        ...fillPresets.section1, 
-        ...fillPresets.section2, 
-        ...fillPresets.section3, 
-        ...fillPresets.section4 
-      };
-      setCurrentStep(steps.length - 1); // Jump to last step
-    }
-    
-    setResponses(newResponses);
-    setShowQuickFill(false);
-    setShowIntro(false);
-    setIntroComplete(true);
-  };
-
   // Show analysis animation if triggered
   if (showAnalysisAnimation) {
     return (
@@ -1021,10 +817,9 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   }
 
   return (
-    <>
-      <div className="min-h-screen bg-background flex flex-col">
-        {/* Header with back button and progress */}
-        <div className="flex items-center justify-between p-6">
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header with back button and progress */}
+      <div className="flex items-center justify-between p-6">
         <Button
           variant="ghost"
           size="sm"
@@ -1047,18 +842,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             className="w-12 h-12 object-contain"
           />
         </motion.div>
-        <div className="w-16 flex justify-end">
-          {isTestUser && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowQuickFill(!showQuickFill)}
-              className="text-muted-foreground hover:text-foreground text-xs"
-            >
-              Quick Fill
-            </Button>
-          )}
-        </div>
+        <div className="w-16" /> {/* Spacer for balance */}
       </div>
 
       {/* Section progress indicator - only show after intro */}
@@ -1158,7 +942,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex items-center justify-center p-6 relative">
+      <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-2xl">
           {showIntro ? (
             /* Intro animation screen */
@@ -1186,133 +970,11 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               </div>
             </div>
           ) : introComplete ? (
-            /* Main onboarding content */
-            <div className="space-y-6">
-              {/* In-place Goal Understanding Visualization */}
-              <AnimatePresence>
-                {showKnowledgeVisualization && knowledgeGraph && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -20 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                    className="w-full"
-                  >
-                    <div className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-sm border border-purple-300/30 rounded-xl p-6">
-                      <div className="text-center mb-6">
-                        <h3 className="text-xl font-semibold text-foreground mb-2">
-                          {isExtractingKnowledge ? (currentStep <= 3 ? "Understanding Your Goals..." : "Updating my understanding of you...") : "Your Goal Map"}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {isExtractingKnowledge 
-                            ? "I'm connecting your values, aspirations, and challenges"
-                            : `Mapped ${knowledgeGraph.nodes.length} key insights about what drives you`
-                          }
-                        </p>
-                      </div>
-
-                      {/* What I've learned section - moved to top */}
-                      {!isExtractingKnowledge && knowledgeGraph?.insights && knowledgeGraph.insights.length > 0 && (
-                        <motion.div 
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.3 }}
-                          className="mb-6 p-4 bg-white/5 backdrop-blur-sm rounded-lg border border-white/10"
-                        >
-                          <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center">
-                            <span className="w-2 h-2 rounded-full bg-purple-400 mr-2"></span>
-                            What I've learned about you:
-                          </h4>
-                          <div className="text-sm text-muted-foreground space-y-2">
-                            {knowledgeGraph.insights.slice(0, 3).map((insight, index) => (
-                              <motion.p 
-                                key={index} 
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.5 + index * 0.2 }}
-                                className="flex items-start leading-relaxed"
-                              >
-                                <span className="text-purple-400 mr-3 mt-1">•</span>
-                                {insight}
-                              </motion.p>
-                            ))}
-                          </div>
-                        </motion.div>
-                      )}
-                      
-                      <div className="relative min-h-[250px] flex items-center justify-center">
-                        {isExtractingKnowledge ? (
-                          <div className="text-center">
-                            {/* Neural network animation matching the final onboarding animation */}
-                            <div className="relative mb-6">
-                              <div className="w-32 h-32 mx-auto relative">
-                                {/* Outer rings */}
-                                <div className="absolute inset-0 rounded-full border-2 border-purple-300/40 animate-pulse" />
-                                <div className="absolute inset-3 rounded-full border-2 border-purple-400/60 animate-ping" 
-                                     style={{ animationDelay: '0.3s' }} />
-                                <div className="absolute inset-6 rounded-full border-2 border-purple-500/80 animate-pulse" 
-                                     style={{ animationDelay: '0.6s' }} />
-                                <div className="absolute inset-9 rounded-full bg-gradient-to-r from-purple-500/30 to-blue-500/30 animate-pulse" 
-                                     style={{ animationDelay: '0.9s' }} />
-                                
-                                {/* Connecting lines */}
-                                <div className="absolute top-1/2 left-1/2 w-24 h-0.5 bg-purple-400/50 -translate-x-1/2 -translate-y-1/2 rotate-45 animate-pulse" 
-                                     style={{ animationDelay: '1.2s' }} />
-                                <div className="absolute top-1/2 left-1/2 w-24 h-0.5 bg-purple-400/50 -translate-x-1/2 -translate-y-1/2 -rotate-45 animate-pulse" 
-                                     style={{ animationDelay: '1.5s' }} />
-                              </div>
-                            </div>
-                            <p className="text-sm text-muted-foreground">Analyzing how your thoughts connect...</p>
-                          </div>
-                        ) : (
-                          <div className="w-full">
-                            <KnowledgeGraphVisualization 
-                              nodes={knowledgeGraph?.nodes || []}
-                              relationships={knowledgeGraph?.relationships || []}
-                              insights={knowledgeGraph?.insights || []}
-                              width={500}
-                              height={250}
-                              showLabels={true}
-                              simplified={false}
-                            />
-                            
-
-                            
-                            {/* Next button to continue after viewing goal map */}
-                            <motion.div 
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 1.0 }}
-                              className="mt-6 text-center"
-                            >
-                              <Button
-                                onClick={() => {
-                                  setShowKnowledgeVisualization(false);
-                                  // Now advance to next step after viewing goal map
-                                  if (currentStep < steps.length - 1) {
-                                    setCurrentStep(currentStep + 1);
-                                  }
-                                }}
-                                className="px-6 py-2"
-                              >
-                                Continue
-                                <ArrowRight className="h-4 w-4 ml-2" />
-                              </Button>
-                            </motion.div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Fixed height container for question/response - hide during visualization */}
-              {!showKnowledgeVisualization && (
-                <div className="h-[350px] flex flex-col">
-                  {/* Question/Response area - always in same position */}
-                  <div className="text-center mb-8">
-                  <div className="h-[140px] flex flex-col items-center justify-center text-center">
+            /* Fixed height container to prevent shifting */
+            <div className="h-[350px] flex flex-col">
+              {/* Question/Response area - always in same position */}
+              <div className="text-center mb-8">
+                <div className="h-[140px] flex flex-col items-center justify-center text-center">
                   <h1 className="text-3xl md:text-4xl font-light text-foreground leading-relaxed">
                     <AnimatePresence mode="wait">
                       {!showResponse ? (
@@ -1448,53 +1110,6 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
           ) : null}
         </div>
       </div>
-
-      {/* Quick Fill Modal */}
-      {showQuickFill && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-card border border-border rounded-lg p-6 max-w-md w-full mx-4">
-              <h3 className="text-lg font-semibold mb-4">Quick Fill Options</h3>
-              <div className="space-y-3">
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={() => handleQuickFill('section1')}
-                >
-                  Fill Section 1 (Getting to know you)
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={() => handleQuickFill('section2')}
-                >
-                  Fill through Section 2 (Your Primary Goal)
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={() => handleQuickFill('section3')}
-                >
-                  Fill through Section 3 (Core Values)
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={() => handleQuickFill('all')}
-                >
-                  Fill All Sections
-                </Button>
-              </div>
-              <Button
-                variant="ghost"
-                className="w-full mt-4"
-                onClick={() => setShowQuickFill(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    </>
+    </div>
   );
 }

@@ -5,12 +5,10 @@ import { storage } from "./storage";
 import { insertJournalEntrySchema, insertChatMessageSchema, insertUserSchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { knowledgeExtractor } from "./knowledge-extractor";
-import { OnboardingKnowledgeExtractor } from './onboarding-knowledge-extractor';
 import { authService, authenticateUser, optionalAuth, type AuthenticatedRequest } from "./auth";
 import { z } from "zod";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "");
-const onboardingKnowledgeExtractor = new OnboardingKnowledgeExtractor();
 
 // Helper function to check if user is in demo mode
 function isDemoUser(req: AuthenticatedRequest): boolean {
@@ -1354,41 +1352,6 @@ I'm excited to work with you, Manan, as my AI coach and to see how my thoughts a
     } catch (error) {
       console.error("Error saving onboarding data:", error);
       res.status(500).json({ error: "Failed to save onboarding data" });
-    }
-  });
-
-  // Extract knowledge from onboarding section
-  app.post("/api/onboarding/extract-knowledge", authenticateUser, async (req: AuthenticatedRequest, res) => {
-    try {
-      const { sectionName, sectionData, existingGraph } = req.body;
-      
-      // Only extract knowledge for non-demo users to avoid AI costs
-      if (isDemoUser(req)) {
-        return res.json({ 
-          nodes: [], 
-          relationships: [], 
-          summary: "Knowledge extraction disabled for demo users.", 
-          insights: [] 
-        });
-      }
-
-      // Add timeout to prevent long waits
-      const knowledgeGraph = await Promise.race([
-        onboardingKnowledgeExtractor.extractFromSection(
-          sectionName,
-          sectionData,
-          existingGraph || null
-        ),
-        new Promise((_, reject) => 
-          setTimeout(() => reject(new Error("Timeout")), 25000)
-        )
-      ]) as any;
-
-      console.log(`Sending knowledge graph response:`, JSON.stringify(knowledgeGraph, null, 2));
-      res.json(knowledgeGraph);
-    } catch (error) {
-      console.error("Error extracting onboarding knowledge:", error);
-      res.status(500).json({ error: "Failed to extract knowledge" });
     }
   });
 
