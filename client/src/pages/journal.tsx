@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, ArrowUp, Square, Play, Pause } from "lucide-react";
 import { useWhisperSpeech } from "@/lib/whisper-speech";
-import { useSpeechRecognitionFallback } from "@/lib/speech-fallback";
+import { useSpeechRecognition } from "@/lib/speech-api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -41,9 +41,8 @@ export default function Journal() {
     transcript: browserTranscript,
     startListening: startBrowserListening,
     stopListening: stopBrowserListening,
-    resetTranscript: resetBrowserTranscript,
-    error: browserError
-  } = useSpeechRecognitionFallback();
+    resetTranscript: resetBrowserTranscript
+  } = useSpeechRecognition();
 
   // Use fallback when Whisper fails
   const isSupported = isWhisperSupported || isBrowserSupported;
@@ -57,19 +56,19 @@ export default function Journal() {
     }
   }, [transcript]);
 
-  // Show error toast when both systems fail
+  // Show error toast only for critical failures
   useEffect(() => {
-    if (whisperError && browserError) {
+    if (whisperError && !isBrowserSupported) {
       toast({
         title: "Voice recording error", 
-        description: "Both transcription services failed. Please try again.",
+        description: "Voice recognition is not available. Please type your entry.",
         variant: "destructive",
       });
-    } else if (whisperError && !browserError) {
+    } else if (whisperError && isBrowserSupported) {
       // Silently fall back to browser recognition - no error toast
       console.log("Falling back to browser speech recognition due to:", whisperError);
     }
-  }, [whisperError, browserError, toast]);
+  }, [whisperError, isBrowserSupported, toast]);
 
   // Convert audio blob to base64
   const blobToBase64 = (blob: Blob): Promise<string> => {
@@ -145,10 +144,14 @@ export default function Journal() {
       setIsRecording(true);
       setIsPaused(false);
       
-      // Start Whisper recording or fallback to browser
+      // Start Whisper recording AND browser fallback when Whisper fails
       if (isWhisperSupported) {
         startWhisperRecording();
-      } else if (isBrowserSupported) {
+      }
+      
+      // Always start browser recognition as backup for live transcription
+      if (isBrowserSupported) {
+        resetBrowserTranscript();
         startBrowserListening();
       }
       
