@@ -36,11 +36,12 @@ export default function Notes() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
   const [toDate, setToDate] = useState<Date | undefined>(undefined);
+  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: allNotes = [], isLoading } = useQuery({
+  const { data: allNotes = [], isLoading } = useQuery<NotesEntry[]>({
     queryKey: ["/api/notes"],
   });
 
@@ -175,27 +176,100 @@ export default function Notes() {
     });
   };
 
+  const validateFile = (file: File) => {
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/plain',
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp'
+    ];
+
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: "File must be smaller than 10MB",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Invalid file type",
+        description: "Only PDF, DOC, TXT, and image files are supported",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      const file = files[0];
+      if (validateFile(file)) {
+        setUploadedFile(file);
+        // Auto-generate title from filename if no title exists
+        if (!newTitle.trim()) {
+          setNewTitle(file.name.replace(/\.[^/.]+$/, "")); // Remove file extension
+        }
+      }
+    }
+  };
+
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      // Check file size (10MB limit)
-      if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "File too large",
-          description: "Please select a file smaller than 10MB",
-          variant: "destructive",
-        });
-        return;
-      }
+    if (file && validateFile(file)) {
       setUploadedFile(file);
+      // Auto-generate title from filename if no title exists
+      if (!newTitle.trim()) {
+        setNewTitle(file.name.replace(/\.[^/.]+$/, "")); // Remove file extension
+      }
     }
   };
 
   const handleCreate = () => {
+    // If uploading a file, title and content are optional
+    if (uploadedFile) {
+      const finalTitle = newTitle.trim() || uploadedFile.name.replace(/\.[^/.]+$/, "");
+      const finalContent = newContent.trim() || `File: ${uploadedFile.name}`;
+      
+      createNoteMutation.mutate({
+        title: finalTitle,
+        content: finalContent,
+        file: uploadedFile,
+      });
+      return;
+    }
+
+    // If no file, require title and content
     if (!newTitle.trim() || !newContent.trim()) {
       toast({
         title: "Missing information",
-        description: "Please provide both title and content",
+        description: "Please provide both title and content, or upload a file",
         variant: "destructive",
       });
       return;
@@ -204,7 +278,6 @@ export default function Notes() {
     createNoteMutation.mutate({
       title: newTitle,
       content: newContent,
-      file: uploadedFile || undefined,
     });
   };
 
@@ -337,23 +410,42 @@ export default function Notes() {
               <Card>
                 <CardHeader>
                   <h3 className="text-lg font-semibold">Create New Note</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Add a title and content, or simply drag and drop a file
+                  </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <Input
-                    placeholder="Note title..."
+                    placeholder="Note title (optional if uploading file)..."
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                   />
                   <Textarea
-                    placeholder="Write your note here..."
+                    placeholder="Write your note here (optional if uploading file)..."
                     value={newContent}
                     onChange={(e) => setNewContent(e.target.value)}
                     rows={6}
                   />
                   
-                  {/* File upload */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
+                  {/* Drag and drop file upload area */}
+                  <div 
+                    className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+                      isDragOver 
+                        ? 'border-primary bg-primary/5' 
+                        : 'border-muted-foreground/25 hover:border-muted-foreground/50'
+                    }`}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    <div className="space-y-2">
+                      <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
+                      <div>
+                        <p className="text-sm font-medium">Drop files here or click to upload</p>
+                        <p className="text-xs text-muted-foreground">
+                          PDF, DOC, TXT, and image files up to 10MB
+                        </p>
+                      </div>
                       <Button
                         type="button"
                         variant="outline"
@@ -362,34 +454,39 @@ export default function Notes() {
                         className="gap-2"
                       >
                         <Upload className="h-4 w-4" />
-                        Upload File
+                        Choose File
                       </Button>
-                      {uploadedFile && (
-                        <Badge variant="secondary" className="gap-1">
-                          {getFileIcon(uploadedFile.type)}
-                          {uploadedFile.name}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-4 w-4 p-0 ml-1"
-                            onClick={() => setUploadedFile(null)}
-                          >
-                            <FileX className="h-3 w-3" />
-                          </Button>
-                        </Badge>
-                      )}
                     </div>
+
                     <input
                       ref={fileInputRef}
                       type="file"
-                      className="hidden"
+                      accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.webp"
                       onChange={handleFileUpload}
-                      accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif"
+                      className="hidden"
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Supports PDF, DOC, TXT, and image files (max 10MB)
-                    </p>
                   </div>
+
+                  {uploadedFile && (
+                    <div className="flex items-center gap-2 p-3 bg-muted rounded border">
+                      {getFileIcon(uploadedFile.type)}
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{uploadedFile.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatFileSize(uploadedFile.size)}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setUploadedFile(null)}
+                        className="p-1 h-8 w-8"
+                      >
+                        <FileX className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
 
                   <div className="flex gap-2">
                     <Button
