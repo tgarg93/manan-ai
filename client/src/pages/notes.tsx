@@ -82,17 +82,15 @@ export default function Notes() {
         fileSize = data.file.size;
       }
 
-      return await apiRequest("/api/notes", {
-        method: "POST",
-        body: {
-          title: data.title,
-          content: data.content,
-          fileData,
-          fileName,
-          fileMimeType,
-          fileSize,
-        },
+      const response = await apiRequest("POST", "/api/notes", {
+        title: data.title,
+        content: data.content,
+        fileData,
+        fileName,
+        fileMimeType,
+        fileSize,
       });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notes"] });
@@ -116,13 +114,11 @@ export default function Notes() {
 
   const updateNoteMutation = useMutation({
     mutationFn: async (data: { id: number; title: string; content: string }) => {
-      return await apiRequest(`/api/notes/${data.id}`, {
-        method: "PATCH",
-        body: {
-          title: data.title,
-          content: data.content,
-        },
+      const response = await apiRequest("PATCH", `/api/notes/${data.id}`, {
+        title: data.title,
+        content: data.content,
       });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notes"] });
@@ -143,9 +139,8 @@ export default function Notes() {
 
   const deleteNoteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return await apiRequest(`/api/notes/${id}`, {
-        method: "DELETE",
-      });
+      const response = await apiRequest("DELETE", `/api/notes/${id}`);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notes"] });
