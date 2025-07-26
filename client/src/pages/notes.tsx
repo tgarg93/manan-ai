@@ -253,61 +253,75 @@ export default function Notes() {
         </div>
 
         {/* Date Filters */}
-        <div className="flex flex-wrap items-center gap-4 mb-6 p-4 bg-muted/30 rounded-lg">
+        <div className="flex flex-wrap items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/10 mb-6">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-muted-foreground">Filter by date:</span>
-            
+            <span className="text-sm text-white/70">From:</span>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Calendar className="h-4 w-4" />
-                  {fromDate ? fromDate.toLocaleDateString() : "From"}
+                <Button
+                  variant="outline"
+                  className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {fromDate ? fromDate.toLocaleDateString() : "Select date"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
                 <CalendarComponent
                   mode="single"
                   selected={fromDate}
                   onSelect={setFromDate}
-                  initialFocus
+                  className="rounded-md border-0"
+                  classNames={{
+                    day_selected: "bg-purple-600 text-white",
+                    day_today: "bg-purple-600/20 text-white",
+                  }}
                 />
               </PopoverContent>
             </Popover>
-
-            <span className="text-muted-foreground">to</span>
-
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-white/70">To:</span>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Calendar className="h-4 w-4" />
-                  {toDate ? toDate.toLocaleDateString() : "To"}
+                <Button
+                  variant="outline"
+                  className="w-auto justify-start text-left font-normal bg-white/5 border-white/20 text-white hover:bg-white/10"
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {toDate ? toDate.toLocaleDateString() : "Select date"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent className="w-auto p-0 bg-slate-900 border-white/20" align="start">
                 <CalendarComponent
                   mode="single"
                   selected={toDate}
                   onSelect={setToDate}
-                  initialFocus
+                  className="rounded-md border-0"
+                  classNames={{
+                    day_selected: "bg-purple-600 text-white",
+                    day_today: "bg-purple-600/20 text-white",
+                  }}
                 />
               </PopoverContent>
             </Popover>
-
-            {(fromDate || toDate) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearFilters}
-                className="gap-1 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3 w-3" />
-                Clear
-              </Button>
-            )}
           </div>
-
-          <div className="text-sm text-muted-foreground">
-            Showing {notes.length} of {allNotes.length} notes
+          
+          {(fromDate || toDate) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearFilters}
+              className="text-white/70 hover:text-white hover:bg-white/10"
+            >
+              <X className="mr-1 h-3 w-3" />
+              Clear
+            </Button>
+          )}
+          
+          <div className="text-sm text-white/50 ml-auto">
+            Showing {notes.length} of {allNotes.length} entries
           </div>
         </div>
 
