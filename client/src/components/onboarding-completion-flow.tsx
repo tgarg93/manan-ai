@@ -56,6 +56,8 @@ export default function OnboardingCompletionFlow({ onComplete }: OnboardingCompl
   const [displayedText, setDisplayedText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   
+  console.log("OnboardingCompletionFlow rendered, currentStep:", currentStep, "knowledgeReady:", knowledgeReady);
+  
   // Fetch knowledge graph data
   const { data: knowledgeGraph, isLoading: graphLoading } = useQuery<KnowledgeGraph>({
     queryKey: ["/api/knowledge-graph"],

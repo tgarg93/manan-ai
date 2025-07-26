@@ -561,7 +561,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     
     // Generate recommendations if needed
     if (step.showRecommendations) {
-      let recs = [];
+      let recs: string[] = [];
       if (step.id === 'currentFocus') {
         recs = generateFocusRecommendations();
       } else if (step.id === 'focusReason') {
@@ -690,6 +690,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
             }
             
             // Immediately transition to knowledge graph completion flow
+            console.log("Setting showAnalysisAnimation to true");
             setShowAnalysisAnimation(true);
           } else {
             // Move to next step - clear response first to prevent flashing
