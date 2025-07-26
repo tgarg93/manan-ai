@@ -63,6 +63,15 @@ export default function OnboardingCompletionFlow({ onComplete }: OnboardingCompl
     return () => console.log("OnboardingCompletionFlow unmounted");
   }, []);
   
+  // Debug when knowledge graph data changes
+  useEffect(() => {
+    console.log("Knowledge graph data changed:", {
+      isLoading: graphLoading,
+      hasData: !!knowledgeGraph,
+      nodeCount: knowledgeGraph?.nodes?.length || 0
+    });
+  }, [knowledgeGraph, graphLoading]);
+  
   // Fetch knowledge graph data
   const { data: knowledgeGraph, isLoading: graphLoading } = useQuery<KnowledgeGraph>({
     queryKey: ["/api/knowledge-graph"],

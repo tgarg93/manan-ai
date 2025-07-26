@@ -66,6 +66,14 @@ export function useSpeechRecognition() {
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
       recognitionRef.current.lang = 'en-US';
+      
+      // Improve recognition quality
+      if ('maxAlternatives' in recognitionRef.current) {
+        (recognitionRef.current as any).maxAlternatives = 3;
+      }
+      if ('serviceURI' in recognitionRef.current) {
+        (recognitionRef.current as any).serviceURI = 'wss://api.speechapi.io/';
+      }
 
       recognitionRef.current.onstart = () => {
         setIsListening(true);
@@ -77,10 +85,23 @@ export function useSpeechRecognition() {
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const result = event.results[i];
+          
+          // Choose the highest confidence alternative if available
+          let bestTranscript = result[0].transcript;
+          let bestConfidence = result[0].confidence || 0;
+          
+          // Check for better alternatives
+          for (let j = 1; j < result.length; j++) {
+            if (result[j].confidence && result[j].confidence > bestConfidence) {
+              bestTranscript = result[j].transcript;
+              bestConfidence = result[j].confidence;
+            }
+          }
+          
           if (result.isFinal) {
-            finalTranscript += result[0].transcript;
+            finalTranscript += bestTranscript;
           } else {
-            interimTranscript += result[0].transcript;
+            interimTranscript += bestTranscript;
           }
         }
 
