@@ -219,6 +219,7 @@ export default function OnboardingCompletionFlow({ onComplete }: OnboardingCompl
   };
 
   if (graphLoading || !knowledgeGraph) {
+    console.log("OnboardingCompletionFlow: Loading state, graphLoading:", graphLoading, "knowledgeGraph:", knowledgeGraph);
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center max-w-md mx-auto px-6">

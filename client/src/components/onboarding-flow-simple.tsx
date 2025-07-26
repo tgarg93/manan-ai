@@ -960,27 +960,25 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         </motion.div>
       )}
 
-      {/* Test auto-complete button for dev environment */}
-      {isTestUser && currentStep === 0 && introComplete && (
-        <div className="fixed top-4 right-4 z-50">
-          <Button
-            onClick={handleAutoComplete}
-            variant="outline"
-            size="sm"
-            className="bg-yellow-500/10 border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20"
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Auto-completing...
-              </>
-            ) : (
-              "🚀 Auto-complete (Test)"
-            )}
-          </Button>
-        </div>
-      )}
+      {/* Auto-complete button - always visible */}
+      <div className="fixed top-4 right-4 z-50">
+        <Button
+          onClick={handleAutoComplete}
+          variant="outline"
+          size="sm"
+          className="bg-yellow-500/10 border-yellow-500/30 text-yellow-600 hover:bg-yellow-500/20"
+          disabled={isSaving}
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              Auto-completing...
+            </>
+          ) : (
+            "🚀 Auto-complete"
+          )}
+        </Button>
+      </div>
 
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-6">
@@ -1153,19 +1151,17 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
       </div>
     </div>
 
-    {/* Completion Flow */}
-    <AnimatePresence>
-      {showAnalysisAnimation && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: 'var(--background)' }}>
-          <OnboardingCompletionFlow 
-            onComplete={() => {
-              console.log("Completion flow onComplete called");
-              onComplete(responses);
-            }}
-          />
-        </div>
-      )}
-    </AnimatePresence>
+    {/* Completion Flow - separate from main layout */}
+    {showAnalysisAnimation && (
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: 'var(--background)' }}>
+        <OnboardingCompletionFlow 
+          onComplete={() => {
+            console.log("Completion flow onComplete called");
+            onComplete(responses);
+          }}
+        />
+      </div>
+    )}
     </>
   );
 }
