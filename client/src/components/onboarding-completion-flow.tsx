@@ -111,8 +111,11 @@ export default function OnboardingCompletionFlow({ onComplete }: OnboardingCompl
 
   // Auto-advance through steps
   useEffect(() => {
+    console.log("Step effect triggered for step:", currentStep, "of", steps.length);
+    
     if (currentStep < steps.length) {
       const step = steps[currentStep];
+      console.log("Starting step:", step.id, "text:", step.text);
       
       // Type out the text
       setIsTyping(true);
@@ -126,12 +129,16 @@ export default function OnboardingCompletionFlow({ onComplete }: OnboardingCompl
         } else {
           setIsTyping(false);
           clearInterval(typeInterval);
+          console.log("Finished typing for step:", step.id, "waiting", step.duration, "ms");
           
           // Wait for step duration, then advance
           setTimeout(() => {
+            console.log("Advancing from step:", currentStep, "ready state:", currentStep === steps.length - 1);
             if (currentStep === steps.length - 1) {
+              console.log("Setting knowledge ready to true");
               setKnowledgeReady(true);
             } else {
+              console.log("Moving to next step:", currentStep + 1);
               setCurrentStep(currentStep + 1);
             }
           }, step.duration);

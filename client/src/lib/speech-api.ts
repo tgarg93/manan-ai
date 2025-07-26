@@ -69,10 +69,20 @@ export function useSpeechRecognition() {
       
       // Improve recognition quality
       if ('maxAlternatives' in recognitionRef.current) {
-        (recognitionRef.current as any).maxAlternatives = 3;
+        (recognitionRef.current as any).maxAlternatives = 5;
       }
-      if ('serviceURI' in recognitionRef.current) {
-        (recognitionRef.current as any).serviceURI = 'wss://api.speechapi.io/';
+      
+      // Add grammar hints for better accuracy
+      if ('grammars' in recognitionRef.current) {
+        try {
+          const grammar = new (window as any).SpeechGrammarList();
+          // Add common names and words that get mistranscribed
+          const grammarString = '#JSGF V1.0; grammar names; public <name> = Tushar | Alex | Manan | journal | journaling | reflection;';
+          grammar.addFromString(grammarString, 1);
+          (recognitionRef.current as any).grammars = grammar;
+        } catch (e) {
+          // Grammar not supported, continue without it
+        }
       }
 
       recognitionRef.current.onstart = () => {
@@ -99,7 +109,20 @@ export function useSpeechRecognition() {
           }
           
           if (result.isFinal) {
-            finalTranscript += bestTranscript;
+            // Clean up and add punctuation to final transcript
+            let cleanedTranscript = bestTranscript.trim();
+            
+            // Add period if sentence doesn't end with punctuation
+            if (cleanedTranscript && !/[.!?]$/.test(cleanedTranscript)) {
+              cleanedTranscript += '.';
+            }
+            
+            // Add space before if not the first word
+            if (finalTranscript && cleanedTranscript) {
+              cleanedTranscript = ' ' + cleanedTranscript;
+            }
+            
+            finalTranscript += cleanedTranscript;
           } else {
             interimTranscript += bestTranscript;
           }
