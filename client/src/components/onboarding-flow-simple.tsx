@@ -9,7 +9,7 @@ import { Heart, ArrowRight, ArrowLeft, Sparkles, Loader2, Mic, Square } from "lu
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import DataAnalysisAnimation from "./data-analysis-animation";
-import { useSpeechRecognition } from "@/lib/speech-api";
+import { useWhisperSpeech } from "@/lib/whisper-speech";
 import logoImage from "@assets/ChatGPT Image Jul 12, 2025, 09_36_18 PM_1752555687239.png";
 import OnboardingCompletionFlow from "@/components/onboarding-completion-flow";
 

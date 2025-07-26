@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, Pause, Square, Play, Check, X, Edit3, Trash2, ArrowUp } from "lucide-react";
-import { useSpeechRecognition } from "@/lib/speech-api";
+import { useWhisperSpeech } from "@/lib/whisper-speech";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -31,22 +31,25 @@ export default function VoiceRecorder({ onTranscription, onEntryCreated, showGre
   const queryClient = useQueryClient();
   
   const {
-    isSupported,
-    transcript,
-    startListening,
-    stopListening,
-    resetTranscript
-  } = useSpeechRecognition();
+    isSupported: isWhisperSupported,
+    transcript: whisperTranscript,
+    startRecording,
+    stopRecording,
+    clearTranscript,
+    isRecording: isWhisperRecording,
+    isProcessing,
+    error: whisperError
+  } = useWhisperSpeech();
 
   useEffect(() => {
-    if (transcript) {
-      onTranscription(transcript);
+    if (whisperTranscript) {
+      onTranscription(whisperTranscript);
       // Auto-scroll the live transcription to the right
       if (scrollContainerRef.current && isRecording) {
         scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
       }
     }
-  }, [transcript, onTranscription, isRecording]);
+  }, [whisperTranscript, onTranscription, isRecording]);
 
   // Convert audio blob to base64
   const blobToBase64 = (blob: Blob): Promise<string> => {

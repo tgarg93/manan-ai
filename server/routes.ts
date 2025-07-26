@@ -7,8 +7,18 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { knowledgeExtractor } from "./knowledge-extractor";
 import { authService, authenticateUser, optionalAuth, type AuthenticatedRequest } from "./auth";
 import { z } from "zod";
+import OpenAI from "openai";
+import multer from "multer";
+import fs from "fs";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || "");
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+// Configure multer for file uploads
+const upload = multer({ 
+  dest: 'uploads/',
+  limits: { fileSize: 25 * 1024 * 1024 } // 25MB limit
+});
 
 // Helper function to check if user is in demo mode
 function isDemoUser(req: AuthenticatedRequest): boolean {
@@ -597,6 +607,42 @@ User: ${validatedMessage.message}`;
     } catch (error) {
       console.error("Error fetching chat messages:", error);
       res.status(500).json({ error: "Failed to fetch chat messages" });
+    }
+  });
+
+  // Whisper transcription endpoint
+  app.post("/api/transcribe", authenticateUser, upload.single('audio'), async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No audio file provided" });
+      }
+
+      console.log("Transcribing audio file:", req.file.filename, "size:", req.file.size);
+
+      const transcription = await openai.audio.transcriptions.create({
+        file: fs.createReadStream(req.file.path),
+        model: "whisper-1",
+        language: "en",
+        prompt: "This is a personal journal entry. Please provide accurate transcription with proper punctuation and capitalization for names like Tushar, Alex, Manan, and other proper nouns.",
+      });
+
+      // Clean up uploaded file
+      fs.unlinkSync(req.file.path);
+
+      res.json({ text: transcription.text });
+    } catch (error) {
+      console.error("Transcription error:", error);
+      
+      // Clean up file if it exists
+      if (req.file?.path) {
+        try {
+          fs.unlinkSync(req.file.path);
+        } catch (cleanupError) {
+          console.error("Failed to cleanup file:", cleanupError);
+        }
+      }
+      
+      res.status(500).json({ error: "Transcription failed" });
     }
   });
 

@@ -5,7 +5,7 @@ import DailyPrompt from "@/components/daily-prompt";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, ArrowUp, Square, Play, Pause } from "lucide-react";
-import { useSpeechRecognition } from "@/lib/speech-api";
+import { useWhisperSpeech } from "@/lib/whisper-speech";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -25,11 +25,14 @@ export default function Journal() {
 
   const {
     isSupported,
+    isRecording: isWhisperRecording,
     transcript,
-    startListening,
-    stopListening,
-    resetTranscript
-  } = useSpeechRecognition();
+    startRecording: startWhisperRecording,
+    stopRecording: stopWhisperRecording,
+    clearTranscript,
+    isProcessing,
+    error: whisperError
+  } = useWhisperSpeech();
 
   // Update current entry when transcript changes
   useEffect(() => {
