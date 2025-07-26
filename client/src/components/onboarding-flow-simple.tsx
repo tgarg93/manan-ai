@@ -352,6 +352,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   ];
   const [showAutoComplete, setShowAutoComplete] = useState(false);
   const [showAnalysisAnimation, setShowAnalysisAnimation] = useState(false);
+  
+  console.log("OnboardingFlow render - showAnalysisAnimation:", showAnalysisAnimation, "currentStep:", currentStep);
   const { toast } = useToast();
 
   // Voice recording state
@@ -1154,11 +1156,14 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     {/* Completion Flow */}
     <AnimatePresence>
       {showAnalysisAnimation && (
-        <OnboardingCompletionFlow 
-          onComplete={() => {
-            onComplete(responses);
-          }}
-        />
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: 'var(--background)' }}>
+          <OnboardingCompletionFlow 
+            onComplete={() => {
+              console.log("Completion flow onComplete called");
+              onComplete(responses);
+            }}
+          />
+        </div>
       )}
     </AnimatePresence>
     </>
