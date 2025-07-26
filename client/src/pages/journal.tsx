@@ -34,12 +34,23 @@ export default function Journal() {
     error: whisperError
   } = useWhisperSpeech();
 
-  // Update current entry when transcript changes
+  // Update current entry when Whisper transcript changes
   useEffect(() => {
     if (transcript) {
       setCurrentEntry(transcript);
     }
   }, [transcript]);
+
+  // Show error toast when whisper error occurs
+  useEffect(() => {
+    if (whisperError) {
+      toast({
+        title: "Voice recording error",
+        description: whisperError,
+        variant: "destructive",
+      });
+    }
+  }, [whisperError, toast]);
 
   // Convert audio blob to base64
   const blobToBase64 = (blob: Blob): Promise<string> => {
@@ -204,6 +215,16 @@ export default function Journal() {
                   className="min-h-[120px] resize-none border-0 focus-visible:ring-0 bg-transparent text-base"
                 />
                 
+                {/* Processing indicator */}
+                {isProcessing && (
+                  <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded text-sm">
+                    <div className="flex items-center gap-2">
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                      <span className="text-blue-700 dark:text-blue-300">Processing your recording...</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between mt-4">
                   {/* Voice recording controls */}
                   <div className="flex items-center gap-2">
@@ -231,7 +252,9 @@ export default function Journal() {
                         </Button>
                         <div className="flex items-center gap-1">
                           <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                          <span className="text-sm text-muted-foreground">Recording...</span>
+                          <span className="text-sm text-muted-foreground">
+                            {isProcessing ? "Processing..." : "Recording..."}
+                          </span>
                         </div>
                       </div>
                     )}
