@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import DataAnalysisAnimation from "./data-analysis-animation";
 import { useSpeechRecognition } from "@/lib/speech-api";
 import logoImage from "@assets/ChatGPT Image Jul 12, 2025, 09_36_18 PM_1752555687239.png";
+import OnboardingCompletionFlow from "@/components/onboarding-completion-flow";
 
 interface OnboardingData {
   name: string;
@@ -688,10 +689,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
               }
             }
             
-            // Show analysis animation before completion
-            setTimeout(() => {
-              setShowAnalysisAnimation(true);
-            }, 500);
+            // Immediately transition to knowledge graph completion flow
+            setShowAnalysisAnimation(true);
           } else {
             // Move to next step - clear response first to prevent flashing
             setShowResponse(false);
@@ -855,7 +854,8 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <>
+      <div className="min-h-screen bg-background flex flex-col">
       {/* Header with back button and progress */}
       <div className="flex items-center justify-between p-6">
         <Button
@@ -1149,5 +1149,17 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
         </div>
       </div>
     </div>
+
+    {/* Completion Flow */}
+    <AnimatePresence>
+      {showAnalysisAnimation && (
+        <OnboardingCompletionFlow 
+          onComplete={() => {
+            onComplete(responses);
+          }}
+        />
+      )}
+    </AnimatePresence>
+    </>
   );
 }
