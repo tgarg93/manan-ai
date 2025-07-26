@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Journal from "@/pages/journal";
 import Journals from "@/pages/journals";
+import Notes from "@/pages/notes";
 import Insights from "@/pages/insights";
 import Conversation from "@/pages/conversation";
 import KnowledgeGraph from "@/pages/knowledge-graph";
@@ -95,6 +96,7 @@ function Router() {
       <Route path="/" component={Journal} />
       <Route path="/journal" component={Journal} />
       <Route path="/journals" component={Journals} />
+      <Route path="/notes" component={Notes} />
       <Route path="/insights" component={Insights} />
       <Route path="/knowledge-graph" component={KnowledgeGraph} />
       <Route path="/profile" component={Profile} />

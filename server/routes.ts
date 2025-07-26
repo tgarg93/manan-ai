@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import cookieParser from "cookie-parser";
 import { storage } from "./storage";
-import { insertJournalEntrySchema, insertChatMessageSchema, insertUserSchema } from "@shared/schema";
+import { insertJournalEntrySchema, insertChatMessageSchema, insertUserSchema, insertNotesEntrySchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { knowledgeExtractor } from "./knowledge-extractor";
 import { authService, authenticateUser, optionalAuth, type AuthenticatedRequest } from "./auth";
@@ -854,6 +854,219 @@ User: ${validatedMessage.message}`;
     } catch (error) {
       console.error("Error fetching recommendations:", error);
       res.status(500).json({ error: "Failed to fetch recommendations" });
+    }
+  });
+
+  // Notes API routes
+  
+  // Get all notes for authenticated user
+  app.get("/api/notes", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      // CRITICAL: No caching for user-specific data to prevent cross-user data leakage
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+      
+      const notes = await storage.getNotesEntries(req.user!.id);
+      res.json(notes);
+    } catch (error) {
+      console.error("Error fetching notes:", error);
+      res.status(500).json({ error: "Failed to fetch notes" });
+    }
+  });
+
+  // Create new note
+  app.post("/api/notes", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const noteData = insertNotesEntrySchema.parse({
+        ...req.body,
+        userId: req.user!.id
+      });
+
+      // AI Analysis for sentiment and emotions (only if not demo user)
+      let sentimentScore = null;
+      let sentimentLabel = null;
+      let emotions = null;
+
+      if (!isDemoUser(req) && noteData.content && noteData.content.length > 10) {
+        try {
+          const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+          
+          const sentimentPrompt = `Analyze the sentiment and emotions in this note. Respond only with JSON in this exact format:
+          {
+            "sentiment": number between 0 and 1 (0=very negative, 0.5=neutral, 1=very positive),
+            "label": "positive" | "negative" | "neutral",
+            "emotions": ["emotion1", "emotion2", "emotion3"] (max 3 emotions from: joy, sadness, anger, fear, surprise, disgust, trust, anticipation, excitement, anxiety, contentment, frustration)
+          }
+          
+          Note content: "${noteData.content.substring(0, 1000)}"`;
+
+          const result = await model.generateContent(sentimentPrompt);
+          const response = await result.response;
+          const analysis = JSON.parse(response.text());
+          
+          sentimentScore = analysis.sentiment;
+          sentimentLabel = analysis.label;
+          emotions = JSON.stringify(analysis.emotions);
+        } catch (aiError) {
+          console.error("AI analysis failed for note:", aiError);
+          // Continue without AI analysis
+        }
+      }
+
+      const noteWithAnalysis = {
+        ...noteData,
+        sentimentScore,
+        sentimentLabel,
+        emotions
+      };
+
+      const newNote = await storage.createNotesEntry(noteWithAnalysis);
+
+      // Trigger knowledge extraction for the note content (only if not demo user)
+      if (!isDemoUser(req) && newNote.content && newNote.content.length > 20) {
+        try {
+          // Convert note to journal entry format for knowledge extraction
+          const noteAsEntry = {
+            id: newNote.id,
+            userId: newNote.userId,
+            title: newNote.title,
+            content: newNote.content,
+            createdAt: newNote.createdAt,
+            updatedAt: newNote.updatedAt,
+            transcription: null,
+            sentimentScore: newNote.sentimentScore,
+            sentimentLabel: newNote.sentimentLabel,
+            emotions: newNote.emotions,
+            audioData: null,
+            audioMimeType: null,
+            audioDuration: null,
+            timestamp: newNote.createdAt
+          };
+
+          const existingNodes = await storage.getKnowledgeNodes(req.user!.id);
+          const extracted = await knowledgeExtractor.extractFromJournalEntry(noteAsEntry, existingNodes);
+
+          // Save extracted knowledge nodes and relationships
+          for (const nodeData of extracted.nodes) {
+            const node = await storage.findOrCreateKnowledgeNode(
+              req.user!.id,
+              nodeData.type,
+              nodeData.label
+            );
+
+            await storage.updateKnowledgeNode(node.id, {
+              description: nodeData.description || node.description,
+              confidence: Math.max(node.confidence ?? 0.8, nodeData.confidence),
+              sourceEntryId: newNote.id,
+            });
+
+            await storage.createKnowledgeExtraction({
+              userId: req.user!.id,
+              entryId: newNote.id,
+              nodeId: node.id,
+              extractedText: nodeData.extractedText,
+              extractionType: "node_creation",
+              confidence: nodeData.confidence
+            });
+          }
+
+          for (const relData of extracted.relationships) {
+            // Find nodes by label since knowledge extractor returns labels
+            const fromNode = await storage.getKnowledgeNodes(req.user!.id);
+            const toNode = await storage.getKnowledgeNodes(req.user!.id);
+            
+            const fromNodeMatch = fromNode.find(n => n.label === relData.fromNodeLabel);
+            const toNodeMatch = toNode.find(n => n.label === relData.toNodeLabel);
+            
+            if (fromNodeMatch && toNodeMatch) {
+              const relationship = await storage.createKnowledgeRelationship({
+                userId: req.user!.id,
+                fromNodeId: fromNodeMatch.id,
+                toNodeId: toNodeMatch.id,
+                type: relData.type,
+                strength: relData.strength,
+                confidence: relData.confidence,
+                evidence: relData.evidence,
+                sourceEntryId: newNote.id
+              });
+
+              await storage.createKnowledgeExtraction({
+                userId: req.user!.id,
+                entryId: newNote.id,
+                relationshipId: relationship.id,
+                extractedText: relData.evidence,
+                extractionType: "relationship_creation",
+                confidence: relData.confidence
+              });
+            }
+          }
+        } catch (extractionError) {
+          console.error("Knowledge extraction failed for note:", extractionError);
+          // Continue without knowledge extraction
+        }
+      }
+
+      res.json(newNote);
+    } catch (error) {
+      console.error("Error creating note:", error);
+      res.status(500).json({ error: "Failed to create note" });
+    }
+  });
+
+  // Update existing note
+  app.patch("/api/notes/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const noteId = parseInt(req.params.id);
+      
+      // Verify ownership
+      const existingNote = await storage.getNotesEntry(noteId);
+      if (!existingNote || existingNote.userId !== req.user!.id) {
+        return res.status(404).json({ error: "Note not found" });
+      }
+
+      const updateData = {
+        title: req.body.title,
+        content: req.body.content,
+      };
+
+      const updatedNote = await storage.updateNotesEntry(noteId, updateData);
+      
+      if (!updatedNote) {
+        return res.status(404).json({ error: "Note not found" });
+      }
+
+      res.json(updatedNote);
+    } catch (error) {
+      console.error("Error updating note:", error);
+      res.status(500).json({ error: "Failed to update note" });
+    }
+  });
+
+  // Delete note
+  app.delete("/api/notes/:id", authenticateUser, async (req: AuthenticatedRequest, res) => {
+    try {
+      const noteId = parseInt(req.params.id);
+      
+      // Verify ownership
+      const existingNote = await storage.getNotesEntry(noteId);
+      if (!existingNote || existingNote.userId !== req.user!.id) {
+        return res.status(404).json({ error: "Note not found" });
+      }
+
+      const deletedNote = await storage.deleteNotesEntry(noteId);
+      
+      if (!deletedNote) {
+        return res.status(404).json({ error: "Note not found" });
+      }
+
+      // Clean up any knowledge graph data associated with this note
+      await storage.cleanupKnowledgeForDeletedEntry(noteId);
+
+      res.json({ message: "Note deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting note:", error);
+      res.status(500).json({ error: "Failed to delete note" });
     }
   });
 

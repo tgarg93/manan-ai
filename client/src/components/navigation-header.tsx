@@ -11,7 +11,8 @@ import {
   Menu,
   Plus,
   Archive,
-  ArrowLeft
+  ArrowLeft,
+  FileText
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import ResetOnboardingButton from "@/components/reset-onboarding-button";
@@ -44,14 +45,20 @@ export default function NavigationHeader({
     { 
       path: "/journal", 
       icon: BookOpen, 
-      label: "Journal",
+      label: "Home",
       isActive: location === "/" || location === "/journal"
     },
     { 
       path: "/journals", 
       icon: Archive, 
-      label: "All Entries",
+      label: "Journal Entries",
       isActive: location === "/journals"
+    },
+    { 
+      path: "/notes", 
+      icon: FileText, 
+      label: "Letters & Notes",
+      isActive: location === "/notes"
     },
     { 
       path: "/insights", 

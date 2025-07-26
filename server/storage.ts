@@ -8,6 +8,7 @@ import {
   knowledgeRelationships,
   knowledgeExtractions,
   userSessions,
+  notesEntries,
   type User, 
   type InsertUser,
   type JournalEntry,
@@ -22,7 +23,9 @@ import {
   type InsertKnowledgeRelationship,
   type KnowledgeExtraction,
   type InsertKnowledgeExtraction,
-  type UserSession
+  type UserSession,
+  type NotesEntry,
+  type InsertNotesEntry
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, lt } from "drizzle-orm";
@@ -88,6 +91,13 @@ export interface IStorage {
   }>;
 
   cleanupKnowledgeForDeletedEntry(entryId: number): Promise<void>;
+
+  // Notes operations
+  createNotesEntry(entry: InsertNotesEntry): Promise<NotesEntry>;
+  getNotesEntries(userId: number, limit?: number): Promise<NotesEntry[]>;
+  getNotesEntry(id: number): Promise<NotesEntry | undefined>;
+  updateNotesEntry(id: number, updates: Partial<NotesEntry>): Promise<NotesEntry | undefined>;
+  deleteNotesEntry(id: number): Promise<NotesEntry | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -888,6 +898,70 @@ export class DatabaseStorage implements IStorage {
     
     await db.delete(knowledgeExtractions)
       .where(eq(knowledgeExtractions.userId, userId));
+  }
+
+  // Notes operations
+  async createNotesEntry(entry: InsertNotesEntry): Promise<NotesEntry> {
+    await this.ensureInitialized();
+    
+    const [newEntry] = await db
+      .insert(notesEntries)
+      .values(entry)
+      .returning();
+    return newEntry;
+  }
+
+  async getNotesEntries(userId: number, limit?: number): Promise<NotesEntry[]> {
+    await this.ensureInitialized();
+    
+    if (limit) {
+      return await db
+        .select()
+        .from(notesEntries)
+        .where(eq(notesEntries.userId, userId))
+        .orderBy(desc(notesEntries.createdAt))
+        .limit(limit);
+    }
+    
+    return await db
+      .select()
+      .from(notesEntries)
+      .where(eq(notesEntries.userId, userId))
+      .orderBy(desc(notesEntries.createdAt));
+  }
+
+  async getNotesEntry(id: number): Promise<NotesEntry | undefined> {
+    await this.ensureInitialized();
+    
+    const [entry] = await db
+      .select()
+      .from(notesEntries)
+      .where(eq(notesEntries.id, id));
+    return entry;
+  }
+
+  async updateNotesEntry(id: number, updates: Partial<NotesEntry>): Promise<NotesEntry | undefined> {
+    await this.ensureInitialized();
+    
+    const [updatedEntry] = await db
+      .update(notesEntries)
+      .set({
+        ...updates,
+        updatedAt: new Date()
+      })
+      .where(eq(notesEntries.id, id))
+      .returning();
+    return updatedEntry;
+  }
+
+  async deleteNotesEntry(id: number): Promise<NotesEntry | undefined> {
+    await this.ensureInitialized();
+    
+    const [deletedEntry] = await db
+      .delete(notesEntries)
+      .where(eq(notesEntries.id, id))
+      .returning();
+    return deletedEntry;
   }
 }
 

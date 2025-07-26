@@ -113,6 +113,23 @@ export const knowledgeExtractions = pgTable("knowledge_extractions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Letters & Notes entries
+export const notesEntries = pgTable("notes_entries", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  fileData: text("file_data"), // base64 encoded file data
+  fileName: text("file_name"), // original file name
+  fileMimeType: text("file_mime_type"), // MIME type of uploaded file
+  fileSize: integer("file_size"), // file size in bytes
+  sentimentScore: real("sentiment_score"),
+  sentimentLabel: text("sentiment_label"),
+  emotions: text("emotions"), // JSON array of detected emotions
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // User sessions for authentication
 export const userSessions = pgTable("user_sessions", {
   id: serial("id").primaryKey(),
@@ -170,6 +187,16 @@ export const insertKnowledgeRelationshipSchema = createInsertSchema(knowledgeRel
   sourceEntryId: true,
 });
 
+export const insertNotesEntrySchema = createInsertSchema(notesEntries).pick({
+  userId: true,
+  title: true,
+  content: true,
+  fileData: true,
+  fileName: true,
+  fileMimeType: true,
+  fileSize: true,
+});
+
 export const insertKnowledgeExtractionSchema = createInsertSchema(knowledgeExtractions).pick({
   userId: true,
   entryId: true,
@@ -195,3 +222,5 @@ export type InsertKnowledgeRelationship = z.infer<typeof insertKnowledgeRelation
 export type KnowledgeExtraction = typeof knowledgeExtractions.$inferSelect;
 export type InsertKnowledgeExtraction = z.infer<typeof insertKnowledgeExtractionSchema>;
 export type UserSession = typeof userSessions.$inferSelect;
+export type InsertNotesEntry = z.infer<typeof insertNotesEntrySchema>;
+export type NotesEntry = typeof notesEntries.$inferSelect;
