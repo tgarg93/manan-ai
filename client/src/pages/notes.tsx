@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
   Plus, 
   Upload, 
@@ -16,7 +18,8 @@ import {
   Edit3,
   Trash2,
   Eye,
-  EyeOff
+  EyeOff,
+  X
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -31,13 +34,38 @@ export default function Notes() {
   const [newContent, setNewContent] = useState("");
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
+  const [toDate, setToDate] = useState<Date | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: notes = [], isLoading } = useQuery({
+  const { data: allNotes = [], isLoading } = useQuery({
     queryKey: ["/api/notes"],
   });
+
+  // Filter notes based on date range
+  const notes = allNotes.filter((note: NotesEntry) => {
+    const noteDate = new Date(note.createdAt);
+    const noteDateOnly = new Date(noteDate.getFullYear(), noteDate.getMonth(), noteDate.getDate());
+    
+    if (fromDate) {
+      const fromDateOnly = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+      if (noteDateOnly < fromDateOnly) return false;
+    }
+    
+    if (toDate) {
+      const toDateOnly = new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate());
+      if (noteDateOnly > toDateOnly) return false;
+    }
+    
+    return true;
+  });
+
+  const clearFilters = () => {
+    setFromDate(undefined);
+    setToDate(undefined);
+  };
 
   const createNoteMutation = useMutation({
     mutationFn: async (data: { title: string; content: string; file?: File }) => {
@@ -207,7 +235,7 @@ export default function Notes() {
     <div className="min-h-screen bg-background">
       <NavigationHeader />
       
-      <div className="max-w-4xl mx-auto p-6">
+      <div className="max-w-4xl mx-auto p-6 pt-24">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Letters & Notes</h1>
@@ -222,6 +250,65 @@ export default function Notes() {
             <Plus className="h-4 w-4" />
             New Note
           </Button>
+        </div>
+
+        {/* Date Filters */}
+        <div className="flex flex-wrap items-center gap-4 mb-6 p-4 bg-muted/30 rounded-lg">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground">Filter by date:</span>
+            
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Calendar className="h-4 w-4" />
+                  {fromDate ? fromDate.toLocaleDateString() : "From"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={fromDate}
+                  onSelect={setFromDate}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+
+            <span className="text-muted-foreground">to</span>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Calendar className="h-4 w-4" />
+                  {toDate ? toDate.toLocaleDateString() : "To"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={toDate}
+                  onSelect={setToDate}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+
+            {(fromDate || toDate) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                className="gap-1 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3 w-3" />
+                Clear
+              </Button>
+            )}
+          </div>
+
+          <div className="text-sm text-muted-foreground">
+            Showing {notes.length} of {allNotes.length} notes
+          </div>
         </div>
 
         {/* Create new note form */}
