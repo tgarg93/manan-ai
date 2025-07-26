@@ -67,13 +67,15 @@ export default function Journal() {
         audioDuration = recordingTime;
       }
 
-      const response = await apiRequest("POST", "/api/journal-entries", {
-        content: entryData.content,
-        audioData,
-        audioMimeType,
-        audioDuration
+      return await apiRequest("/api/journal-entries", {
+        method: "POST",
+        body: {
+          content: entryData.content,
+          audioData,
+          audioMimeType,
+          audioDuration
+        }
       });
-      return response;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/journal-entries"] });
@@ -113,9 +115,9 @@ export default function Journal() {
       setIsRecording(true);
       setIsPaused(false);
       
-      // Start speech recognition
+      // Start Whisper recording
       if (isSupported) {
-        startListening();
+        startWhisperRecording();
       }
       
       // Start recording timer
@@ -144,7 +146,7 @@ export default function Journal() {
         clearInterval(intervalRef.current);
       }
       
-      stopListening();
+      stopWhisperRecording();
     }
   };
 
