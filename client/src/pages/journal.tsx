@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, ArrowUp, Square, Play, Pause } from "lucide-react";
 import { useWhisperSpeech } from "@/lib/whisper-speech";
+import { useSpeechRecognitionFallback } from "@/lib/speech-fallback";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -24,15 +25,30 @@ export default function Journal() {
   const queryClient = useQueryClient();
 
   const {
-    isSupported,
+    isSupported: isWhisperSupported,
     isRecording: isWhisperRecording,
-    transcript,
+    transcript: whisperTranscript,
     startRecording: startWhisperRecording,
     stopRecording: stopWhisperRecording,
-    clearTranscript,
+    clearTranscript: clearWhisperTranscript,
     isProcessing,
     error: whisperError
   } = useWhisperSpeech();
+
+  const {
+    isSupported: isBrowserSupported,
+    isListening: isBrowserListening,
+    transcript: browserTranscript,
+    startListening: startBrowserListening,
+    stopListening: stopBrowserListening,
+    resetTranscript: resetBrowserTranscript,
+    error: browserError
+  } = useSpeechRecognitionFallback();
+
+  // Use fallback when Whisper fails
+  const isSupported = isWhisperSupported || isBrowserSupported;
+  const transcript = whisperError ? browserTranscript : whisperTranscript;
+  const isRecordingAny = isWhisperRecording || isBrowserListening;
 
   // Update current entry when Whisper transcript changes
   useEffect(() => {
@@ -41,16 +57,19 @@ export default function Journal() {
     }
   }, [transcript]);
 
-  // Show error toast when whisper error occurs
+  // Show error toast when both systems fail
   useEffect(() => {
-    if (whisperError) {
+    if (whisperError && browserError) {
       toast({
-        title: "Voice recording error",
-        description: whisperError,
+        title: "Voice recording error", 
+        description: "Both transcription services failed. Please try again.",
         variant: "destructive",
       });
+    } else if (whisperError && !browserError) {
+      // Silently fall back to browser recognition - no error toast
+      console.log("Falling back to browser speech recognition due to:", whisperError);
     }
-  }, [whisperError, toast]);
+  }, [whisperError, browserError, toast]);
 
   // Convert audio blob to base64
   const blobToBase64 = (blob: Blob): Promise<string> => {
@@ -126,9 +145,11 @@ export default function Journal() {
       setIsRecording(true);
       setIsPaused(false);
       
-      // Start Whisper recording
-      if (isSupported) {
+      // Start Whisper recording or fallback to browser
+      if (isWhisperSupported) {
         startWhisperRecording();
+      } else if (isBrowserSupported) {
+        startBrowserListening();
       }
       
       // Start recording timer
@@ -157,7 +178,13 @@ export default function Journal() {
         clearInterval(intervalRef.current);
       }
       
-      stopWhisperRecording();
+      // Stop both recording systems
+      if (isWhisperRecording) {
+        stopWhisperRecording();
+      }
+      if (isBrowserListening) {
+        stopBrowserListening();
+      }
     }
   };
 
@@ -228,7 +255,7 @@ export default function Journal() {
                 <div className="flex items-center justify-between mt-4">
                   {/* Voice recording controls */}
                   <div className="flex items-center gap-2">
-                    {!isRecording ? (
+                    {!isRecordingAny ? (
                       <Button
                         onClick={startRecording}
                         variant="ghost"
@@ -253,7 +280,7 @@ export default function Journal() {
                         <div className="flex items-center gap-1">
                           <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
                           <span className="text-sm text-muted-foreground">
-                            {isProcessing ? "Processing..." : "Recording..."}
+                            {isProcessing ? "Processing..." : whisperError ? "Live transcription (browser)" : "Recording..."}
                           </span>
                         </div>
                       </div>
