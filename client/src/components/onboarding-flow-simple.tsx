@@ -450,7 +450,7 @@ export default function OnboardingFlow({ onComplete, onSkip, saveToServer = fals
     suggestions.push('Peace of mind and contentment', 'Freedom to choose my path');
     
     // Remove duplicates and return max 6
-    return [...new Set(suggestions)].slice(0, 6);
+    return Array.from(new Set(suggestions)).slice(0, 6);
   };
 
   // Auto-complete function for test users

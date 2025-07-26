@@ -79,7 +79,6 @@ function Router() {
         onComplete={(data) => {
           localStorage.setItem('onboardingData', JSON.stringify(data));
           localStorage.setItem('onboardingCompleted', 'true');
-          localStorage.setItem('showOnboardingComplete', 'true');
           setHasCompletedOnboarding(true);
         }}
         onSkip={() => {
@@ -89,13 +88,6 @@ function Router() {
         saveToServer={true}
       />
     );
-  }
-
-  // Check if user just completed onboarding and should go to knowledge graph
-  const showComplete = localStorage.getItem('showOnboardingComplete');
-  if (showComplete === 'true') {
-    localStorage.removeItem('showOnboardingComplete');
-    return <KnowledgeGraph />;
   }
 
   return (
