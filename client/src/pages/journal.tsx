@@ -46,15 +46,22 @@ export default function Journal() {
 
   // Use fallback when Whisper fails
   const isSupported = isWhisperSupported || isBrowserSupported;
-  const transcript = whisperError ? browserTranscript : whisperTranscript;
+  const transcript = browserTranscript || whisperTranscript; // Show browser transcript immediately
   const isRecordingAny = isWhisperRecording || isBrowserListening;
 
-  // Update current entry when Whisper transcript changes
+  // Update current entry when any transcript changes
   useEffect(() => {
     if (transcript) {
       setCurrentEntry(transcript);
     }
   }, [transcript]);
+
+  // Show live transcription from browser while recording
+  useEffect(() => {
+    if (isBrowserListening && browserTranscript) {
+      setCurrentEntry(browserTranscript);
+    }
+  }, [browserTranscript, isBrowserListening]);
 
   // Show error toast only for critical failures
   useEffect(() => {
@@ -144,15 +151,15 @@ export default function Journal() {
       setIsRecording(true);
       setIsPaused(false);
       
-      // Start Whisper recording AND browser fallback when Whisper fails
-      if (isWhisperSupported) {
-        startWhisperRecording();
-      }
-      
-      // Always start browser recognition as backup for live transcription
+      // Always start browser recognition first for live transcription
       if (isBrowserSupported) {
         resetBrowserTranscript();
         startBrowserListening();
+      }
+      
+      // Also start Whisper recording for high-quality processing
+      if (isWhisperSupported) {
+        startWhisperRecording();
       }
       
       // Start recording timer
@@ -283,7 +290,7 @@ export default function Journal() {
                         <div className="flex items-center gap-1">
                           <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
                           <span className="text-sm text-muted-foreground">
-                            {isProcessing ? "Processing..." : whisperError ? "Live transcription (browser)" : "Recording..."}
+                            {isProcessing ? "Processing..." : isBrowserListening ? "Live transcription" : "Recording..."}
                           </span>
                         </div>
                       </div>
