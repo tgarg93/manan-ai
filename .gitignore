@@ -4,3 +4,13 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Replit
+.replit
+.config/
+.local/
+replit.md
+
+# Development
+uploads/
+attached_assets/
